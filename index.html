@@ -572,8 +572,20 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
   background:var(--brand-soft);border-radius:4px;padding:0 2px}
 
 /* Handwriting practice */
-body.hw-on{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
-#view-write{padding-bottom:16px;overflow-x:hidden}
+html.hw-on,body.hw-on{
+  overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:none;min-height:100dvh;height:auto;max-height:none;
+  touch-action:auto;
+}
+html.hw-on body,body.hw-on #app{
+  min-height:100dvh;height:auto;max-height:none;overflow:visible;
+}
+#view-write.stage{
+  flex:0 0 auto;min-height:auto;height:auto;max-height:none;
+  overflow-x:hidden;overflow-y:visible;
+  padding-bottom:calc(28px + var(--safe-b));
+  -webkit-overflow-scrolling:touch;
+}
 #view-write [hidden],.hw-toolbar[hidden],#hw-tabs[hidden],#hw-complete.hidden,#hw-canvas.hidden{display:none !important}
 #view-write .study-head{flex-shrink:0}
 .hw-word{display:flex;align-items:center;gap:10px;margin:8px 0 6px;min-height:64px}
@@ -601,7 +613,7 @@ body.hw-on{overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 .hw-msg.warn{color:var(--unsure)}
 .hw-msg.hint{color:var(--brand2);font-weight:700}
 .hw-msg.err{color:var(--unknown)}
-.hw-board{display:flex;justify-content:center;touch-action:none;margin:0 0 10px}
+.hw-board{display:flex;justify-content:center;margin:0 0 10px}
 .hw-grid{
   position:relative;width:min(calc(100vw - 32px),42dvh,420px);aspect-ratio:1;
   border:3px solid #b9a995;border-radius:8px;background-color:var(--card);
@@ -3237,6 +3249,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     document.getElementById("home-header").classList.toggle("hidden", name !== "home");
     document.body.classList.toggle("auto-on", name === "autoplay");
     document.body.classList.toggle("hw-on", name === "write");
+    document.documentElement.classList.toggle("hw-on", name === "write");
     document.body.classList.toggle("pat-on", name === "patterns");
     var darkUi = document.documentElement.getAttribute("data-theme") === "dark";
     document.querySelector('meta[name="theme-color"]').setAttribute("content", darkUi ? "#121417" : "#f3efe6");
