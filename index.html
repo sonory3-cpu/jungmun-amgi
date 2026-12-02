@@ -4285,7 +4285,8 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   var SPK_KEY = "zhlearn-speak-v1";
   var SP = { src: "word", level: "hsk1", queue: [], idx: 0, rec: null, listening: false, single: null, back: null,
     gen: 0, selfMode: false, bound: false, timer: null, startTimer: null, lastAlts: null, finalAlts: null, interim: "", err: "",
-    finishing: false, byUser: false, waitTimer: null, ended: false, endedAt: 0, restarts: 0 };
+    finishing: false, byUser: false, waitTimer: null, ended: false, endedAt: 0, restarts: 0,
+    ready: false, silTimer: null, readyTimer: null, restartTimer: null, quick: false, deadline: 0 };
   function spSR() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
   function spStats() {
     try { var s = JSON.parse(localStorage.getItem(SPK_KEY) || "null"); if (s && s.items) return s; } catch (e) {}
@@ -4618,7 +4619,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     var b = spEl("sp-mic");
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on ? "true" : "false");
-    spEl("sp-mic-label").textContent = on ? "■ 듣는 중 · 다시 탭하면 종료" : "탭해서 말하기";
+    spEl("sp-mic-label").textContent = on ? (SP.ready ? "■ 듣는 중… 지금 말하세요 · 다시 탭하면 종료" : "준비 중… 잠깐만요") : "탭해서 말하기";
     b.setAttribute("aria-label", on ? "음성 입력 종료" : "탭해서 말하기");
     var ic = b.querySelector(".sp-mic-ic");
     if (ic) ic.textContent = on ? "■" : "🎤";
@@ -4627,6 +4628,9 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (SP.timer) { clearTimeout(SP.timer); SP.timer = null; }
     if (SP.startTimer) { clearTimeout(SP.startTimer); SP.startTimer = null; }
     if (SP.waitTimer) { clearTimeout(SP.waitTimer); SP.waitTimer = null; }
+    if (SP.silTimer) { clearTimeout(SP.silTimer); SP.silTimer = null; }
+    if (SP.readyTimer) { clearTimeout(SP.readyTimer); SP.readyTimer = null; }
+    if (SP.restartTimer) { clearTimeout(SP.restartTimer); SP.restartTimer = null; }
   }
   /* Hard abort: only for leaving the screen / switching items. Drops any pending transcript. */
   function spAbort() {
@@ -4659,9 +4663,9 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   var SP_FATAL = /^(not-allowed|service-not-allowed|audio-capture|network|language-not-supported)$/;
   function spMaxMs(it) { return it && it.kind === "sent" ? 15000 : 9000; }
-  /* Poll until we can score: a final result, or (after the engine ended / stop() was asked)
-     a short grace for a late final, then the last interim. If the engine ended by itself with
-     nothing at all, quietly listen again (twice at most) before giving the "no speech" message. */
+  var SP_SILENCE_MS = 1300;   /* after speech arrived: this long without a new result = the user is done */
+  /* Poll until we can score: after stop() / the engine's own end we give a late final result a
+     short grace, then use what we have (final, else last interim). */
   function spWaitScore() {
     var t0 = Date.now();
     if (SP.waitTimer) { clearTimeout(SP.waitTimer); SP.waitTimer = null; }
@@ -4670,37 +4674,53 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       if (!SP.finishing) return;
       var now = Date.now(), el = now - t0, hasFinal = !!SP.finalAlts, hasAny = hasFinal || !!SP.interim;
       if (SP.ended && hasFinal) { spConclude(); return; }
-      if (SP.ended && now - SP.endedAt >= 800) {   /* grace for a late final after onend */
-        if (!hasAny && spCanRestart()) { spRestart(); return; }
-        spConclude(); return;
-      }
-      if (!SP.ended && ((el >= 700 && hasFinal) || (el >= 1200 && hasAny) || el >= 1800)) { spConclude(); return; }
+      if (SP.ended && now - SP.endedAt >= 800) { spConclude(); return; }   /* grace for a late final after onend */
+      if (!SP.ended && ((el >= (SP.quick ? 350 : 700) && hasFinal) || (el >= 1200 && hasAny) || el >= 1800)) { spConclude(); return; }
       SP.waitTimer = setTimeout(wait, 100);
     })();
   }
   function spCanRestart() {
-    return !SP.byUser && (SP.restarts || 0) < 2 && !SP_FATAL.test(SP.err || "") &&
-      (Date.now() - (SP.startedAt || 0)) < spMaxMs(spCur()) - 1500;
+    return !SP.byUser && !SP.finishing && (SP.restarts || 0) < 5 && !SP_FATAL.test(SP.err || "") &&
+      Date.now() < (SP.deadline || 0) - 1500;
   }
+  /* The engine closed on its own before hearing anything and there is time left: listen again,
+     silently (no message, the mic stays "on"). */
   function spRestart() {
-    var old = SP.rec;
+    var old = SP.rec, gen = SP.gen;
     SP.restarts = (SP.restarts || 0) + 1;
-    SP.finishing = false; SP.ended = false; SP.err = "";
+    SP.ended = false; SP.err = "";
     SP.rec = null;
-    if (old) { try { old.onresult = old.onerror = old.onend = old.onspeechend = null; old.abort(); } catch (e) {} }
-    spSetMic(true);
-    spStartRec(spSR());
+    if (old) { try { old.onresult = old.onerror = old.onend = old.onspeechend = null; old.onaudiostart = old.onstart = old.onspeechstart = null; old.abort(); } catch (e) {} }
+    if (SP.restartTimer) clearTimeout(SP.restartTimer);
+    SP.restartTimer = setTimeout(function () {
+      SP.restartTimer = null;
+      if (gen !== SP.gen || SP.rec || SP.finishing) return;
+      spStartRec(spSR());
+    }, 150);
   }
-  /* Second tap / max time: ask the engine to stop() and KEEP the handlers, because
-     Android Chrome / Samsung Internet deliver the final transcript only AFTER stop().
-     The UI leaves "듣는 중" immediately ("채점 중…"); we score as soon as a final result or
-     onend arrives, or after a short bounded wait. abort() is only a last resort. */
-  function spFinish(byUser) {
+  /* The recognizer is really listening now (or speech was already heard). */
+  function spMarkReady(gen) {
+    if (gen !== SP.gen || SP.ready) return;
+    SP.ready = true;
+    if (SP.listening && !SP.finishing) spEl("sp-mic-label").textContent = "■ 듣는 중… 지금 말하세요 · 다시 탭하면 종료";
+    if (!SP.finishing && SP.rec) {        /* the time limit counts from when listening really began */
+      if (SP.timer) { clearTimeout(SP.timer); SP.timer = null; }
+      var ms = spMaxMs(spCur());
+      SP.deadline = Date.now() + ms;
+      SP.timer = setTimeout(function () { if (gen !== SP.gen || SP.finishing) return; spFinish(false); }, ms);
+    }
+  }
+  /* Second tap / silence after speech / max time: ask the engine to stop() and KEEP the handlers,
+     because Android Chrome / Samsung Internet deliver the final transcript only AFTER stop().
+     The UI leaves "듣는 중" immediately ("채점 중…"); we score as soon as the engine ends (or after a
+     short bounded wait). abort() is only a last resort. */
+  function spFinish(byUser, quick) {
     if (SP.finishing) return;
     if (!SP.rec) { SP.byUser = !!byUser; spConclude(); return; }
     SP.finishing = true;
     SP.byUser = !!byUser;
-    if (SP.timer) { clearTimeout(SP.timer); SP.timer = null; }
+    SP.quick = !!quick && !byUser;
+    spClearTimers();
     spSetMic(false);                     /* leave the listening state right now */
     spEl("sp-mic-label").textContent = "채점 중…";
     if (!SP.ended) { try { SP.rec.stop(); } catch (e) {} }
@@ -4716,29 +4736,61 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     var i;
     for (i = 0; i < ts.length; i++) { try { ts[i].stop(); } catch (e) {} }
   }
-  /* Ask for the mic in the same tap as SpeechRecognition.start(), so Android Chrome
-     actually shows the permission prompt. A start() delayed by a timer stays at
-     ‘확인 요청’ and never pops the dialog. Tracks are stopped as soon as granted
-     so we do not keep the mic open beside the recognizer. */
+  /* Only when the mic is not yet allowed: ask once via getUserMedia so Android shows the
+     permission prompt. Once allowed we NEVER open a stream beside the recognizer (on Android an
+     open stream can starve SpeechRecognition). Any stream we do get is stopped immediately. */
   function spRequestMic(gen) {
     var md = navigator.mediaDevices;
     if (!md || !md.getUserMedia) return;
-    var p;
-    try { p = md.getUserMedia({ audio: true }); } catch (e) { return; }
-    if (!p || typeof p.then !== "function") return;
-    p.then(function (stream) {
-      spStopTracks(stream);
-      if (gen === SP.gen) SP.gumErr = "";
-    }).catch(function (err) {
-      if (gen !== SP.gen) return;
-      var name = (err && (err.name || err.message)) || "";
-      if (/NotAllowed|PermissionDenied|SecurityError/i.test(name)) SP.gumErr = "not-allowed";
-      else if (/NotFound|DevicesNotFound|NotReadable/i.test(name)) SP.gumErr = "audio-capture";
-      else SP.gumErr = SP.gumErr || "error";
-      /* getUserMedia failed: SpeechRecognition was still started in the same tap.
-         Only surface this if the recognizer is not running. */
-      if (!SP.listening && !SP.finishing && !SP.rec) spShowMsg(spErrText(SP.gumErr));
-    });
+    var go = function () {
+      var p;
+      try { p = md.getUserMedia({ audio: true }); } catch (e) { return; }
+      if (!p || typeof p.then !== "function") return;
+      p.then(function (stream) {
+        spStopTracks(stream);                 /* release the mic right away */
+        if (gen === SP.gen) SP.gumErr = "";
+      }).catch(function (err) {
+        if (gen !== SP.gen) return;
+        var name = (err && (err.name || err.message)) || "";
+        if (/NotAllowed|PermissionDenied|SecurityError/i.test(name)) SP.gumErr = "not-allowed";
+        else if (/NotFound|DevicesNotFound|NotReadable/i.test(name)) SP.gumErr = "audio-capture";
+        else SP.gumErr = SP.gumErr || "error";
+        if (!SP.listening && !SP.finishing && !SP.rec) spShowMsg(spErrText(SP.gumErr));
+      });
+    };
+    var perms = navigator.permissions;
+    if (perms && perms.query) {
+      var q;
+      try { q = perms.query({ name: "microphone" }); } catch (e) { q = null; }
+      if (q && typeof q.then === "function") {
+        q.then(function (st) { if (st && st.state === "granted") return; go(); }, function () { go(); });
+        return;
+      }
+    }
+    go();
+  }
+  /* Builds the list of candidate transcripts (best match wins): all final segments joined,
+     every segment on its own (Android continuous mode sometimes repeats text), plus a tail that is
+     still interim. */
+  function spCollect(ev) {
+    var interim = "", segs = [], i, k;
+    for (i = 0; i < ev.results.length; i++) {
+      var res = ev.results[i];
+      if (res.isFinal) {
+        var alts = [];
+        for (k = 0; k < res.length; k++) if (res[k] && res[k].transcript) alts.push(res[k].transcript);
+        if (alts.length) segs.push(alts);
+      } else if (res[0]) interim += res[0].transcript;
+    }
+    var joined = null, cands = null;
+    if (segs.length) {
+      joined = segs[0].slice();
+      segs.slice(1).forEach(function (sg) { joined = joined.map(function (a, idx) { return a + (sg[idx] || sg[0] || ""); }); });
+      cands = joined.slice();
+      segs.forEach(function (sg) { sg.forEach(function (a) { if (cands.indexOf(a) < 0 && cands.length < 20) cands.push(a); }); });
+      if (interim && cands.length < 20) cands.push(joined[0] + interim);
+    }
+    return { interim: interim, joinedTop: joined ? joined[0] : "", finals: cands };
   }
   /* Creates + starts one recognizer. Called synchronously from the mic tap (permission prompt
      needs the gesture) and again, without a tap, for the quiet auto-restart. */
@@ -4750,24 +4802,29 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     rec.lang = "zh-CN";
     rec.interimResults = true;
     rec.maxAlternatives = 5;
-    rec.continuous = false;
+    rec.continuous = true;      /* single-shot mode drops a lone short word on Android; stay open and stop ourselves */
+    rec.onaudiostart = function () { if (gen === SP.gen && rec === SP.rec) spMarkReady(gen); };
+    rec.onspeechstart = function () { if (gen === SP.gen && rec === SP.rec) spMarkReady(gen); };
+    rec.onstart = function () {
+      if (gen !== SP.gen || rec !== SP.rec || SP.ready) return;
+      if (SP.readyTimer) clearTimeout(SP.readyTimer);
+      SP.readyTimer = setTimeout(function () { SP.readyTimer = null; if (rec === SP.rec) spMarkReady(gen); }, 500);
+    };
     rec.onresult = function (ev) {
       if (gen !== SP.gen || rec !== SP.rec) return;
-      var interim = "", finals = null;
-      for (var i = 0; i < ev.results.length; i++) {
-        var res = ev.results[i];
-        if (res.isFinal) {
-          var alts = [];
-          for (var k = 0; k < res.length; k++) if (res[k] && res[k].transcript) alts.push(res[k].transcript);
-          /* multi-segment finals: join the top choices */
-          if (!finals) finals = alts;
-          else finals = finals.map(function (a, idx) { return a + (alts[idx] || alts[0] || ""); });
-        } else if (res[0]) interim += res[0].transcript;
-      }
-      if (finals && finals.length) SP.finalAlts = finals;
-      SP.interim = interim || (finals && finals[0]) || SP.interim;
+      var c = spCollect(ev);
+      if (c.finals) SP.finalAlts = c.finals;
+      SP.interim = (c.joinedTop + c.interim) || SP.interim;
       spEl("sp-interim").textContent = SP.interim ? "“" + SP.interim + "”" : "";
-      if (finals && SP.finishing) setTimeout(function () { if (gen === SP.gen && SP.finishing) spConclude(); }, 60);
+      spMarkReady(gen);
+      /* speech arrived: when no new result comes for ~1.3 s the user is done -> stop and score */
+      if (!SP.finishing) {
+        if (SP.silTimer) clearTimeout(SP.silTimer);
+        SP.silTimer = setTimeout(function () {
+          SP.silTimer = null;
+          if (gen === SP.gen && rec === SP.rec && !SP.finishing) spFinish(false, true);
+        }, SP_SILENCE_MS);
+      }
     };
     rec.onerror = function (ev) {
       if (gen !== SP.gen || rec !== SP.rec) return;
@@ -4778,18 +4835,19 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
         spConclude();
         return;
       }
-      /* no-speech / aborted / other: onend normally follows and handles it (keeping any interim text).
-         If the engine never fires onend, don't stay stuck. */
+      /* no-speech / aborted / other: onend normally follows and handles it (restart or score). If the
+         engine never fires onend, don't stay stuck. */
       setTimeout(function () { if (gen === SP.gen && rec === SP.rec && !SP.finishing && !SP.ended) spFinish(false); }, 1500);
     };
     rec.onend = function () {
       if (gen !== SP.gen || rec !== SP.rec) return;
       SP.ended = true; SP.endedAt = Date.now();
+      if (SP.silTimer) { clearTimeout(SP.silTimer); SP.silTimer = null; }
       if (SP.finalAlts) { spConclude(); return; }
       if (!SP.finishing) {
-        /* The engine closed by itself (Android ends right after a short utterance), maybe
-           with only interim text and maybe with the final arriving a moment later. Never treat
-           this as "no speech" at once: wait briefly, then score what we have. */
+        /* Chrome closed the session by itself. Nothing heard yet and time left: just listen again. */
+        if (!SP.interim && spCanRestart()) { spRestart(); return; }
+        /* Heard something (maybe only interim, maybe the final is a moment late): wait briefly, then score. */
         SP.finishing = true; SP.byUser = false;
         if (SP.interim) { spSetMic(false); spEl("sp-mic-label").textContent = "채점 중…"; }
         spWaitScore();
@@ -4813,12 +4871,16 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       spShowMsg("음성 인식을 시작할 수 없어요. 잠시 후 다시 눌러 주세요.");
       return false;
     }
+    if (!SP.ready) {
+      if (SP.readyTimer) clearTimeout(SP.readyTimer);
+      SP.readyTimer = setTimeout(function () { SP.readyTimer = null; if (rec === SP.rec) spMarkReady(gen); }, 1500);   /* engines that never fire audiostart */
+    }
     return true;
   }
   function spListen() {
     var SR = spSR();
     if (!SR) return;
-    if (SP.finishing) {                     /* already scoring (or waiting out an early close) */
+    if (SP.finishing) {                     /* already scoring */
       if (SP.listening) { SP.byUser = true; spSetMic(false); spEl("sp-mic-label").textContent = "채점 중…"; }
       return;
     }
@@ -4834,18 +4896,18 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     spEl("sp-result").hidden = true;
     spShowMsg("");
     SP.finalAlts = null; SP.interim = ""; SP.err = ""; SP.gumErr = ""; SP.byUser = false; SP.finishing = false;
-    SP.ended = false; SP.restarts = 0;
+    SP.ended = false; SP.restarts = 0; SP.ready = false; SP.quick = false;
     spEl("sp-interim").textContent = "";
     var gen = ++SP.gen;
     SP.startedAt = Date.now();
-    spSetMic(true);
-    /* Both getUserMedia and rec.start() run in this click — not inside a timer. */
-    spRequestMic(gen);
-    if (!spStartRec(SR)) return;
+    SP.deadline = SP.startedAt + spMaxMs(it) + 1500;
+    spSetMic(true);                          /* "준비 중…" until the engine reports it is listening */
+    if (!spStartRec(SR)) return;             /* rec.start() runs synchronously in this tap */
+    spRequestMic(gen);                       /* after start(): never delays it; skipped when already allowed */
     SP.timer = setTimeout(function () {
-      if (gen !== SP.gen || !SP.rec || SP.finishing) return;
+      if (gen !== SP.gen || SP.finishing) return;
       spFinish(false);   /* stop() + bounded wait for the transcript, then score */
-    }, spMaxMs(it));
+    }, spMaxMs(it) + 1500);
   }
   function spErrText(err) {
     switch (err) {
