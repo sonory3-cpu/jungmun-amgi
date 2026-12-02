@@ -4286,7 +4286,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   var SP = { src: "word", level: "hsk1", queue: [], idx: 0, rec: null, listening: false, single: null, back: null,
     gen: 0, selfMode: false, bound: false, timer: null, startTimer: null, lastAlts: null, finalAlts: null, interim: "", err: "",
     finishing: false, byUser: false, waitTimer: null, ended: false, endedAt: 0, restarts: 0,
-    ready: false, silTimer: null, readyTimer: null, restartTimer: null, quick: false, deadline: 0 };
+    ready: false, silTimer: null, readyTimer: null, restartTimer: null, earlyTimer: null, closed: false, quick: false, deadline: 0 };
   function spSR() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
   function spStats() {
     try { var s = JSON.parse(localStorage.getItem(SPK_KEY) || "null"); if (s && s.items) return s; } catch (e) {}
@@ -4631,6 +4631,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (SP.silTimer) { clearTimeout(SP.silTimer); SP.silTimer = null; }
     if (SP.readyTimer) { clearTimeout(SP.readyTimer); SP.readyTimer = null; }
     if (SP.restartTimer) { clearTimeout(SP.restartTimer); SP.restartTimer = null; }
+    if (SP.earlyTimer) { clearTimeout(SP.earlyTimer); SP.earlyTimer = null; }
   }
   /* Hard abort: only for leaving the screen / switching items. Drops any pending transcript. */
   function spAbort() {
@@ -4648,13 +4649,15 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
      The UI leaves "듣는 중" immediately ("채점 중…"); we score as soon as a final result or
      onend arrives, or after a short bounded wait. abort() is only a last resort. */
   function spConclude() {
-    var alts = SP.finalAlts || (SP.interim ? [SP.interim] : null);
+    if (SP.closed) return;          /* already scored this session: a late result must not override */
+    SP.closed = true;
+    var alts = SP.finalAlts || SP.allAlts || (SP.interim ? [SP.interim] : null);
     var byUser = SP.byUser, r = SP.rec;
     spClearTimers();
     SP.finishing = false; SP.ended = false;
     SP.gen++;                      /* from here on, late events from this recognizer are ignored */
     SP.rec = null;
-    if (r) { try { r.onresult = r.onerror = r.onend = r.onspeechend = null; r.abort(); } catch (e) {} }
+    if (r) { try { r.onresult = r.onerror = r.onend = r.onspeechend = null; r.onaudiostart = r.onstart = r.onspeechstart = null; r.abort(); } catch (e) {} }
     spSetMic(false);
     spEl("sp-interim").textContent = "";
     if (alts && alts.length) { spShowResult(alts); return; }
@@ -4663,19 +4666,68 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   var SP_FATAL = /^(not-allowed|service-not-allowed|audio-capture|network|language-not-supported)$/;
   function spMaxMs(it) { return it && it.kind === "sent" ? 15000 : 9000; }
-  var SP_SILENCE_MS = 1300;   /* after speech arrived: this long without a new result = the user is done */
-  /* Poll until we can score: after stop() / the engine's own end we give a late final result a
-     short grace, then use what we have (final, else last interim). */
+  function spSilenceMs(it) { return it && it.kind === "sent" ? 1000 : 750; }  /* after speech: this long with no new result = done */
+  /* A candidate is "good enough to accept now": exact Han (or 100%) for a word; ~90%+ for a sentence. */
+  function spIsEarly(it, r) {
+    if (!it || !r) return false;
+    if (it.kind === "sent") return r.score >= 90;
+    if (r.score >= 100) return true;
+    var T = spNormChars(it.zh).join(""), H = spNormChars(r.heard || "").join("");
+    return !!(T && T === H);
+  }
+  function spBestNow() {
+    var it = spCur();
+    if (!it) return null;
+    var alts = (SP.allAlts || SP.finalAlts || []).slice();
+    if (SP.interim && alts.indexOf(SP.interim) < 0) alts.push(SP.interim);
+    return alts.length ? spBest(it.zh, it.py, alts) : null;
+  }
+  /* Show the score now only if we already have a final result, or a high-confidence match.
+     A weak interim is not enough — Android often delivers the real final just after stop()/onend. */
+  function spShowNow() {
+    var it = spCur();
+    if (!(SP.finalAlts || (it && spIsEarly(it, spBestNow())))) return false;
+    spConclude();
+    return true;
+  }
+  /* High-confidence match: stop and score at once. Words accept on the event; sentences wait ~200 ms
+     so a growing interim is not cut mid-sentence. */
+  function spMaybeEarly(gen, rec) {
+    var it = spCur();
+    if (!it || SP.finishing || SP.closed) return;
+    var alts = SP.allAlts || SP.finalAlts || (SP.interim ? [SP.interim] : null);
+    if (!alts) return;
+    var r = spBest(it.zh, it.py, alts);
+    if (!spIsEarly(it, r)) {
+      if (SP.earlyTimer) { clearTimeout(SP.earlyTimer); SP.earlyTimer = null; }
+      return;
+    }
+    var accept = function () {
+      SP.earlyTimer = null;
+      if (gen !== SP.gen || rec !== SP.rec || SP.finishing || SP.closed) return;
+      if (!spIsEarly(it, spBestNow())) return;
+      SP.finishing = true; SP.byUser = false;
+      spClearTimers();
+      if (rec && !SP.ended) { try { rec.stop(); } catch (e) {} }
+      spConclude();
+    };
+    if (it.kind !== "sent") { accept(); return; }
+    if (SP.earlyTimer) clearTimeout(SP.earlyTimer);
+    SP.earlyTimer = setTimeout(accept, 200);
+  }
+  /* Poll until we can score — only used when we have no candidate yet (e.g. user tapped stop
+     before anything arrived) and a late result may still come. */
   function spWaitScore() {
     var t0 = Date.now();
     if (SP.waitTimer) { clearTimeout(SP.waitTimer); SP.waitTimer = null; }
     (function wait() {
       SP.waitTimer = null;
-      if (!SP.finishing) return;
-      var now = Date.now(), el = now - t0, hasFinal = !!SP.finalAlts, hasAny = hasFinal || !!SP.interim;
-      if (SP.ended && hasFinal) { spConclude(); return; }
-      if (SP.ended && now - SP.endedAt >= 800) { spConclude(); return; }   /* grace for a late final after onend */
-      if (!SP.ended && ((el >= (SP.quick ? 350 : 700) && hasFinal) || (el >= 1200 && hasAny) || el >= 1800)) { spConclude(); return; }
+      if (!SP.finishing || SP.closed) return;
+      if (spShowNow()) return;
+      var now = Date.now(), el = now - t0;
+      if (SP.ended && now - SP.endedAt >= 800) { spConclude(); return; }  /* grace for a late final, then use the interim */
+      if (!SP.ended && el >= 800 && (SP.finalAlts || SP.interim)) { spConclude(); return; }
+      if (!SP.ended && el >= 1800) { spConclude(); return; }
       SP.waitTimer = setTimeout(wait, 100);
     })();
   }
@@ -4694,14 +4746,15 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (SP.restartTimer) clearTimeout(SP.restartTimer);
     SP.restartTimer = setTimeout(function () {
       SP.restartTimer = null;
-      if (gen !== SP.gen || SP.rec || SP.finishing) return;
+      if (gen !== SP.gen || SP.rec || SP.finishing || SP.closed) return;
       spStartRec(spSR());
     }, 150);
   }
-  /* The recognizer is really listening now (or speech was already heard). */
+  /* The recognizer is really listening now (or speech was already heard). Flip the label at once. */
   function spMarkReady(gen) {
     if (gen !== SP.gen || SP.ready) return;
     SP.ready = true;
+    if (SP.readyTimer) { clearTimeout(SP.readyTimer); SP.readyTimer = null; }
     if (SP.listening && !SP.finishing) spEl("sp-mic-label").textContent = "■ 듣는 중… 지금 말하세요 · 다시 탭하면 종료";
     if (!SP.finishing && SP.rec) {        /* the time limit counts from when listening really began */
       if (SP.timer) { clearTimeout(SP.timer); SP.timer = null; }
@@ -4710,18 +4763,18 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       SP.timer = setTimeout(function () { if (gen !== SP.gen || SP.finishing) return; spFinish(false); }, ms);
     }
   }
-  /* Second tap / silence after speech / max time: ask the engine to stop() and KEEP the handlers,
-     because Android Chrome / Samsung Internet deliver the final transcript only AFTER stop().
-     The UI leaves "듣는 중" immediately ("채점 중…"); we score as soon as the engine ends (or after a
-     short bounded wait). abort() is only a last resort. */
+  /* Second tap / silence after speech / max time: ask the engine to stop() and KEEP the handlers
+     only when we still have nothing to score. If a candidate is already in hand, show the score
+     at once (a late result cannot override it). */
   function spFinish(byUser, quick) {
-    if (SP.finishing) return;
+    if (SP.finishing || SP.closed) return;
     if (!SP.rec) { SP.byUser = !!byUser; spConclude(); return; }
     SP.finishing = true;
     SP.byUser = !!byUser;
     SP.quick = !!quick && !byUser;
     spClearTimers();
     spSetMic(false);                     /* leave the listening state right now */
+    if (spShowNow()) return;             /* already have a transcript: score instantly */
     spEl("sp-mic-label").textContent = "채점 중…";
     if (!SP.ended) { try { SP.rec.stop(); } catch (e) {} }
     spWaitScore();
@@ -4770,27 +4823,38 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     go();
   }
   /* Builds the list of candidate transcripts (best match wins): all final segments joined,
-     every segment on its own (Android continuous mode sometimes repeats text), plus a tail that is
-     still interim. */
+     every segment on its own (Android continuous mode sometimes repeats text), every alternative
+     of a still-interim result, plus a tail that is still interim. */
   function spCollect(ev) {
-    var interim = "", segs = [], i, k;
+    var interim = "", segs = [], interAlts = [], i, k;
     for (i = 0; i < ev.results.length; i++) {
       var res = ev.results[i];
       if (res.isFinal) {
         var alts = [];
         for (k = 0; k < res.length; k++) if (res[k] && res[k].transcript) alts.push(res[k].transcript);
         if (alts.length) segs.push(alts);
-      } else if (res[0]) interim += res[0].transcript;
+      } else {
+        for (k = 0; k < res.length; k++) if (res[k] && res[k].transcript) {
+          if (k === 0) interim += res[k].transcript;
+          if (interAlts.indexOf(res[k].transcript) < 0) interAlts.push(res[k].transcript);
+        }
+      }
     }
-    var joined = null, cands = null;
+    var joined = null, cands = [];
     if (segs.length) {
       joined = segs[0].slice();
       segs.slice(1).forEach(function (sg) { joined = joined.map(function (a, idx) { return a + (sg[idx] || sg[0] || ""); }); });
-      cands = joined.slice();
-      segs.forEach(function (sg) { sg.forEach(function (a) { if (cands.indexOf(a) < 0 && cands.length < 20) cands.push(a); }); });
-      if (interim && cands.length < 20) cands.push(joined[0] + interim);
+      joined.forEach(function (a) { cands.push(a); });
+      segs.forEach(function (sg) { sg.forEach(function (a) { if (cands.indexOf(a) < 0 && cands.length < 24) cands.push(a); }); });
+      if (interim && cands.length < 24) cands.push(joined[0] + interim);
     }
-    return { interim: interim, joinedTop: joined ? joined[0] : "", finals: cands };
+    var all = cands.slice();
+    interAlts.forEach(function (a) {
+      if (all.indexOf(a) < 0 && all.length < 24) all.push(a);
+      if (joined && all.indexOf(joined[0] + a) < 0 && all.length < 24) all.push(joined[0] + a);
+    });
+    /* `finals` is only isFinal segments; interims go in `cands` so a partial result is not treated as done. */
+    return { interim: interim, joinedTop: joined ? joined[0] : "", finals: cands.length ? cands : null, cands: all.length ? all : null };
   }
   /* Creates + starts one recognizer. Called synchronously from the mic tap (permission prompt
      needs the gesture) and again, without a tap, for the quiet auto-restart. */
@@ -4805,53 +4869,54 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     rec.continuous = true;      /* single-shot mode drops a lone short word on Android; stay open and stop ourselves */
     rec.onaudiostart = function () { if (gen === SP.gen && rec === SP.rec) spMarkReady(gen); };
     rec.onspeechstart = function () { if (gen === SP.gen && rec === SP.rec) spMarkReady(gen); };
-    rec.onstart = function () {
-      if (gen !== SP.gen || rec !== SP.rec || SP.ready) return;
-      if (SP.readyTimer) clearTimeout(SP.readyTimer);
-      SP.readyTimer = setTimeout(function () { SP.readyTimer = null; if (rec === SP.rec) spMarkReady(gen); }, 500);
-    };
+    rec.onstart = function () { if (gen === SP.gen && rec === SP.rec) spMarkReady(gen); };
     rec.onresult = function (ev) {
-      if (gen !== SP.gen || rec !== SP.rec) return;
+      if (gen !== SP.gen || rec !== SP.rec || SP.closed) return;
       var c = spCollect(ev);
       if (c.finals) SP.finalAlts = c.finals;
-      SP.interim = (c.joinedTop + c.interim) || SP.interim;
+      if (c.cands && c.cands.length) SP.allAlts = c.cands;
+      SP.interim = (c.joinedTop + c.interim) || c.interim || SP.interim;
       spEl("sp-interim").textContent = SP.interim ? "“" + SP.interim + "”" : "";
       spMarkReady(gen);
-      /* speech arrived: when no new result comes for ~1.3 s the user is done -> stop and score */
-      if (!SP.finishing) {
-        if (SP.silTimer) clearTimeout(SP.silTimer);
-        SP.silTimer = setTimeout(function () {
-          SP.silTimer = null;
-          if (gen === SP.gen && rec === SP.rec && !SP.finishing) spFinish(false, true);
-        }, SP_SILENCE_MS);
-      }
+      if (SP.finishing) { spShowNow(); return; }   /* late result while we were waiting: score it now */
+      spMaybeEarly(gen, rec);
+      if (SP.finishing || SP.closed) return;
+      /* not a high-confidence match (or a sentence still settling): stop after a short silence */
+      if (SP.silTimer) clearTimeout(SP.silTimer);
+      SP.silTimer = setTimeout(function () {
+        SP.silTimer = null;
+        if (gen === SP.gen && rec === SP.rec && !SP.finishing) spFinish(false, true);
+      }, spSilenceMs(spCur()));
     };
     rec.onerror = function (ev) {
-      if (gen !== SP.gen || rec !== SP.rec) return;
+      if (gen !== SP.gen || rec !== SP.rec || SP.closed) return;
       SP.err = (ev && ev.error) || "error";
       if (SP.err === "aborted" && (SP.finishing || SP.byUser)) return;
       if (SP_FATAL.test(SP.err)) {          /* permission / network / mic problems: say so now (score if we already heard something) */
         if (SP.finishing && SP.err !== "network") return;
+        if (spShowNow()) return;
         spConclude();
         return;
       }
       /* no-speech / aborted / other: onend normally follows and handles it (restart or score). If the
          engine never fires onend, don't stay stuck. */
-      setTimeout(function () { if (gen === SP.gen && rec === SP.rec && !SP.finishing && !SP.ended) spFinish(false); }, 1500);
+      setTimeout(function () { if (gen === SP.gen && rec === SP.rec && !SP.finishing && !SP.ended && !SP.closed) spFinish(false); }, 1500);
     };
     rec.onend = function () {
-      if (gen !== SP.gen || rec !== SP.rec) return;
+      if (gen !== SP.gen || rec !== SP.rec || SP.closed) return;
       SP.ended = true; SP.endedAt = Date.now();
       if (SP.silTimer) { clearTimeout(SP.silTimer); SP.silTimer = null; }
-      if (SP.finalAlts) { spConclude(); return; }
+      if (SP.finalAlts) { spConclude(); return; }   /* already have a final: show it now */
       if (!SP.finishing) {
         /* Chrome closed the session by itself. Nothing heard yet and time left: just listen again. */
         if (!SP.interim && spCanRestart()) { spRestart(); return; }
-        /* Heard something (maybe only interim, maybe the final is a moment late): wait briefly, then score. */
+        /* Only a weak interim (or nothing): wait briefly for a late final, then score what we have. */
         SP.finishing = true; SP.byUser = false;
         if (SP.interim) { spSetMic(false); spEl("sp-mic-label").textContent = "채점 중…"; }
         spWaitScore();
+        return;
       }
+      /* User/silence already asked to stop and we had no final yet: keep the short wait for a late one. */
     };
     try { rec.start(); }
     catch (e) {
@@ -4873,14 +4938,14 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     }
     if (!SP.ready) {
       if (SP.readyTimer) clearTimeout(SP.readyTimer);
-      SP.readyTimer = setTimeout(function () { SP.readyTimer = null; if (rec === SP.rec) spMarkReady(gen); }, 1500);   /* engines that never fire audiostart */
+      SP.readyTimer = setTimeout(function () { SP.readyTimer = null; if (rec === SP.rec) spMarkReady(gen); }, 1500);   /* engines that never fire onstart/audiostart */
     }
     return true;
   }
   function spListen() {
     var SR = spSR();
     if (!SR) return;
-    if (SP.finishing) {                     /* already scoring */
+    if (SP.finishing && !SP.closed) {       /* mid-score wait only; a finished session can start again */
       if (SP.listening) { SP.byUser = true; spSetMic(false); spEl("sp-mic-label").textContent = "채점 중…"; }
       return;
     }
@@ -4895,18 +4960,18 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     spAbort();
     spEl("sp-result").hidden = true;
     spShowMsg("");
-    SP.finalAlts = null; SP.interim = ""; SP.err = ""; SP.gumErr = ""; SP.byUser = false; SP.finishing = false;
-    SP.ended = false; SP.restarts = 0; SP.ready = false; SP.quick = false;
+    SP.finalAlts = null; SP.allAlts = null; SP.interim = ""; SP.err = ""; SP.gumErr = ""; SP.byUser = false; SP.finishing = false;
+    SP.ended = false; SP.restarts = 0; SP.ready = false; SP.quick = false; SP.closed = false;
     spEl("sp-interim").textContent = "";
     var gen = ++SP.gen;
     SP.startedAt = Date.now();
     SP.deadline = SP.startedAt + spMaxMs(it) + 1500;
-    spSetMic(true);                          /* "준비 중…" until the engine reports it is listening */
+    spSetMic(true);                          /* "준비 중…" until onstart / onaudiostart — flipped immediately then */
     if (!spStartRec(SR)) return;             /* rec.start() runs synchronously in this tap */
     spRequestMic(gen);                       /* after start(): never delays it; skipped when already allowed */
     SP.timer = setTimeout(function () {
-      if (gen !== SP.gen || SP.finishing) return;
-      spFinish(false);   /* stop() + bounded wait for the transcript, then score */
+      if (gen !== SP.gen || SP.finishing || SP.closed) return;
+      spFinish(false);   /* time limit */
     }, spMaxMs(it) + 1500);
   }
   function spErrText(err) {
