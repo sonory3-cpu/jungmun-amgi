@@ -1238,6 +1238,14 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
       </div>
     </div>
     <div class="auto-block">
+      <h2>블루투스·이어폰</h2>
+      <div class="row" style="padding:0;border:0">
+        <label>블루투스·이어폰 연동<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">이어폰·차량 버튼으로 재생/일시정지/다음/이전, 차량·워치 화면에 단어 표시, 연결이 끊기면 자동 일시정지해요.</small></label>
+        <button type="button" class="icon-btn" id="auto-media-btn" aria-pressed="true" style="width:auto;padding:0 14px;font-size:13px;font-weight:700">켜짐</button>
+      </div>
+      <p class="note" id="auto-media-hint" style="margin:8px 0 0">블루투스가 연결될 때 자동으로 시작되지는 않아요. 앱에서 자동학습을 한 번 시작해 주세요.</p>
+    </div>
+    <div class="auto-block">
       <h2>속도</h2>
       <div class="opts" id="auto-speed">
         <button type="button" class="opt" data-auto-speed="slow">느리게</button>
@@ -3960,17 +3968,38 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       auto.wake = null;
     }
   }
+  function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
+  function mediaArtwork() {
+    var out = [];
+    [["icon-192", "192x192"], ["icon-512", "512x512"]].forEach(function (a) {
+      var l = document.getElementById(a[0]);
+      if (l && l.href) out.push({ src: l.href, sizes: a[1], type: "image/png" });
+    });
+    return out;
+  }
+  function clearMediaArtwork() {
+    try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = null; } catch (e) {}
+    if (auto.running) updateMediaSession(auto.queue[auto.index], auto.running && !auto.paused);
+  }
+  /* Lock-screen / car / watch info: title = word (hanzi + pinyin), artist = Korean
+     meaning, album = deck + progress ("HSK 1 · 12/50"), artwork = app icon. */
   function updateMediaSession(item, playing) {
     if (!("mediaSession" in navigator)) return;
     try {
-      if (item) {
-        navigator.mediaSession.metadata = new MediaMetadata({
+      if (item && typeof MediaMetadata !== "undefined") {
+        var rich = mediaCtrlOn();
+        var init = {
           title: item.zh + (item.py ? "  " + item.py : ""),
           artist: item.kr || "중문 암기",
-          album: "중문 암기 자동학습"
-        });
+          album: rich ? autoDeckLabel(state.settings.autoDeck) + " " + (auto.index + 1) + "/" + auto.queue.length : "중문 암기 자동학습"
+        };
+        if (rich) init.artwork = mediaArtwork();
+        navigator.mediaSession.metadata = new MediaMetadata(init);
       }
       navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+      if (navigator.mediaSession.setPositionState) {
+        try { navigator.mediaSession.setPositionState(); } catch (e) {}
+      }
     } catch (e) {}
   }
   function bindMediaSession() {
@@ -3984,6 +4013,59 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     set("previoustrack", function () { autoSkip(-1); });
     set("nexttrack", function () { autoSkip(1); });
     set("stop", function () { stopAuto(true); });
+  }
+
+  /* ===== Output route watch (Bluetooth / headset disconnect) =====
+     1) 'devicechange' + number of audiooutput devices dropping,
+     2) the OS pausing our silent <audio> right around a devicechange
+        (Chrome Android pauses media when the output route goes away).
+     Either way: pause the whole session, cancel speech, and do NOT auto-resume
+     (so a dropped headset never turns into phone-speaker playback). */
+  function countAudioOutputs() {
+    var md = navigator.mediaDevices;
+    if (!md || !md.enumerateDevices) return Promise.resolve(null);
+    return md.enumerateDevices().then(function (l) {
+      return l.filter(function (d) { return d.kind === "audiooutput"; }).length;
+    }, function () { return null; });
+  }
+  function autoOutputLost(why) {
+    if (!mediaCtrlOn() || !auto.running) return false;
+    if (auto.paused && !auto.sysPaused) return false; /* user already paused */
+    if (!auto.paused) autoSystemPause("output");
+    if (!auto.paused) return false; /* not in the auto-play view */
+    auto.sysPaused = false; /* never auto-resume after a route loss */
+    auto.sysReason = "output";
+    auto.outLost = Date.now();
+    clearSysTimers();
+    cancelSpeech();
+    stopSilentAudio();
+    setPhase("블루투스·이어폰 연결이 끊겨 멈췄어요 · 재생을 누르면 이어서 들어요");
+    var btn = document.getElementById("auto-toggle");
+    if (btn) btn.textContent = "재생";
+    hwUpdateAutoBtn();
+    updateMediaSession(auto.queue[auto.index], false);
+    return true;
+  }
+  function onDeviceChange() {
+    var t = Date.now();
+    countAudioOutputs().then(function (n) {
+      var prev = auto._outCount;
+      if (n != null) auto._outCount = n;
+      if (!auto.running) return;
+      var dropped = n != null && prev != null && n < prev;
+      var added = n != null && prev != null && n > prev;
+      if (dropped) { autoOutputLost("count"); return; }
+      if (added) return;
+      auto._devChangeAt = t;
+      if (auto._osPauseAt && t - auto._osPauseAt < 3000) autoOutputLost("pause-first");
+    });
+  }
+  function bindOutputWatch() {
+    if (auto._outBound) return;
+    auto._outBound = true;
+    countAudioOutputs().then(function (n) { if (n != null) auto._outCount = n; });
+    var md = navigator.mediaDevices;
+    if (md && md.addEventListener) md.addEventListener("devicechange", onDeviceChange);
   }
 
   function renderAutoSetup() {
@@ -4016,6 +4098,8 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     document.getElementById("auto-rep-val").textContent = String(s.autoRepeats);
     document.getElementById("auto-loop-btn").setAttribute("aria-pressed", s.autoLoop ? "true" : "false");
     document.getElementById("auto-loop-btn").textContent = s.autoLoop ? "켜짐" : "꺼짐";
+    var mcb = document.getElementById("auto-media-btn"), mcOn = s.mediaCtrl !== false;
+    mcb.setAttribute("aria-pressed", mcOn ? "true" : "false"); mcb.textContent = mcOn ? "켜짐" : "꺼짐";
     var srb = document.getElementById("auto-sysresume-btn"), srOn = s.autoSysResume !== false;
     srb.setAttribute("aria-pressed", srOn ? "true" : "false"); srb.textContent = srOn ? "켜짐" : "꺼짐";
     var exOn = s.autoEx !== false, exKrOn = s.autoExKr !== false;
@@ -4058,6 +4142,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     requestWake();
     bindMediaSession();
     bindSystemPause();
+    bindOutputWatch();
     auto.sysPaused = false;
     auto.intr = 0;
     startKeepalive();
@@ -4368,7 +4453,9 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (el) {
       el.addEventListener("pause", function () {
         if (auto._ownAudioPause || auto._probing || el.ended) return;
+        auto._osPauseAt = Date.now();
         if (auto.running && !auto.paused && document.visibilityState === "visible") autoSystemPause("audio");
+        if (auto._devChangeAt && Date.now() - auto._devChangeAt < 3000) autoOutputLost("devicechange-first");
       });
       el.addEventListener("play", function () {
         if (auto._probing) return;
@@ -7330,6 +7417,12 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     document.getElementById("auto-loop-btn").addEventListener("click", function () {
       state.settings.autoLoop = !state.settings.autoLoop;
       save();
+      renderAutoSetup();
+    });
+    document.getElementById("auto-media-btn").addEventListener("click", function () {
+      state.settings.mediaCtrl = state.settings.mediaCtrl === false;
+      save();
+      if (state.settings.mediaCtrl === false) clearMediaArtwork();
       renderAutoSetup();
     });
     document.getElementById("auto-sysresume-btn").addEventListener("click", function () {
