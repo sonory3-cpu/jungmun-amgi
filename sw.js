@@ -1,16 +1,35 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v18";
+const CACHE = "zhlearn-shell-v19";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./keepalive.wav"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
+const ART_CACHE = "zhlearn-art-v19";
+const ART_MEM = new Map();
+self.addEventListener("message", (e) => {
+  const d = e.data;
+  if (!d || d.type !== "zhlearn-art") return;
+  if (d.op === "clear") ART_MEM.clear();
+  else if (d.op === "put" && d.url && d.buf) ART_MEM.set(d.url, { buf: d.buf, type: d.mime || "image/png" });
+});
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== ART_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const u = new URL(req.url);
+  if (u.origin === self.location.origin && /\/art\/[^/]+\.png$/.test(u.pathname)) {
+    e.respondWith((async () => {
+      const mem = ART_MEM.get(req.url);
+      if (mem) return new Response(mem.buf, { headers: { "Content-Type": mem.type, "Cache-Control": "no-cache" } });
+      const c = await caches.open(ART_CACHE);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      return new Response("", { status: 404, statusText: "No artwork" });
+    })());
+    return;
+  }
   /* YouTube player/video/thumbnail requests are never cached or intercepted (video mode needs the network). */
   if (/(^|\.)(youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com|ggpht\.com|youtu\.be)$/.test(u.hostname)) return;
   if (req.method !== "GET" || u.origin !== self.location.origin) return; /* sync server etc. untouched */

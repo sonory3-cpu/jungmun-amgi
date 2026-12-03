@@ -4023,10 +4023,12 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     }
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
-  function mediaArtwork() {
+  var ART_SIZE = 512;
+  var ART_CACHE = "zhlearn-art-v19";
+  /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
+     dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
+  function defaultArtwork() {
     var out = [];
-    /* Android / AVRCP drops data: URI artwork. On a hosted https page use the
-       real icon files next to index.html (deployed with the kit). */
     if (/^https?:/.test(location.protocol)) {
       try {
         out.push({ src: new URL("icon-192.png", location.href).href, sizes: "192x192", type: "image/png" });
@@ -4039,6 +4041,9 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       if (l && l.href) out.push({ src: l.href, sizes: a[1], type: "image/png" });
     });
     return out;
+  }
+  function mediaArtwork() {
+    return (auto._artList && auto._artList.length) ? auto._artList : defaultArtwork();
   }
   function clearMediaArtwork() {
     try { if ("mediaSession" in navigator) navigator.mediaSession.metadata = null; } catch (e) {}
@@ -4053,9 +4058,135 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     el.textContent = (ms ? "미디어 세션 지원함" : "미디어 세션 지원 안 함")
       + " · 백그라운드 오디오 " + (playing ? "재생 중" : "대기");
   }
-  /* Lock-screen / car / watch info: title = word (hanzi + pinyin), artist = Korean
-     meaning, album = deck + progress ("HSK 1 · 12/50"), artwork = app icon. */
-  function updateMediaSession(item, playing) {
+  function revokeArtUrl(keep) {
+    if (auto._artBlobUrl && auto._artBlobUrl !== keep) {
+      try { URL.revokeObjectURL(auto._artBlobUrl); } catch (e) {}
+    }
+    auto._artBlobUrl = keep || null;
+  }
+  function loadArtImage(src) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () { res(img); };
+      img.onerror = function () { rej(new Error("art-img")); };
+      img.src = src;
+    });
+  }
+  function canvasPngBlob(canvas) {
+    return new Promise(function (res, rej) {
+      if (!canvas.toBlob) {
+        try {
+          var u = canvas.toDataURL("image/png");
+          var b = atob(u.split(",")[1]), n = b.length, a = new Uint8Array(n), i;
+          for (i = 0; i < n; i++) a[i] = b.charCodeAt(i);
+          res(new Blob([a], { type: "image/png" }));
+        } catch (e) { rej(e); }
+        return;
+      }
+      canvas.toBlob(function (blob) { blob ? res(blob) : rej(new Error("toBlob")); }, "image/png");
+    });
+  }
+  function pictureCanvas(img, size) {
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    if (!w || !h) return c;
+    var s = Math.min(size / w, size / h), dw = w * s, dh = h * s;
+    ctx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+    return c;
+  }
+  function emojiCanvas(em, size) {
+    var c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, size, size);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = Math.floor(size * 0.68) + 'px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    ctx.fillText(em, size / 2, size / 2 + size * 0.04);
+    return c;
+  }
+  function putArtCache(url, blob) {
+    if (!("caches" in window)) return Promise.resolve();
+    return caches.open(ART_CACHE).then(function (c) {
+      return c.keys().then(function (keys) {
+        return Promise.all(keys.map(function (k) { return c.delete(k); })).then(function () {
+          return c.put(url, new Response(blob, { headers: { "Content-Type": "image/png", "Cache-Control": "no-cache" } }));
+        });
+      });
+    });
+  }
+  function publishArtToSW(url, blob) {
+    var ctl = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!ctl) return Promise.resolve();
+    return blob.arrayBuffer().then(function (buf) {
+      ctl.postMessage({ type: "zhlearn-art", op: "put", url: url, buf: buf, mime: "image/png" });
+    });
+  }
+  /* Layered artwork, most robust first:
+     1) same-origin https ./art/<id>.png answered by the service worker
+        (AVRCP accepted https icons in v18; Chrome's artwork fetch can go
+        through the SW — Chrome's own Media Session guide uses this pattern);
+     2) blob: URL (Chrome notifications document support for blob; AVRCP is less certain);
+     3) app logo https files. */
+  function prepareWordArtwork(item) {
+    if (!item) return Promise.resolve(null);
+    var src = illustrationURL(item);
+    var em = wordEmoji(item);
+    var ready;
+    if (src) ready = loadArtImage(src).then(function (img) { return canvasPngBlob(pictureCanvas(img, ART_SIZE)); });
+    else if (em) ready = canvasPngBlob(emojiCanvas(em, ART_SIZE));
+    else return Promise.resolve(null);
+    return ready.then(function (blob) {
+      if (!blob) return null;
+      var blobSrc = URL.createObjectURL(blob);
+      var blobEntry = { src: blobSrc, sizes: ART_SIZE + "x" + ART_SIZE, type: "image/png" };
+      var icons = defaultArtwork();
+      var httpsSrc = "";
+      if (/^https?:/.test(location.protocol) && item.id) {
+        try { httpsSrc = new URL("art/" + encodeURIComponent(item.id) + ".png", location.href).href; } catch (e) {}
+      }
+      var finish = function (useHttps) {
+        revokeArtUrl(blobSrc);
+        if (useHttps && httpsSrc) {
+          return [{ src: httpsSrc, sizes: ART_SIZE + "x" + ART_SIZE, type: "image/png" }, blobEntry].concat(icons);
+        }
+        return [blobEntry].concat(icons);
+      };
+      if (httpsSrc) {
+        return Promise.all([putArtCache(httpsSrc, blob), publishArtToSW(httpsSrc, blob)]).then(function () {
+          return finish(!!(navigator.serviceWorker && navigator.serviceWorker.controller));
+        }, function () { return finish(false); });
+      }
+      return finish(false);
+    });
+  }
+  function scheduleArtwork(item) {
+    if (!mediaCtrlOn() || !item) return;
+    var id = item.id || item.zh, gen = auto.gen, index = auto.index;
+    if (!id || auto._artBusy === id) return;
+    auto._artBusy = id;
+    prepareWordArtwork(item).then(function (list) {
+      if (auto._artBusy === id) auto._artBusy = null;
+      if (gen !== auto.gen && index !== auto.index) return;
+      if (!auto.running) return;
+      var cur = auto.queue[auto.index];
+      if (!cur || (cur.id || cur.zh) !== id) return;
+      if (!list) revokeArtUrl();
+      auto._artId = id;
+      auto._artList = list && list.length ? list : defaultArtwork();
+      updateMediaSession(item, auto.running && !auto.paused, auto._artList);
+    }, function () {
+      if (auto._artBusy === id) auto._artBusy = null;
+    });
+  }
+  /* Lock-screen / car / watch: title = hanzi + pinyin, artist = Korean meaning,
+     album = deck + progress, artwork = word picture (logo if none). */
+  function updateMediaSession(item, playing, artList) {
     if (!("mediaSession" in navigator)) return;
     try {
       if (item && typeof MediaMetadata !== "undefined") {
@@ -4065,7 +4196,11 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
           artist: item.kr || "중문 암기",
           album: rich ? autoDeckLabel(state.settings.autoDeck) + " " + (auto.index + 1) + "/" + auto.queue.length : "중문 암기 자동학습"
         };
-        if (rich) init.artwork = mediaArtwork();
+        if (rich) {
+          if (artList && artList.length) init.artwork = artList;
+          else if (auto._artList && auto._artId === (item.id || item.zh)) init.artwork = auto._artList;
+          else init.artwork = defaultArtwork();
+        }
         navigator.mediaSession.metadata = new MediaMetadata(init);
       }
       navigator.mediaSession.playbackState = playing ? "playing" : "paused";
@@ -4080,6 +4215,10 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
         } catch (e) {}
       }
     } catch (e) {}
+    if (item && mediaCtrlOn() && !artList) {
+      var id = item.id || item.zh;
+      if (id && auto._artId !== id && auto._artBusy !== id) scheduleArtwork(item);
+    }
   }
   function bindMediaSession() {
     if (!("mediaSession" in navigator) || auto._msBound) return;
@@ -4609,6 +4748,10 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     cancelSpeech();
     stopSilentAudio();
     releaseWake();
+    revokeArtUrl();
+    auto._artList = null;
+    auto._artId = null;
+    auto._artBusy = null;
     try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none"; } catch (e) {}
     if (goSetup) renderAutoSetup();
   }
