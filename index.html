@@ -3334,6 +3334,10 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
         startAt = Date.now();
         if (_spk.watch) { clearTimeout(_spk.watch); _spk.watch = null; }
         armFallback(Math.round(est * 1.6) + 2500);
+        /* first chunk only, so a split sentence does not spam metadata */
+        if (idx === 0 && opts.onStart) {
+          try { opts.onStart(); } catch (e) {}
+        }
       };
       u.onstart = function () { if (token === _spk.token) onStarted(); };
       u.onend = function () {
@@ -4024,7 +4028,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v19";
+  var ART_CACHE = "zhlearn-art-v20";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -4184,18 +4188,65 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       if (auto._artBusy === id) auto._artBusy = null;
     });
   }
-  /* Lock-screen / car / watch: title = hanzi + pinyin, artist = Korean meaning,
-     album = deck + progress, artwork = word picture (logo if none). */
+  /* Car / now-playing metadata by spoken phase.
+     Word (default): title = hanzi + pinyin, artist = Korean meaning, album = deck + progress.
+     Korean meaning: title = the meaning (what you hear), artist = hanzi + pinyin, album += " · 뜻".
+     Example sentence: title = the Chinese sentence; artist = Korean translation (pinyin only if
+     there is no Korean — sentence pinyin is too long for a car second line, and the driver
+     already hears the Chinese); album += " · 예문".
+     Example Korean: title = the translation, artist = the Chinese sentence, album += " · 예문 해석".
+     Artwork stays the word picture. Fields change on utterance onstart (first chunk only). */
+  function mediaAlbum(tag) {
+    var base = autoDeckLabel(state.settings.autoDeck) + " " + (auto.index + 1) + "/" + auto.queue.length;
+    return tag ? base + " · " + tag : base;
+  }
+  function mediaSessionFields(item, step) {
+    var zh = (item && item.zh) || "";
+    var py = (item && item.py) || "";
+    var kr = (item && item.kr) || "";
+    var wordTitle = zh + (py ? "  " + py : "");
+    var word = { title: wordTitle, artist: kr || "중문 암기", album: mediaAlbum() };
+    if (!step) return word;
+    if (step.part === "ex") {
+      var ex = autoExampleFor(item) || {};
+      if (step.lang === "ko") {
+        return {
+          title: step.text || ex.kr || kr,
+          artist: ex.zh || wordTitle,
+          album: mediaAlbum("예문 해석")
+        };
+      }
+      return {
+        title: step.text || ex.zh || wordTitle,
+        artist: ex.kr || ex.py || kr || "중문 암기",
+        album: mediaAlbum("예문")
+      };
+    }
+    if (step.lang === "ko") {
+      return {
+        title: step.text || kr,
+        artist: wordTitle || "중문 암기",
+        album: mediaAlbum("뜻")
+      };
+    }
+    return word;
+  }
+  function applyMediaStep(item, step, playing) {
+    if (step && (step.part === "ex" || step.lang === "ko")) auto._msStep = step;
+    else auto._msStep = null;
+    updateMediaSession(item, playing);
+  }
   function updateMediaSession(item, playing, artList) {
     if (!("mediaSession" in navigator)) return;
     try {
       if (item && typeof MediaMetadata !== "undefined") {
         var rich = mediaCtrlOn();
-        var init = {
+        var fields = rich ? mediaSessionFields(item, auto._msStep) : {
           title: item.zh + (item.py ? "  " + item.py : ""),
           artist: item.kr || "중문 암기",
-          album: rich ? autoDeckLabel(state.settings.autoDeck) + " " + (auto.index + 1) + "/" + auto.queue.length : "중문 암기 자동학습"
+          album: "중문 암기 자동학습"
         };
+        var init = { title: fields.title, artist: fields.artist, album: fields.album };
         if (rich) {
           if (artList && artList.length) init.artwork = artList;
           else if (auto._artList && auto._artId === (item.id || item.zh)) init.artwork = auto._artList;
@@ -4232,6 +4283,39 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     set("nexttrack", function () { autoSkip(1); });
     set("stop", function () { stopAuto(true); });
   }
+  window.__autoMediaTest = {
+    fields: function (kind) {
+      var item = (auto.queue && auto.queue[auto.index]) || null;
+      if (!item) return null;
+      var ex = autoExampleFor(item) || {};
+      var step = null;
+      if (kind === "kr") step = { lang: "ko", text: item.kr, label: "한국어 뜻" };
+      else if (kind === "exzh") step = { lang: "zh", part: "ex", text: ex.zh || "", label: "예문" };
+      else if (kind === "exko") step = { lang: "ko", part: "ex", text: ex.kr || "", label: "예문 해석" };
+      else if (kind === "zh") step = { lang: "zh", text: item.zh, label: "중국어" };
+      return mediaSessionFields(item, step);
+    },
+    apply: function (kind) {
+      var item = auto.queue && auto.queue[auto.index];
+      if (!item) return null;
+      var f = this.fields(kind);
+      var step = null;
+      if (kind === "kr") step = { lang: "ko", text: item.kr, label: "한국어 뜻" };
+      else if (kind === "exzh") {
+        var ex = autoExampleFor(item) || {};
+        step = { lang: "zh", part: "ex", text: ex.zh || "", label: "예문" };
+      } else if (kind === "exko") {
+        var ex2 = autoExampleFor(item) || {};
+        step = { lang: "ko", part: "ex", text: ex2.kr || "", label: "예문 해석" };
+      } else step = { lang: "zh", text: item.zh, label: "중국어" };
+      applyMediaStep(item, step, true);
+      return f;
+    },
+    example: function () {
+      var item = auto.queue && auto.queue[auto.index];
+      return item ? autoExampleFor(item) : null;
+    }
+  };
 
   /* ===== Output route watch (Bluetooth / headset disconnect) =====
      1) 'devicechange' + number of audiooutput devices dropping,
@@ -4371,6 +4455,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   function renderAutoItem() {
     var item = auto.queue[auto.index];
     if (!item) return;
+    auto._msStep = null;
     var total = auto.queue.length;
     var n = auto.index + 1;
     var reps = state.settings.autoRepeats || 1;
@@ -4490,7 +4575,11 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       rate: rate,
       chain: true,
       voice: step.lang === "ko" ? state._voiceKo : state._voice,
-      onInterrupt: function () { autoExternalInterrupt(gen); }
+      onInterrupt: function () { autoExternalInterrupt(gen); },
+      onStart: function () {
+        if (gen !== auto.gen || auto.paused) return;
+        applyMediaStep(auto.queue[auto.index], step, true);
+      }
     }, function () {
       if (gen !== auto.gen || auto.paused) return;
       auto.intr = 0;
@@ -4752,6 +4841,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     auto._artList = null;
     auto._artId = null;
     auto._artBusy = null;
+    auto._msStep = null;
     try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "none"; } catch (e) {}
     if (goSetup) renderAutoSetup();
   }
