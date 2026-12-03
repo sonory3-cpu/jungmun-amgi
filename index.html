@@ -4028,7 +4028,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v20";
+  var ART_CACHE = "zhlearn-art-v21";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -6333,6 +6333,46 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     }
     return { same: outSame, py: outPy, tone: outTone };
   }
+  /* Longer words that contain a headword as a bound morpheme (합성어).
+     Built from the app's own HSK list, plus a short extra list of common
+     compounds that are not HSK headwords (开会, 会员, 大学, 行李…).
+     Productive grammar (每天, 看看, 坏了, V+完) is left alone. */
+  var _exComp = null, _exCompMax = 0;
+  var EX_COMP_EXTRA = "开会 会员 会员卡 会场 会话 会谈 晚会 舞会 学会 运动会 音乐会 董事会 委员会 奥运会 上学 放学 开学 大学 大学生 教学楼 行李 上海 家人 快递";
+  function exampleCompounds() {
+    if (_exComp) return _exComp;
+    var d = {}, max = 0;
+    function add(w) {
+      if (!w || w.length < 2) return;
+      d[w] = 1;
+      if (w.length > max) max = w.length;
+    }
+    EX_COMP_EXTRA.split(/\s+/).forEach(add);
+    WORD_LEVELS.forEach(function (k) {
+      (DATA[k] || []).forEach(function (w) { add(w.zh); });
+    });
+    try { customList("word").forEach(function (w) { add(w.zh); }); } catch (e) {}
+    _exComp = d;
+    _exCompMax = max;
+    return d;
+  }
+  /* True iff `word` appears in `sent` as its own token, not only inside a longer dictionary word. */
+  function exampleStandalone(sent, word) {
+    if (!sent || !word || sent.indexOf(word) < 0) return false;
+    var dict = exampleCompounds(), maxl = _exCompMax, L = word.length, n = sent.length, i = 0;
+    while ((i = sent.indexOf(word, i)) >= 0) {
+      var covered = false, start, end;
+      for (start = Math.max(0, i + L - maxl); start <= i; start++) {
+        for (end = Math.max(start + L + 1, i + L); end <= Math.min(n, start + maxl); end++) {
+          if (end - start > L && dict[sent.slice(start, end)]) { covered = true; break; }
+        }
+        if (covered) break;
+      }
+      if (!covered) return true;
+      i += 1;
+    }
+    return false;
+  }
   function examplesFor(item, limit) {
     limit = limit || 4;
     var out = [], seen = {}, i, s, zh, list;
@@ -6341,26 +6381,44 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (zh.length < 1) return out;
     function add(s) {
       if (!s || !s.zh || seen[s.zh]) return;
+      if (s.zh.indexOf(zh) < 0 && !(s.words && s.words.indexOf(zh) >= 0)) return;
+      if (!exampleStandalone(s.zh, zh)) return;
       seen[s.zh] = 1;
       out.push(s);
     }
-    if (DATA.sents) {
-      for (i = 0; i < DATA.sents.length && out.length < limit; i++) {
-        s = DATA.sents[i];
-        if (s.zh && (s.zh.indexOf(zh) >= 0 || (s.words && s.words.indexOf(zh) >= 0))) add(s);
-      }
-    }
+    /* curated per-word examples first, then situation sentences; skip compound-only hits */
     list = (DATA.exMap && DATA.exMap[zh]) || [];
     for (i = 0; i < list.length && out.length < limit; i++) add(list[i]);
+    if (DATA.sents) {
+      for (i = 0; i < DATA.sents.length && out.length < limit; i++) add(DATA.sents[i]);
+    }
     return out;
+  }
+  function exampleStandaloneAt(sent, word, i) {
+    if (i < 0 || !word || sent.slice(i, i + word.length) !== word) return false;
+    var dict = exampleCompounds(), maxl = _exCompMax, L = word.length, n = sent.length, start, end;
+    for (start = Math.max(0, i + L - maxl); start <= i; start++) {
+      for (end = Math.max(start + L + 1, i + L); end <= Math.min(n, start + maxl); end++) {
+        if (end - start > L && dict[sent.slice(start, end)]) return false;
+      }
+    }
+    return true;
   }
   function highlightWord(sent, word) {
     if (!sent) return "";
     if (!word) return esc(sent);
-    var i = sent.indexOf(word);
-    if (i < 0) return esc(sent);
-    return esc(sent.slice(0, i)) + '<em class="ex-hit">' + esc(word) + "</em>" + esc(sent.slice(i + word.length));
+    var at = -1, i = sent.indexOf(word);
+    while (i >= 0) {
+      if (exampleStandaloneAt(sent, word, i)) { at = i; break; }
+      i = sent.indexOf(word, i + 1);
+    }
+    if (at < 0) { at = sent.indexOf(word); if (at < 0) return esc(sent); }
+    return esc(sent.slice(0, at)) + '<em class="ex-hit">' + esc(word) + "</em>" + esc(sent.slice(at + word.length));
   }
+  window.__examplesTest = {
+    standalone: exampleStandalone,
+    forWord: function (zh, limit) { return examplesFor({ zh: zh }, limit || 4); }
+  };
   function illustChipErr(img) {
     var em = img.getAttribute("data-em");
     if (em) {
