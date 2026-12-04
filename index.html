@@ -927,6 +927,54 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
 .th-row .ex-zh small{color:var(--brand);font-weight:800;margin-left:4px}
 .th-add{flex:0 0 auto;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:18px;font-weight:800;color:var(--brand2)}
 .th-add.done{color:var(--muted);font-size:14px}
+
+/* Wide-screen scratch memo: unsaved, hidden below 800px. */
+#memo-pad{display:none}
+@media (min-width:800px){
+  html:not(.memo-off) body{
+    display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;
+    gap:16px;
+    padding-left:max(12px, env(safe-area-inset-left, 0px));
+    padding-right:max(12px, env(safe-area-inset-right, 0px));
+  }
+  html:not(.memo-off) #app{
+    margin:0;
+    flex:0 0 auto;
+    width:min(480px, calc((100vw - 40px) / 2));
+    max-width:480px;
+  }
+  html:not(.memo-off) #memo-pad{
+    display:flex;flex-direction:column;
+    flex:0 0 auto;
+    width:min(480px, calc((100vw - 40px) / 2));
+    max-width:480px;
+    height:100dvh;max-height:100dvh;
+    position:sticky;top:0;
+    box-sizing:border-box;
+    padding:calc(12px + var(--safe-t)) 0 calc(12px + var(--safe-b));
+    min-height:0;
+  }
+}
+#memo-pad .memo-card{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;
+}
+.memo-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px;flex:0 0 auto}
+.memo-head b{font-size:15px;letter-spacing:-.02em}
+.memo-head .memo-title{display:flex;flex-direction:column;gap:1px;min-width:0}
+.memo-hint{font-size:11px;color:var(--muted);font-weight:600}
+.memo-tools{display:flex;gap:6px;padding:0 12px 8px;flex:0 0 auto;flex-wrap:wrap}
+.memo-tools button{
+  min-height:40px;padding:0 12px;border-radius:12px;background:var(--bg2);
+  border:1px solid var(--line);font-size:13px;font-weight:700;
+}
+.memo-tools button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand2)}
+.memo-body{flex:1 1 auto;min-height:0;position:relative;background:var(--bg2);margin:0 12px 12px;border-radius:16px;border:1px solid var(--line);overflow:hidden}
+#memo-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block;-webkit-user-select:none;user-select:none}
+#memo-text{position:absolute;inset:0;width:100%;height:100%;border:0;resize:none;background:transparent;color:var(--ink);
+  padding:12px;font:inherit;font-size:16px;line-height:1.55;outline:none}
+#memo-text.hidden,#memo-canvas.hidden,.memo-ink-tools.hidden{display:none !important}
 </style>
 </head>
 <body>
@@ -1058,6 +1106,10 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
           <button type="button" id="text-lg">크게</button>
           <button type="button" id="text-xl">아주 크게</button>
         </div>
+      </div>
+      <div class="row" id="row-wide-memo">
+        <label>넓은 화면 메모장<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">태블릿처럼 넓은 화면에서 앱을 왼쪽에 두고, 오른쪽에 저장되지 않는 메모장을 보여 줘요.</small></label>
+        <button type="button" class="icon-btn" id="wide-memo-btn" aria-pressed="true" style="width:auto;padding:0 14px;font-size:13px;font-weight:700">켜짐</button>
       </div>
       <div class="row" id="row-autoplay">
         <label>뒤집으면 발음 재생</label>
@@ -1654,6 +1706,33 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
   <audio id="auto-silence" loop playsinline preload="auto" style="display:none"></audio>
 
 </div>
+
+<aside id="memo-pad" aria-label="메모장">
+  <div class="memo-card">
+    <div class="memo-head">
+      <div class="memo-title">
+        <b>메모장</b>
+        <span class="memo-hint">저장되지 않아요</span>
+      </div>
+      <div class="seg" role="tablist" aria-label="메모 방식">
+        <button type="button" id="memo-mode-ink" class="on" aria-pressed="true">손글씨</button>
+        <button type="button" id="memo-mode-text" aria-pressed="false">글자 입력</button>
+      </div>
+    </div>
+    <div class="memo-tools memo-ink-tools" id="memo-ink-tools">
+      <button type="button" id="memo-pen" class="on" aria-pressed="true">펜</button>
+      <button type="button" id="memo-eraser" aria-pressed="false">지우개</button>
+      <button type="button" id="memo-clear-ink">전체 지우기</button>
+    </div>
+    <div class="memo-tools hidden" id="memo-text-tools">
+      <button type="button" id="memo-clear-text">전체 지우기</button>
+    </div>
+    <div class="memo-body">
+      <canvas id="memo-canvas" width="1" height="1" aria-label="손글씨 메모"></canvas>
+      <textarea id="memo-text" class="hidden" placeholder="여기에 적으세요. 저장되지 않아요." autocomplete="off" autocorrect="off" spellcheck="true"></textarea>
+    </div>
+  </div>
+</aside>
 
 
   <div class="toast" id="toast" role="status"></div>
@@ -2956,6 +3035,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (scs) scs.setAttribute("content", dark ? "dark" : "light");
     var btn = document.getElementById("btn-theme");
     if (btn) btn.textContent = dark ? "☀️" : "🌙";
+    if (typeof memoRedraw === "function") memoRedraw();
   }
   function applyTextSize() {
     var sz = state.settings.textSize || "lg";
@@ -3440,6 +3520,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     document.getElementById("goal-val").textContent = String(state.settings.dailyGoal);
     document.getElementById("autoplay-btn").setAttribute("aria-pressed", state.settings.autoPlay ? "true" : "false");
     document.getElementById("autoplay-btn").textContent = state.settings.autoPlay ? "켜짐" : "꺼짐";
+    if (typeof applyWideMemo === "function") applyWideMemo();
     applyTheme();
     if (typeof enhanceHome === 'function') enhanceHome();
   }
@@ -4028,7 +4109,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v21";
+  var ART_CACHE = "zhlearn-art-v22";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -7828,6 +7909,238 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     });
   }
 
+
+  /* ---- Wide-screen scratch memo (never written to localStorage). ---- */
+  var MEMO_BP = 800;
+  var memo = { tool: "pen", mode: "ink", strokes: [], cur: null, pid: null, w: 0, h: 0, dpr: 1, fitted: false };
+  function memoSettingOn() { return state.settings.wideMemo !== false; }
+  function memoLayoutOn() {
+    return memoSettingOn() && window.matchMedia("(min-width: " + MEMO_BP + "px)").matches;
+  }
+  function applyWideMemo() {
+    document.documentElement.classList.toggle("memo-off", !memoSettingOn());
+    var btn = document.getElementById("wide-memo-btn");
+    var on = memoSettingOn();
+    if (btn) {
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.textContent = on ? "켜짐" : "꺼짐";
+    }
+    requestAnimationFrame(function () { memoFitCanvas(); });
+  }
+  function memoInkColor() {
+    return (getComputedStyle(document.documentElement).getPropertyValue("--ink") || "#1c1917").trim() || "#1c1917";
+  }
+  function memoStroke(ctx, s) {
+    var pts = s.pts, w = memo.w, h = memo.h;
+    if (!pts || !pts.length || w < 2 || h < 2) return;
+    ctx.save();
+    ctx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
+    ctx.strokeStyle = s.erase ? "#000" : memoInkColor();
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (pts.length === 1) {
+      ctx.beginPath();
+      ctx.arc(pts[0].x * w, pts[0].y * h, (s.width * (pts[0].p || 1)) / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i];
+      var ax = a.x * w, ay = a.y * h, bx = b.x * w, by = b.y * h;
+      ctx.beginPath();
+      ctx.lineWidth = s.width * (((a.p || 1) + (b.p || 1)) / 2);
+      if (i === 1) ctx.moveTo(ax, ay);
+      else ctx.moveTo((ax + bx) / 2, (ay + by) / 2);
+      if (i === 1 && pts.length === 2) ctx.lineTo(bx, by);
+      else if (i === 1) ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
+      else if (i === pts.length - 1) {
+        ctx.quadraticCurveTo(ax, ay, bx, by);
+      } else {
+        ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function memoRedraw() {
+    var c = document.getElementById("memo-canvas");
+    if (!c || memo.w < 2 || memo.h < 2) return;
+    var ctx = c.getContext("2d");
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.setTransform(memo.dpr, 0, 0, memo.dpr, 0, 0);
+    for (var i = 0; i < memo.strokes.length; i++) memoStroke(ctx, memo.strokes[i]);
+    if (memo.cur) memoStroke(ctx, memo.cur);
+  }
+  function memoFitCanvas() {
+    var c = document.getElementById("memo-canvas");
+    if (!c) return;
+    if (!memoLayoutOn()) { memo.fitted = false; return; }
+    var r = c.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) { memo.fitted = false; return; }
+    var dpr = Math.max(1, window.devicePixelRatio || 1);
+    var tw = Math.round(r.width * dpr), th = Math.round(r.height * dpr);
+    if (c.width === tw && c.height === th && memo.w === r.width && memo.h === r.height && memo.fitted) return;
+    c.width = tw;
+    c.height = th;
+    memo.w = r.width;
+    memo.h = r.height;
+    memo.dpr = dpr;
+    memo.fitted = true;
+    memoRedraw();
+  }
+  function memoPress(e) {
+    if (e.pointerType === "mouse" || typeof e.pressure !== "number" || e.pressure <= 0) return 1;
+    return Math.max(0.3, Math.min(1.8, e.pressure * 1.7));
+  }
+  function memoPt(e, c) {
+    var r = c.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) return null;
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, p: memoPress(e) };
+  }
+  function memoSetMode(mode) {
+    memo.mode = mode === "text" ? "text" : "ink";
+    var ink = memo.mode === "ink";
+    document.getElementById("memo-mode-ink").classList.toggle("on", ink);
+    document.getElementById("memo-mode-text").classList.toggle("on", !ink);
+    document.getElementById("memo-mode-ink").setAttribute("aria-pressed", ink ? "true" : "false");
+    document.getElementById("memo-mode-text").setAttribute("aria-pressed", ink ? "false" : "true");
+    document.getElementById("memo-ink-tools").classList.toggle("hidden", !ink);
+    document.getElementById("memo-text-tools").classList.toggle("hidden", ink);
+    document.getElementById("memo-canvas").classList.toggle("hidden", !ink);
+    document.getElementById("memo-text").classList.toggle("hidden", ink);
+    if (ink) requestAnimationFrame(memoFitCanvas);
+  }
+  function memoSetTool(tool) {
+    memo.tool = tool === "eraser" ? "eraser" : "pen";
+    var pen = memo.tool === "pen";
+    document.getElementById("memo-pen").classList.toggle("on", pen);
+    document.getElementById("memo-eraser").classList.toggle("on", !pen);
+    document.getElementById("memo-pen").setAttribute("aria-pressed", pen ? "true" : "false");
+    document.getElementById("memo-eraser").setAttribute("aria-pressed", pen ? "false" : "true");
+    var c = document.getElementById("memo-canvas");
+    if (c) c.style.cursor = pen ? "crosshair" : "cell";
+  }
+  function bindMemo() {
+    var c = document.getElementById("memo-canvas");
+    if (!c) return;
+    applyWideMemo();
+    memoSetMode("ink");
+    memoSetTool("pen");
+    document.getElementById("wide-memo-btn").addEventListener("click", function () {
+      state.settings.wideMemo = state.settings.wideMemo === false;
+      save();
+      applyWideMemo();
+    });
+    document.getElementById("memo-mode-ink").addEventListener("click", function () { memoSetMode("ink"); });
+    document.getElementById("memo-mode-text").addEventListener("click", function () { memoSetMode("text"); });
+    document.getElementById("memo-pen").addEventListener("click", function () { memoSetTool("pen"); });
+    document.getElementById("memo-eraser").addEventListener("click", function () { memoSetTool("eraser"); });
+    document.getElementById("memo-clear-ink").addEventListener("click", function () {
+      memo.strokes = [];
+      memo.cur = null;
+      memoRedraw();
+    });
+    document.getElementById("memo-clear-text").addEventListener("click", function () {
+      document.getElementById("memo-text").value = "";
+    });
+    function start(e) {
+      if (memo.mode !== "ink" || !memoLayoutOn()) return;
+      if (memo.pid !== null && memo.pid !== e.pointerId) return;
+      if (e.button != null && e.button !== 0) return;
+      var pt = memoPt(e, c);
+      if (!pt) return;
+      memo.pid = e.pointerId;
+      memo.cur = { erase: memo.tool === "eraser", width: memo.tool === "eraser" ? 18 : 3.2, pts: [pt] };
+      try { c.setPointerCapture(e.pointerId); } catch (err) {}
+      if (e.cancelable) e.preventDefault();
+      var ctx = c.getContext("2d");
+      ctx.setTransform(memo.dpr, 0, 0, memo.dpr, 0, 0);
+      memoStroke(ctx, memo.cur);
+    }
+    function move(e) {
+      if (memo.pid !== e.pointerId || !memo.cur) return;
+      var pt = memoPt(e, c);
+      if (!pt) return;
+      var last = memo.cur.pts[memo.cur.pts.length - 1];
+      var dx = (pt.x - last.x) * memo.w, dy = (pt.y - last.y) * memo.h;
+      if (dx * dx + dy * dy < 0.6) return;
+      memo.cur.pts.push(pt);
+      if (e.cancelable) e.preventDefault();
+      memoRedraw();
+    }
+    function end(e) {
+      if (memo.pid !== e.pointerId) return;
+      if (memo.cur && memo.cur.pts && memo.cur.pts.length) memo.strokes.push(memo.cur);
+      memo.cur = null;
+      memo.pid = null;
+      try { c.releasePointerCapture(e.pointerId); } catch (err) {}
+      memoRedraw();
+    }
+    c.addEventListener("pointerdown", start);
+    c.addEventListener("pointermove", move);
+    c.addEventListener("pointerup", end);
+    c.addEventListener("pointercancel", end);
+    window.addEventListener("resize", function () { memoFitCanvas(); });
+    if (window.visualViewport) {
+      visualViewport.addEventListener("resize", function () { memoFitCanvas(); });
+    }
+    var mq = window.matchMedia("(min-width: " + MEMO_BP + "px)");
+    var mqFn = function () { applyWideMemo(); };
+    if (mq.addEventListener) mq.addEventListener("change", mqFn);
+    else if (mq.addListener) mq.addListener(mqFn);
+    if (typeof ResizeObserver === "function") {
+      var ro = new ResizeObserver(function () { memoFitCanvas(); });
+      ro.observe(c);
+      var pad = document.getElementById("memo-pad");
+      if (pad) ro.observe(pad);
+    }
+    window.__memoTest = {
+      bp: MEMO_BP,
+      visible: function () {
+        var el = document.getElementById("memo-pad");
+        if (!el) return false;
+        var cs = window.getComputedStyle(el);
+        return memoLayoutOn() && cs.display !== "none" && cs.visibility !== "hidden";
+      },
+      settingOn: memoSettingOn,
+      setSetting: function (on) {
+        state.settings.wideMemo = !!on;
+        save();
+        applyWideMemo();
+      },
+      mode: function () { return memo.mode; },
+      setMode: memoSetMode,
+      tool: function () { return memo.tool; },
+      setTool: memoSetTool,
+      strokeCount: function () { return memo.strokes.length; },
+      text: function () { return document.getElementById("memo-text").value; },
+      setText: function (s) { document.getElementById("memo-text").value = s; },
+      clearInk: function () { memo.strokes = []; memo.cur = null; memoRedraw(); },
+      clearText: function () { document.getElementById("memo-text").value = ""; },
+      drawSample: function () {
+        memo.strokes.push({
+          erase: false, width: 3.2,
+          pts: [{ x: 0.18, y: 0.3, p: 1 }, { x: 0.42, y: 0.62, p: 1 }, { x: 0.78, y: 0.22, p: 1 }]
+        });
+        memoFitCanvas();
+        memoRedraw();
+      },
+      appRect: function () {
+        var r = document.getElementById("app").getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      },
+      memoRect: function () {
+        var r = document.getElementById("memo-pad").getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      },
+      lsKeys: function () { return Object.keys(localStorage).sort(); },
+      store: function () { return localStorage.getItem("zhlearn-v1"); }
+    };
+  }
+
   function init() {
     syncLoadCfg();
     load();
@@ -7842,6 +8155,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     }
     applyTheme();
     bind();
+    try { bindMemo(); } catch (eMemo) {}
     if (window.PatternStudy) {
       PatternStudy.init({
         data: window.PATTERN_DATA,
