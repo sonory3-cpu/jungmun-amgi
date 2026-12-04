@@ -388,7 +388,7 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .g-left{display:flex;flex-direction:column;gap:2px;min-width:0}
 .g-key{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:20px}
 .g-mean{font-style:normal;font-size:12px;color:var(--muted)}
-.g-prev{font-style:normal;font-size:13px;color:var(--ink);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw}
+.g-prev{font-style:normal;font-size:13px;color:var(--ink);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(70vw,100%)}
 .g-n{flex-shrink:0;min-width:36px;height:36px;border-radius:12px;background:var(--brand-soft);color:var(--brand2);
   display:grid;place-items:center;font-weight:800;font-size:13px}
 .done-stats{grid-template-columns:repeat(4,1fr)}
@@ -615,7 +615,7 @@ html.hw-on body,body.hw-on #app{
 .hw-msg.err{color:var(--unknown)}
 .hw-board{display:flex;justify-content:center;margin:0 0 10px}
 .hw-grid{
-  position:relative;width:min(calc(100vw - 32px),42dvh,420px);aspect-ratio:1;
+  position:relative;width:min(100%,42dvh,420px);aspect-ratio:1;
   border:3px solid #b9a995;border-radius:8px;background-color:var(--card);
   background-image:
     linear-gradient(to right, transparent calc(50% - 0.6px), #d7cbb8 calc(50% - 0.6px), #d7cbb8 calc(50% + 0.6px), transparent calc(50% + 0.6px)),
@@ -919,7 +919,7 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
 .th-card .th-em{flex:0 0 auto;width:40px;height:40px;border-radius:12px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:22px}
 .th-card .g-left{flex:1}
 .th-card .g-key{font-family:inherit;font-size:1rem;font-weight:800}
-.th-bar{display:block;position:relative;height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px;max-width:70vw}
+.th-bar{display:block;position:relative;height:5px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:4px;max-width:min(70vw,100%)}
 .th-bar b,.th-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px}
 .th-bar b{background:var(--brand-soft);border-right:1px solid var(--brand)}
 .th-bar i{background:var(--brand)}
@@ -928,33 +928,62 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
 .th-add{flex:0 0 auto;width:40px;height:40px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:18px;font-weight:800;color:var(--brand2)}
 .th-add.done{color:var(--muted);font-size:14px}
 
-/* Wide-screen scratch memo: unsaved, hidden below 800px. */
+/* Wide-screen scratch memo: unsaved, hidden below 600px (Fold unfolded portrait). */
 #memo-pad{display:none}
-@media (min-width:800px){
-  html:not(.memo-off) body{
-    display:flex;flex-direction:row;justify-content:flex-start;align-items:flex-start;
-    gap:16px;
-    padding-left:max(12px, env(safe-area-inset-left, 0px));
-    padding-right:max(12px, env(safe-area-inset-right, 0px));
+@media (min-width:600px){
+  html:not(.memo-off) #shell{
+    display:grid;
+    grid-template-columns:minmax(0,480px) minmax(0,480px);
+    justify-content:start;
+    align-items:start;
+    column-gap:10px;
+    padding-left:max(6px, env(safe-area-inset-left, 0px));
+    padding-right:max(6px, env(safe-area-inset-right, 0px));
+    min-height:100dvh;
+    box-sizing:border-box;
   }
   html:not(.memo-off) #app{
     margin:0;
-    flex:0 0 auto;
-    width:min(480px, calc((100vw - 40px) / 2));
-    max-width:480px;
+    min-width:0;
+    width:auto;
+    max-width:none;
   }
   html:not(.memo-off) #memo-pad{
     display:flex;flex-direction:column;
-    flex:0 0 auto;
-    width:min(480px, calc((100vw - 40px) / 2));
-    max-width:480px;
+    min-width:0;
+    width:auto;
+    max-width:none;
     height:100dvh;max-height:100dvh;
     position:sticky;top:0;
     box-sizing:border-box;
     padding:calc(12px + var(--safe-t)) 0 calc(12px + var(--safe-b));
-    min-height:0;
   }
 }
+/* Mid widths (Fold / small tablet): equal halves, keep the ~300px app column usable. */
+@media (min-width:600px) and (max-width:959.98px){
+  html:not(.memo-off) #app{padding-left:10px;padding-right:10px}
+  html:not(.memo-off) #view-autoplay{margin-left:-10px;margin-right:-10px}
+  html:not(.memo-off) .grades{grid-template-columns:1fr 1fr;gap:6px}
+  html:not(.memo-off) .grades button{min-height:56px}
+  html:not(.memo-off) .done-stats{grid-template-columns:1fr 1fr}
+  html:not(.memo-off) .row{flex-wrap:wrap;gap:8px}
+  html:not(.memo-off) .row label{min-width:0;flex:1 1 120px}
+  html:not(.memo-off) .sync-btns button{min-width:0}
+  html:not(.memo-off) .g-prev,html:not(.memo-off) .th-bar{max-width:100%}
+  html:not(.memo-off)[data-text="xl"]{font-size:19.5px}
+  html:not(.memo-off) .hanzi{font-size:clamp(36px,22cqi,68px)}
+  html:not(.memo-off) .hanzi.sent{font-size:clamp(22px,14cqi,42px)}
+  html:not(.memo-off) .face .hanzi{font-size:clamp(34px,20cqi,68px)}
+  html:not(.memo-off) .auto-now .hanzi{font-size:clamp(40px,24cqi,80px)}
+  html:not(.memo-off) .auto-now .hanzi.sent{font-size:clamp(24px,14cqi,48px)}
+  html:not(.memo-off) .auto-now.has-ex .hanzi{font-size:clamp(36px,22cqi,80px)}
+  html:not(.memo-off) .sp-zh{font-size:clamp(36px,22cqi,84px)}
+  html:not(.memo-off) .memo-head{padding:8px 8px 4px;flex-wrap:wrap}
+  html:not(.memo-off) .memo-tools{padding:0 8px 8px}
+  html:not(.memo-off) .memo-body{margin:0 8px 8px}
+}
+#shell{display:block}
+#app{container-type:inline-size;container-name:app}
 #memo-pad .memo-card{
   flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
   background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -978,6 +1007,7 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
 </style>
 </head>
 <body>
+<div id="shell">
 <div id="app">
   <header class="top" id="home-header">
     <div class="brand">
@@ -1733,6 +1763,7 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
     </div>
   </div>
 </aside>
+</div>
 
 
   <div class="toast" id="toast" role="status"></div>
@@ -4109,7 +4140,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v22";
+  var ART_CACHE = "zhlearn-art-v23";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -7911,7 +7942,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
 
 
   /* ---- Wide-screen scratch memo (never written to localStorage). ---- */
-  var MEMO_BP = 800;
+  var MEMO_BP = 600;
   var memo = { tool: "pen", mode: "ink", strokes: [], cur: null, pid: null, w: 0, h: 0, dpr: 1, fitted: false };
   function memoSettingOn() { return state.settings.wideMemo !== false; }
   function memoLayoutOn() {
