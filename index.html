@@ -4437,6 +4437,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   function startSilentAudio() {
     var el = document.getElementById("auto-silence");
     if (!el) return;
+    auto._ownPlayAt = Date.now();
     bindSilentAudioEvents();
     try {
       el.muted = false;
@@ -4479,7 +4480,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v26";
+  var ART_CACHE = "zhlearn-art-v27";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -4728,8 +4729,8 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     var set = function (action, fn) {
       try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {}
     };
-    set("play", function () { autoResume(); });
-    set("pause", function () { autoPause(); });
+    set("play", function () { autoMediaPlay(); });
+    set("pause", function () { autoMediaPause(); });
     set("previoustrack", function () { autoSkip(-1); });
     set("nexttrack", function () { autoSkip(1); });
     set("stop", function () { stopAuto(true); });
@@ -4965,6 +4966,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   function bgStopVoice() {
     if (bgv.timer) { clearTimeout(bgv.timer); bgv.timer = null; }
     bgv.fin = null;
+    bgv.ownAt = Date.now();
     var el = document.getElementById("auto-voice");
     if (!el) return;
     el.onended = el.onerror = null;
@@ -4983,6 +4985,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       done(ok);
     };
     bgv.fin = fin;
+    bgv.ownAt = Date.now();
     el.onended = function () { fin(true); };
     el.onerror = function () { fin(false); };
     try {
@@ -5067,6 +5070,48 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       next();
     });
   }
+  /* an <audio> element started playing that we did not start: Chrome gave focus back
+     (call ended) or the notification toggled the element itself */
+  function bgElPlay(el) {
+    if (auto._probing || !auto.running || !auto.paused) return;
+    if (el.id === "auto-voice" && Date.now() - (bgv.ownAt || 0) < 800) return;
+    if (el.id === "auto-silence" && (auto._ownAudioPause || Date.now() - (auto._ownPlayAt || 0) < 800)) return;
+    if (auto.sysPaused && auto.sysReason === "audio") { autoSystemResumeSoon(); return; }
+    if (!auto.sysPaused && !auto.outLost) autoMediaPlay();
+  }
+  /* inside the play handler: take the audio focus right away with a tiny silent clip */
+  function bgPrime() {
+    var el = document.getElementById("auto-voice");
+    if (!el || !bgOn()) return;
+    try {
+      bgv.ownAt = Date.now();
+      el.onended = el.onerror = null; bgv.fin = null;
+      el.muted = false; el.volume = 1; el.playbackRate = 1;
+      el.src = bgSilenceUrl(300);
+      var p = el.play();
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  /* restart the current step if nothing has moved for a while */
+  function bgKick(force) {
+    if (!auto.running || auto.paused) return;
+    if (!force && bgv.beat && Date.now() - bgv.beat < 40000) return;
+    cancelSpeech();
+    auto.gen += 1;
+    var g = auto.gen;
+    bgv.beat = Date.now();
+    autoWait(150, function () { runAutoStep(g); });
+  }
+  function bgWatchdog() {
+    if (auto._wd) return;
+    auto._wd = setInterval(function () {
+      if (!auto.running) { clearInterval(auto._wd); auto._wd = null; return; }
+      if (auto.paused || state.view !== "autoplay") return;
+      bgKick(false);
+      var sl = document.getElementById("auto-silence");
+      if (sl && sl.paused && !auto._ownAudioPause) startSilentAudio();
+    }, 6000);
+  }
   /* coming back to the screen: re-take the wake lock and un-stick a stalled step */
   function bgOnVisible() {
     if (!auto.running || auto.paused || state.view !== "autoplay") return;
@@ -5106,6 +5151,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     auto.intr = 0;
     startKeepalive();
     bgLoadIndex();
+    bgWatchdog();
     playAutoItem(true);
   }
 
@@ -5361,7 +5407,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     auto.sysProbe = setTimeout(function () {
       auto.sysProbe = null;
       if (!auto.running || !auto.paused || !auto.sysPaused || auto.sysReason !== "audio") return;
-      if (document.visibilityState === "hidden" && !bgOn()) return; /* visibility will handle it */
+      if (document.visibilityState === "hidden") return; /* visibility / the browser's own 'play' will handle it */
       var el = document.getElementById("auto-silence");
       if (!el) return;
       auto._probing = true;
@@ -5370,6 +5416,8 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       var after = function (ok) {
         setTimeout(function () {
           var playing = ok && !el.paused;
+          /* the user may have pressed play meanwhile: never kill the keepalive of a running session */
+          if (auto.running && !auto.paused) { auto._probing = false; return; }
           auto._ownAudioPause = true;
           try { el.pause(); } catch (e) {}
           auto._ownAudioPause = false;
@@ -5445,28 +5493,65 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (el) {
       el.addEventListener("pause", function () {
         if (auto._ownAudioPause || auto._probing || el.ended) return;
+        if (auto.running && auto.paused) return; /* our own pause (stopSilentAudio) */
         auto._osPauseAt = Date.now();
         if (auto.running && !auto.paused && (document.visibilityState === "visible" || bgOn())) {
           autoSystemPause("audio");
-          if (bgOn() && document.visibilityState === "hidden") autoAudioProbe();
         }
         if (auto._devChangeAt && Date.now() - auto._devChangeAt < 3000) autoOutputLost("devicechange-first");
       });
-      el.addEventListener("play", function () {
-        if (auto._probing) return;
-        if (auto.sysPaused && auto.sysReason === "audio") autoSystemResumeSoon();
+      el.addEventListener("play", function () { bgElPlay(el); });
+    }
+    var vo = document.getElementById("auto-voice");
+    if (vo) {
+      vo.addEventListener("pause", function () {
+        if (vo.ended || bgv.fin === null || Date.now() - (bgv.ownAt || 0) < 400) return;
+        if (auto.running && !auto.paused && (document.visibilityState === "visible" || bgOn())) autoSystemPause("audio");
       });
+      vo.addEventListener("play", function () { bgElPlay(vo); });
     }
   }
 
+  /* notification / headset / in-app buttons all end up here, so the app state
+     and the <audio> elements cannot drift apart */
+  function autoMediaPause() {
+    auto._userActAt = Date.now();
+    if (auto.running && auto.paused && auto.sysPaused) {
+      /* Chrome paused the element a moment before this handler ran: it was the user */
+      auto.sysPaused = false;
+      clearSysTimers();
+      setPhase("일시정지");
+      var b = document.getElementById("auto-toggle");
+      if (b) b.textContent = "재생";
+      hwUpdateAutoBtn();
+      updateMediaSession(auto.queue[auto.index], false);
+      return;
+    }
+    autoPause();
+  }
+  /* runs synchronously inside the media-session handler so the browser's
+     user-activation for the notification button is still valid for play() */
+  function autoMediaPlay() {
+    auto._userActAt = Date.now();
+    if (!auto.queue || !auto.queue.length) return;
+    if (state.view !== "autoplay") return;
+    startSilentAudio();
+    bgPrime();
+    if (!auto.running || auto.paused) { autoResume(); return; }
+    /* already "playing" in the app but the sound stalled: restart the current step */
+    updateMediaSession(auto.queue[auto.index], true);
+    bgKick(true);
+  }
   function autoPause() {
     if (!auto.running || auto.paused) return;
+    auto._userActAt = Date.now();
     auto.sysPaused = false;
     clearSysTimers();
     auto.paused = true;
     auto.gen += 1;
     clearAutoTimers();
     cancelSpeech();
+    stopSilentAudio();
     setPhase("일시정지");
     var btn = document.getElementById("auto-toggle");
     if (btn) btn.textContent = "재생";
@@ -5479,6 +5564,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
         auto.running = true;
         auto.paused = false;
         startSilentAudio();
+        bgPrime();
         requestWake();
         startKeepalive();
         playAutoItem(true);
@@ -5488,11 +5574,14 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     auto.paused = false;
     auto.sysPaused = false;
     clearSysTimers();
+    auto._probing = false;
     auto.intr = 0;
     var btn = document.getElementById("auto-toggle");
     if (btn) btn.textContent = "일시정지";
     hwUpdateAutoBtn();
     startSilentAudio();
+    bgPrime();
+    updateMediaSession(auto.queue[auto.index], true);
     requestWake();
     startKeepalive();
     playAutoItem(false, 250);
@@ -7123,7 +7212,8 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   window.__bgTest = {
     key: function (l, t) { return bgKey(l, t); }, texts: function (it) { return bgItemTexts(it); },
     v: function () { return bgv; }, auto: function () { return auto; }, wait: function (ms, fn) { autoWait(ms, fn); },
-    loadIndex: function () { return bgLoadIndex(); }, status: function () { bgPackStatus(); }
+    loadIndex: function () { return bgLoadIndex(); }, status: function () { bgPackStatus(); },
+    mediaPlay: autoMediaPlay, mediaPause: autoMediaPause, kick: bgKick
   };
   window.__examplesTest = {
     standalone: exampleStandalone,
