@@ -1,11 +1,13 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v25";
+const CACHE = "zhlearn-shell-v26";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./keepalive.wav"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
-const ART_CACHE = "zhlearn-art-v25";
+const ART_CACHE = "zhlearn-art-v26";
+/* recorded voice clips (audio/): cache-first, kept across app updates; a new pack ships with new file names */
+const AUDIO_CACHE = "zhlearn-audio-v1";
 const ART_MEM = new Map();
 self.addEventListener("message", (e) => {
   const d = e.data;
@@ -14,7 +16,7 @@ self.addEventListener("message", (e) => {
   else if (d.op === "put" && d.url && d.buf) ART_MEM.set(d.url, { buf: d.buf, type: d.mime || "image/png" });
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== ART_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== ART_CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -28,6 +30,21 @@ self.addEventListener("fetch", (e) => {
       if (hit) return hit;
       return new Response("", { status: 404, statusText: "No artwork" });
     })());
+    return;
+  }
+  if (u.origin === self.location.origin && /\/audio\/[^/]+$/.test(u.pathname) && req.method === "GET") {
+    if (/\/audio\/index\.json$/.test(u.pathname)) {
+      /* the index is small: network first so a new pack is seen, cache for offline */
+      e.respondWith(fetch(req).then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(AUDIO_CACHE).then((c) => c.put(u.pathname, copy)); }
+        return res;
+      }).catch(() => caches.open(AUDIO_CACHE).then((c) => c.match(u.pathname)).then((r) => r || new Response("", { status: 504 }))));
+      return;
+    }
+    e.respondWith(caches.open(AUDIO_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) c.put(req, res.clone());
+      return res;
+    }))));
     return;
   }
   /* YouTube player/video/thumbnail requests are never cached or intercepted (video mode needs the network). */
