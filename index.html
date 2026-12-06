@@ -1568,6 +1568,39 @@ html.bk #view-mock.mk-listen #mk-choices button{min-height:64px;font-size:18px}
 .wx-pex{margin-top:0}
 html.bk .wx-tile,html.bk .wx-side,html.bk .wx-ex{user-select:none;-webkit-user-select:none}
 @media (prefers-reduced-motion:reduce){.dy-pager{scroll-behavior:auto}}
+/* ===== v30 문장 학습 (책방) ===== */
+.sd-root{--nv:#1f2b47;--nv2:#2a3a5e;--cream:#fff8ec;--og:#f39a4a;--bl:#8cc0ff;margin-top:4px}
+.sd-root[hidden]{display:none!important}
+#view-study.sd-on .card-wrap,#view-study.sd-on #card-aids{display:none!important}
+#view-study.sd-on{height:calc(100dvh - 32px - var(--safe-t,0px) - var(--safe-b,0px));overflow:hidden}
+#view-study.sd-on .sd-root{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.sd-root .dy-pager{flex:1 1 auto;min-height:0;margin:0 -2px}
+.sd-root .dy-page{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:10px}
+.sd-root .dy-page::-webkit-scrollbar{display:none}
+.sd-root .dy-hero{min-height:calc(100% - 12px)}
+.sd-root .dy-dots{position:static;margin:2px auto 6px}
+#view-study.sd-on .grades{position:static;padding:0 0 2px;background:none;flex:none}
+.sd-root:not(.rev) .sd-sec{display:none!important}
+.sd-root.rev .sd-front{display:none!important}
+.sd-root:not(.rev) .dy-hero-foot .dy-nextp{visibility:hidden}
+.sd-root:not(.rev) .dy-pager{overflow-x:hidden}
+.sd-root:not(.rev) .dy-dots{visibility:hidden}
+.sd-reveal{align-self:stretch;margin-top:22px;min-height:52px;border-radius:16px;background:var(--og);color:#2a1606;font-weight:900;font-size:16px;border:0;box-shadow:0 8px 20px rgba(243,154,74,.3)}
+.dy-kr-front{font-size:clamp(24px,7vw,34px)!important;font-weight:800;line-height:1.35;margin-top:18px!important;opacity:1!important}
+.sd-root.rev .dy-kr-front{font-size:16px!important;font-weight:400;margin-top:6px!important;opacity:.85!important}
+.dy-cat-b{max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dy-mis{margin-top:8px;padding:10px 12px;border-radius:14px;background:#fbefd2;color:#5b4318}
+html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
+.dy-mis b{font-size:12.5px}
+.dy-mis p{margin:4px 0 0;font-size:13.5px;line-height:1.55}
+.dy-qk{font-size:13px;color:var(--muted);margin-top:2px}
+.dy-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dy-ch{min-height:46px;border-radius:14px;background:var(--brand-soft);color:var(--brand2);font-weight:800;font-size:18px;border:2px solid transparent}
+.dy-ch.ok{background:#e1ecd2;color:#3f5c27;border-color:#55753a}
+.dy-ch.no{background:#fbe0dc;color:#9d2f22;border-color:#b2463a}
+.dy-ch:disabled{opacity:1}
+.dy-mcres{display:block;margin-top:8px;font-weight:800}
+.dy-big{line-break:strict;text-wrap:balance}
 </style>
 </head>
 <body>
@@ -1980,6 +2013,10 @@ html.bk .wx-tile,html.bk .wx-side,html.bk .wx-ex{user-select:none;-webkit-user-s
         <p id="study-sub">HSK 1 · 1 / 20</p>
         <div class="prog"><i id="study-fill"></i></div>
       </div>
+    </div>
+    <div id="sd-root" class="sd-root dy-root" hidden>
+      <div class="dy-pager" id="sd-pager"></div>
+      <div class="dy-dots" id="sd-dots"></div>
     </div>
     <div class="card-wrap">
       <div class="flip" id="flip">
@@ -4558,10 +4595,12 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     hideAids();
     updateGradeLabels(item);
     if (typeof hjRenderBack === "function") hjRenderBack(item, s);
+    try { sdOnCard(item, s); } catch (eSd) { if (window.console) console.error("sd", eSd); }
   }
 
   function flipCard() {
     if (state.view !== "study") return;
+    if (sdOn()) { sdReveal(); return; }
     var item = currentItem();
     if (!item) return;
     var flip = document.getElementById("flip");
@@ -4857,7 +4896,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function autoExampleFor(item) {
     if (!item || state.settings.autoEx === false) return null;
-    if (item.words && item.words.length) return null; /* already a sentence */
+    if (isSentItem(item)) return null; /* a sentence is its own example */
     if (!item.zh || item.zh.length > 6) return null;
     if (auto._exFor === item.id) return auto._ex;
     var ex = null;
@@ -5488,7 +5527,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function bgItemTexts(item) {
     var out = [["zh", item.zh], ["ko", item.kr]];
-    if (state.settings.autoEx !== false && !(item.words && item.words.length) && item.zh && item.zh.length <= 6) {
+    if (state.settings.autoEx !== false && !isSentItem(item) && item.zh && item.zh.length <= 6) {
       var ex = null;
       try { ex = examplesFor(item, 1)[0] || null; } catch (e) {}
       if (ex && ex.zh && ex.zh !== item.zh) { out.push(["zh", ex.zh]); if (ex.kr) out.push(["ko", ex.kr]); }
@@ -7709,10 +7748,15 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     L.forEach(function (c) { t = t.split(c).join("\u0000"); });
     return t.indexOf(zh) < 0;
   }
+  /* a sentence is its own example: never offer an 예문 for sentence items */
+  function isSentItem(item) {
+    return !!(item && (item.words && item.words.length || /^s-/.test(item.id || "") || item.kind === "sent" || item.k === "sent" || item.type === "sent"));
+  }
   function examplesFor(item, limit) {
     limit = limit || 4;
     var out = [], seen = {}, i, s, zh, list;
     if (!item || !item.zh) return out;
+    if (isSentItem(item)) return out;
     zh = item.zh;
     if (zh.length < 1) return out;
     function add(s) {
@@ -7819,7 +7863,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
         html += '<div class="aid-block"><h3>한자 분해</h3>' + parts.join("") + "</div>";
       }
     }
-    ex = examplesFor(item, 4);
+    ex = kind === "sent" ? [] : examplesFor(item, 4);
     if (ex.length) {
       html += '<div class="aid-block"><h3>예문</h3>';
       for (i = 0; i < ex.length; i++) {
@@ -7845,7 +7889,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
           rel.py.map(chipHtml).join("") + "</div></div>";
       }
     }
-    box.innerHTML = html || '<div class="aid-empty">이 단어의 연계 정보나 예문이 아직 없어요.</div>';
+    box.innerHTML = html || (kind === "sent" ? "" : '<div class="aid-empty">이 단어의 연계 정보나 예문이 아직 없어요.</div>');
     box.hidden = false;
   }
   function hideAids() {
@@ -11007,7 +11051,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
      Data: <script type="application/json" id="daily-data"> {days:[…], vs:[[A,B,tip]], pat:{zh:{…}}}.
      Progress: state.practice.daily {"dN": {t, d:"YYYY-MM-DD"}} (additive, synced via PRACTICE_KEYS). */
   var DY_TOTAL = 100, DY_HAND = 31;
-  var dy = { data: null, n: 0, page: 0, bound: false };
+  var dy = { data: null, n: 0, page: 0, bound: false, keys: ["s", "w", "g", "p"], pager: function () { return document.getElementById("dy-pager"); }, dots: function () { return document.getElementById("dy-dots"); } };
   function dyEl(id) { return document.getElementById(id); }
   function dyData() {
     if (dy.data) return dy.data;
@@ -11082,48 +11126,9 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     var d = dyDay(n);
     if (!d) return;
     dy.n = n;
-    var x = d.x, done = dyDone(n), html = "";
-    /* page 1 — hero */
-    html += '<article class="dy-page" data-p="0"><div class="dy-hero"><div class="dy-badges"><span class="dy-daybadge">DAY ' + dyPad(n) + '</span><span class="dy-lv">' + esc(x.lv || "") + "</span>" + (d.rv ? '<span class="dy-lv dy-rv">복습 회차</span>' : "") + (done ? '<span class="dy-lv dy-okb">✓ 완료</span>' : "") + '</div>' +
-      '<small class="dy-cat">오늘의 한 문장 · ' + esc(d.cat) + '</small>' +
-      '<div class="dy-big" lang="zh-CN">' + dyHl(d.zh, x.hl) + "</div>" +
-      '<div class="dy-py">' + esc(d.py) + '</div><div class="dy-kr">' + esc(d.kr) + "</div>" +
-      '<div class="dy-hero-act"><button type="button" class="dy-play" data-dy-speak="' + esc(d.zh) + '">▶ 듣기</button><button type="button" class="dy-play" data-dy-slow="' + esc(d.zh) + '">천천히</button></div>' +
-      '<div class="dy-hero-foot"><span class="dy-ctr">1 / 4</span><button type="button" class="dy-nextp" data-dy-go="1">단어 · 문법 · 연습 →</button></div></div></article>';
-    /* page 2 — words */
-    html += '<article class="dy-page" data-p="1">' + dyHead("01", "단어", x.auto ? "사전 뜻 · 자동 구성" : "오늘 문장의 핵심 단어") + dySentLine(d) +
-      '<div class="dy-chips">' + (x.words || []).map(function (w) { return '<span class="dy-chip" lang="zh-CN">' + esc(w.w) + "</span>"; }).join("") + "</div>" +
-      (x.words || []).map(function (w) {
-        return '<div class="dy-wcard"><div class="dy-wtop"><b lang="zh-CN">' + esc(w.w) + '</b><span class="dy-wpy">' + esc(w.py) + "</span>" + (w.pos ? '<i class="dy-pos">' + esc(w.pos) + "</i>" : "") + '<button type="button" class="dy-spk" data-dy-speak="' + esc(w.w) + '" aria-label="단어 듣기"></button></div>' +
-          '<div class="dy-wkr">' + esc(w.kr) + "</div>" + (w.col ? '<div class="dy-col"><em>함께 쓰는 말</em>' + dyCol(w.col) + "</div>" : "") + "</div>";
-      }).join("") +
-      '<div class="dy-tip"><b>💡 TIP</b><p>' + (x.tip ? esc(x.tip) : "이 날은 HSK 사전 뜻으로 자동 구성했어요. 문장을 소리 내어 세 번 따라 읽어 보세요.") + "</p></div></article>";
-    /* page 3 — grammar */
-    html += '<article class="dy-page" data-p="2">' + dyHead("02", "문법", x.auto ? "자동 구성 · 문법 노트 없음" : "문장 구조 한눈에") +
-      '<div class="dy-struct">' + (x.chips || []).map(function (c) { return '<span class="dy-sc"><b lang="zh-CN">' + esc(c.t) + "</b>" + (c.b ? "<small>" + esc(c.b) + "</small>" : "") + "</span>"; }).join('<i class="dy-plus">+</i>') + "</div>";
-    if (x.g1) {
-      html += '<div class="dy-gcard"><div class="dy-gh"><span class="dy-gn">①</span><b>' + esc(x.g1.pat) + "</b><small>" + esc(x.g1.kr) + "</small></div>" +
-        x.g1.body.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
-        '<ul class="dy-rules">' + x.g1.rules.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>";
-      if (x.wrong) html += '<div class="dy-wrong"><div class="dy-x"><b>✕ 틀린 예</b><span lang="zh-CN">' + esc(x.wrong.x) + '</span></div><div class="dy-arrow">→</div><div class="dy-o"><b>○ 맞는 예</b><span lang="zh-CN">' + esc(x.wrong.o) + "</span></div><p>" + esc(x.wrong.why) + "</p></div>";
-      if (x.g2) html += '<div class="dy-gcard"><div class="dy-gh"><span class="dy-gn">②</span><b>' + esc(x.g2.pat) + "</b><small>" + esc(x.g2.kr) + "</small></div>" + '<ul class="dy-rules">' + x.g2.lines.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>";
-      if (x.exs && x.exs.length) html += '<div class="dy-exs"><b class="dy-exh">예문</b>' + x.exs.map(function (e) { return '<button type="button" class="dy-ex" data-dy-speak="' + esc(e[0]) + '"><span lang="zh-CN">' + esc(e[0]) + "</span><small>" + esc(e[1]) + "</small></button>"; }).join("") + "</div>";
-    } else {
-      html += '<div class="dy-note">이 날은 단어 뜻만 자동으로 붙였어요. 손으로 쓴 문법 설명은 DAY 1–31에 있어요.</div>';
-    }
-    html += "</article>";
-    /* page 4 — practice */
-    var order = x.order || [], sh = dyShuffle(order, n * 31 + 5);
-    html += '<article class="dy-page" data-p="3">' + dyHead("03", "연습", "눌러서 정답 확인") +
-      (x.prac || []).map(function (p, i) {
-        return '<div class="dy-q"><span class="dy-qn">' + (i + 1) + '</span><div class="dy-qb"><div class="dy-qt" lang="zh-CN">' + dyBlank(p[0]) + '</div><button type="button" class="dy-ans" data-dy-ans>정답 보기</button><span class="dy-a" hidden lang="zh-CN">' + esc(p[1]) + "</span></div></div>";
-      }).join("") +
-      '<div class="dy-q dy-ord"><span class="dy-qn">' + ((x.prac || []).length + 1) + '</span><div class="dy-qb"><div class="dy-qt">순서대로 눌러 문장을 만들어요 <small>(' + esc(d.kr) + ')</small></div>' +
-      '<div class="dy-line" id="dy-line"></div><div class="dy-toks" id="dy-toks">' + sh.map(function (t, i) { return '<button type="button" class="dy-tok" data-dy-tok="' + i + '" lang="zh-CN">' + esc(t) + "</button>"; }).join("") + "</div>" +
-      '<div class="dy-ordbar"><button type="button" class="dy-ans" data-dy-reset>다시</button><button type="button" class="dy-ans" data-dy-ans>정답 보기</button><span class="dy-a" hidden lang="zh-CN">' + esc(order.join(" ")) + '</span><span class="dy-res" id="dy-res"></span></div></div></div>' +
-      '<div class="dy-cta" id="dy-cta"></div></article>';
-    dyEl("dy-pager").innerHTML = html;
-    dy.ord = { target: order.join(""), picked: [] };
+    var b = dyBuild(d, { n: n, done: dyDone(n) });
+    dy.keys = b.keys;
+    dyEl("dy-pager").innerHTML = b.pages.join("");
     dyEl("dy-title").textContent = "오늘의 한 문장";
     dyEl("dy-sub").textContent = "DAY " + n + " / " + DY_TOTAL + " · " + dyDoneCount() + "일 완료";
     dyCta();
@@ -11147,21 +11152,9 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     try { sync(); } catch (e) {}
     return true;
   }
-  function dyGoto(p, instant) {
-    var pg = dyEl("dy-pager");
-    if (!pg) return;
-    p = Math.max(0, Math.min(3, p));
-    dy.page = p;
-    var w = pg.clientWidth || 1;
-    try { pg.scrollTo({ left: p * w, behavior: instant || dyReduce() ? "auto" : "smooth" }); } catch (e) { pg.scrollLeft = p * w; }
-    dyDots();
-  }
+  function dyGoto(p, instant) { pgGoto(dy, p, instant); }
   function dyReduce() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
-  function dyDots() {
-    var dots = dyEl("dy-dots");
-    if (!dots) return;
-    dots.innerHTML = ["문장", "단어", "문법", "연습"].map(function (l, i) { return '<button type="button" data-dy-go="' + i + '" class="' + (i === dy.page ? "on" : "") + '" aria-label="' + l + '"><i></i><span>' + l + "</span></button>"; }).join("");
-  }
+  function dyDots() { pgDots(dy); }
   function dyOpen(n) {
     dyRender(n || dyCurrent());
     showView("daily");
@@ -11182,46 +11175,484 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     sh.hidden = false; bk.sheet = true; void sh.offsetWidth; sh.classList.add("open");
     try { if (!bk.popping) { var hs = history.state, stk = (hs && Array.isArray(hs.stk)) ? hs.stk : [(hs && hs.zh) || 0]; history.pushState({ zh: bkLevel(), v: state.view, sheet: 1, stk: stk.concat(bkLevel()) }, ""); } } catch (e) {}
   }
+  /* v30: shared page builder for 오늘의 한 문장 (#view-daily) and 책방-style 문장 학습 (#sd-root) */
+  function dyHlR(zh, ranges) {
+    var cls = new Array(zh.length), i;
+    (ranges || []).forEach(function (r) { for (i = r[0]; i < r[1] && i < zh.length; i++) cls[i] = r[2]; });
+    var out = "", cur = null, buf = "";
+    function flush() { if (!buf) return; out += cur ? '<span class="dy-hl-' + cur + '">' + esc(buf) + "</span>" : esc(buf); buf = ""; }
+    for (i = 0; i < zh.length; i++) { if ((cls[i] || null) !== cur) { flush(); cur = cls[i] || null; } buf += zh.charAt(i); }
+    flush();
+    return out;
+  }
+  var DY_LBL = { s: "문장", w: "단어", g: "문법", p: "연습" };
+  function dyMC(p, i) {
+    return '<div class="dy-q dy-mc" data-ok="' + esc(p.a) + '"><span class="dy-qn">' + (i + 1) + '</span><div class="dy-qb"><div class="dy-qt" lang="zh-CN">' + dyBlank(p.q) + "</div>" + (p.kr ? '<div class="dy-qk">' + esc(p.kr) + "</div>" : "") +
+      '<div class="dy-choices">' + p.ch.map(function (c) { return '<button type="button" class="dy-ch" data-dy-choice="' + esc(c) + '" lang="zh-CN">' + esc(c) + "</button>"; }).join("") + '</div><span class="dy-res dy-mcres"></span></div></div>';
+  }
+  /* d = {zh,py,kr,cat,x,ranges?,rv?,auto?,hand?}; o = {study, dir, n, done}. Returns {pages:[html], keys:[s|w|g|p]} */
+  function dyBuild(d, o) {
+    o = o || {};
+    var x = d.x, study = !!o.study, rev = study && o.dir === "kr-hz";
+    var hasOrd = !!(x.order && x.order.length >= (study ? 3 : 2));
+    var has = { w: !!(x.words && x.words.length), g: !!(x.g1 || (x.pats && x.pats.length) || (x.chips && x.chips.length >= 2)), p: !!((x.prac && x.prac.length) || hasOrd) };
+    var keys = ["s"]; ["w", "g", "p"].forEach(function (k) { if (has[k]) keys.push(k); });
+    var N = keys.length, pages = [], num = 0;
+    function head(t, sub) { num++; return dyHead(dyPad(num), t, sub); }
+    var zhH = d.ranges ? dyHlR(d.zh, d.ranges) : dyHl(d.zh, x.hl);
+    var sline = '<div class="dy-mini" data-dy-speak="' + esc(d.zh) + '"><span lang="zh-CN">' + zhH + '</span><button type="button" class="dy-spk" data-dy-speak="' + esc(d.zh) + '" aria-label="문장 듣기"></button></div>';
+    var navLbl = keys.slice(1).map(function (k) { return { w: "단어", g: "문법", p: "연습" }[k]; }).join(" · ");
+    /* page 1 */
+    var h = '<article class="dy-page" data-p="0"><div class="dy-hero"><div class="dy-badges">';
+    if (study) h += '<span class="dy-daybadge dy-cat-b">' + esc(d.cat || "문장") + "</span>" + (x.lv ? '<span class="dy-lv">' + esc(x.lv) + "</span>" : "") + (d.hand ? '<span class="dy-lv dy-rv">손으로 쓴 해설</span>' : "");
+    else h += '<span class="dy-daybadge">DAY ' + dyPad(o.n) + '</span><span class="dy-lv">' + esc(x.lv || "") + "</span>" + (d.rv ? '<span class="dy-lv dy-rv">복습 회차</span>' : "") + (o.done ? '<span class="dy-lv dy-okb">✓ 완료</span>' : "");
+    h += "</div>";
+    h += '<small class="dy-cat">' + (study ? "문장 학습" : "오늘의 한 문장 · " + esc(d.cat)) + "</small>";
+    h += '<div class="dy-big' + (rev ? " sd-sec" : "") + '" lang="zh-CN">' + zhH + "</div>";
+    h += '<div class="dy-py' + (study ? " sd-sec" : "") + '">' + esc(d.py) + "</div>";
+    h += '<div class="dy-kr' + (study ? (rev ? " dy-kr-front" : " sd-sec") : "") + '">' + esc(d.kr) + "</div>";
+    h += '<div class="dy-hero-act' + (rev ? " sd-sec" : "") + '"><button type="button" class="dy-play" data-dy-speak="' + esc(d.zh) + '">▶ 듣기</button><button type="button" class="dy-play" data-dy-slow="' + esc(d.zh) + '">천천히</button>' + (study ? '<button type="button" class="dy-play sd-sec" data-sd-mic>🎤 말하기</button>' : "") + "</div>";
+    if (study) h += '<button type="button" class="sd-reveal sd-front" data-sd-reveal>' + (rev ? "중국어 보기" : "뜻 보기") + "</button>";
+    h += '<div class="dy-hero-foot"><span class="dy-ctr">1 / ' + N + "</span>" + (N > 1 ? '<button type="button" class="dy-nextp" data-dy-go="1">' + navLbl + " →</button>" : "") + "</div></div></article>";
+    pages.push(h);
+    /* words */
+    if (has.w) {
+      h = '<article class="dy-page" data-p="' + pages.length + '">' + head("단어", d.auto ? "사전 뜻 · 자동 구성" : "문장의 핵심 단어") + sline +
+        '<div class="dy-chips">' + x.words.map(function (w) { return '<span class="dy-chip" lang="zh-CN">' + esc(w.w) + "</span>"; }).join("") + "</div>" +
+        x.words.map(function (w) {
+          var tag = w.pos || (w.lv ? "HSK " + w.lv : "");
+          return '<div class="dy-wcard"><div class="dy-wtop"><b lang="zh-CN">' + esc(w.w) + '</b><span class="dy-wpy">' + esc(w.py) + "</span>" + (tag ? '<i class="dy-pos">' + esc(tag) + "</i>" : "") + '<button type="button" class="dy-spk" data-dy-speak="' + esc(w.w) + '" aria-label="단어 듣기"></button></div>' +
+            '<div class="dy-wkr">' + esc(w.kr) + "</div>" + (w.col ? '<div class="dy-col"><em>함께 쓰는 말</em>' + dyCol(w.col) + "</div>" : "") + "</div>";
+        }).join("") +
+        (x.tip ? '<div class="dy-tip"><b>💡 TIP</b><p>' + esc(x.tip) + "</p></div>" : (study ? "" : '<div class="dy-tip"><b>💡 TIP</b><p>이 날은 HSK 사전 뜻으로 자동 구성했어요. 문장을 소리 내어 세 번 따라 읽어 보세요.</p></div>')) + "</article>";
+      pages.push(h);
+    }
+    /* grammar / structure */
+    if (has.g) {
+      var sub = x.g1 ? "문장 구조 한눈에" : (x.pats && x.pats.length ? "문장 구조 + 문형 노트" : (study ? "문장 구조 · 설명 없음" : "자동 구성 · 문법 노트 없음"));
+      h = '<article class="dy-page" data-p="' + pages.length + '">' + head("문법", sub);
+      if (x.chips && x.chips.length >= 2) h += '<div class="dy-struct">' + x.chips.map(function (c) { return '<span class="dy-sc"><b lang="zh-CN">' + esc(c.t) + "</b>" + (c.b ? "<small>" + esc(c.b) + "</small>" : "") + "</span>"; }).join('<i class="dy-plus">+</i>') + "</div>";
+      if (x.g1) {
+        h += '<div class="dy-gcard"><div class="dy-gh"><span class="dy-gn">①</span><b>' + esc(x.g1.pat) + "</b><small>" + esc(x.g1.kr) + "</small></div>" + x.g1.body.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") +
+          '<ul class="dy-rules">' + x.g1.rules.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>";
+        if (x.wrong) h += '<div class="dy-wrong"><div class="dy-x"><b>✕ 틀린 예</b><span lang="zh-CN">' + esc(x.wrong.x) + '</span></div><div class="dy-arrow">→</div><div class="dy-o"><b>○ 맞는 예</b><span lang="zh-CN">' + esc(x.wrong.o) + "</span></div><p>" + esc(x.wrong.why) + "</p></div>";
+        if (x.g2) h += '<div class="dy-gcard"><div class="dy-gh"><span class="dy-gn">②</span><b>' + esc(x.g2.pat) + "</b><small>" + esc(x.g2.kr) + "</small></div>" + '<ul class="dy-rules">' + x.g2.lines.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul></div>";
+        if (!study && x.exs && x.exs.length) h += '<div class="dy-exs"><b class="dy-exh">예문</b>' + x.exs.map(function (e) { return '<button type="button" class="dy-ex" data-dy-speak="' + esc(e[0]) + '"><span lang="zh-CN">' + esc(e[0]) + "</span><small>" + esc(e[1]) + "</small></button>"; }).join("") + "</div>";
+      } else if (x.pats && x.pats.length) {
+        h += x.pats.map(function (p, i) {
+          return '<div class="dy-gcard"><div class="dy-gh"><span class="dy-gn">' + "①②③".charAt(i) + "</span><b>" + esc(p.pat) + "</b><small>" + esc(p.kr) + "</small></div><p>" + esc(p.ex) + "</p>" +
+            (p.mis ? '<div class="dy-mis"><b>⚠ 자주 하는 실수</b><p>' + esc(p.mis) + "</p></div>" : "") + "</div>";
+        }).join("");
+      } else {
+        h += '<div class="dy-note">' + (study ? "확인된 문형 설명이 있는 문장에만 문법 노트를 달아요. 이 문장은 단어 구조만 보여줘요." : "이 날은 단어 뜻만 자동으로 붙였어요. 손으로 쓴 문법 설명은 DAY 1–31에 있어요.") + "</div>";
+      }
+      pages.push(h + "</article>");
+    }
+    /* practice */
+    if (has.p) {
+      h = '<article class="dy-page" data-p="' + pages.length + '">' + head("연습", "눌러서 정답 확인");
+      var qn = 0;
+      h += (x.prac || []).map(function (p, i) {
+        qn++;
+        if (!Array.isArray(p)) return dyMC(p, i);
+        return '<div class="dy-q"><span class="dy-qn">' + (i + 1) + '</span><div class="dy-qb"><div class="dy-qt" lang="zh-CN">' + dyBlank(p[0]) + '</div><button type="button" class="dy-ans" data-dy-ans>정답 보기</button><span class="dy-a" hidden lang="zh-CN">' + esc(p[1]) + "</span></div></div>";
+      }).join("");
+      if (hasOrd) {
+        var order = x.order, sh = dyShuffle(order, (o.seed || o.n || 7) * 31 + 5);
+        h += '<div class="dy-q dy-ord" data-target="' + esc(order.join("")) + '"><span class="dy-qn">' + (qn + 1) + '</span><div class="dy-qb"><div class="dy-qt">순서대로 눌러 문장을 만들어요 <small>(' + esc(d.kr) + ')</small></div>' +
+          '<div class="dy-line"' + (study ? "" : ' id="dy-line"') + '></div><div class="dy-toks"' + (study ? "" : ' id="dy-toks"') + ">" + sh.map(function (t, i) { return '<button type="button" class="dy-tok" data-dy-tok="' + i + '" lang="zh-CN">' + esc(t) + "</button>"; }).join("") + "</div>" +
+          '<div class="dy-ordbar"><button type="button" class="dy-ans" data-dy-reset>다시</button><button type="button" class="dy-ans" data-dy-ans>정답 보기</button><span class="dy-a" hidden lang="zh-CN">' + esc(order.join(" ")) + '</span><span class="dy-res"' + (study ? "" : ' id="dy-res"') + "></span></div></div></div>";
+      }
+      if (!study) h += '<div class="dy-cta" id="dy-cta"></div>';
+      pages.push(h + "</article>");
+    }
+    return { pages: pages, keys: keys };
+  }
+  /* generic pager instance (dy = daily, sd = sentence study) */
+  function pgGoto(I, p, instant) {
+    var pg = I.pager();
+    if (!pg) return;
+    p = Math.max(0, Math.min(I.keys.length - 1, p));
+    I.page = p;
+    var w = pg.clientWidth || 1;
+    try { pg.scrollTo({ left: p * w, behavior: instant || dyReduce() ? "auto" : "smooth" }); } catch (e) { pg.scrollLeft = p * w; }
+    pgDots(I);
+    if (I.onPage) I.onPage(p);
+  }
+  function pgDots(I) {
+    var dots = I.dots();
+    if (!dots) return;
+    dots.innerHTML = I.keys.map(function (k, i) { var l = DY_LBL[k]; return '<button type="button" data-dy-go="' + i + '" class="' + (i === I.page ? "on" : "") + '" aria-label="' + l + '"><i></i><span>' + l + "</span></button>"; }).join("");
+    dots.hidden = I.keys.length < 2;
+  }
+  function pgScroll(I) {
+    var pg = I.pager(), t = null;
+    pg.addEventListener("scroll", function () {
+      clearTimeout(t);
+      t = setTimeout(function () { var p = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)); if (p !== I.page) { I.page = p; pgDots(I); if (I.onPage) I.onPage(p); } }, 60);
+    }, { passive: true });
+  }
   function dyOrdTap(b) {
     if (b.disabled) return;
-    var o = dy.ord; b.disabled = true; o.picked.push(b.textContent);
-    var line = dyEl("dy-line");
+    var box = b.closest(".dy-ord"), line = box.querySelector(".dy-line"), toks = box.querySelector(".dy-toks"), r = box.querySelector(".dy-res");
+    b.disabled = true;
     line.insertAdjacentHTML("beforeend", '<span class="dy-tok on" lang="zh-CN">' + esc(b.textContent) + "</span>");
-    var all = dyEl("dy-toks").querySelectorAll("button"), left = 0;
+    var all = toks.querySelectorAll("button"), left = 0;
     for (var i = 0; i < all.length; i++) if (!all[i].disabled) left++;
     if (!left) {
-      var ok = o.picked.join("") === o.target, r = dyEl("dy-res");
+      var got = ""; line.querySelectorAll(".dy-tok").forEach(function (s) { got += s.textContent; });
+      var ok = got === box.getAttribute("data-target");
       r.textContent = ok ? "정답! 👏" : "다시 해 볼까요?";
       r.className = "dy-res " + (ok ? "ok" : "no");
       line.classList.toggle("ok", ok); line.classList.toggle("no", !ok);
     }
   }
-  function dyOrdReset() {
-    dy.ord.picked = [];
-    dyEl("dy-line").innerHTML = ""; dyEl("dy-line").className = "dy-line";
-    dyEl("dy-res").textContent = ""; dyEl("dy-res").className = "dy-res";
-    dyEl("dy-toks").querySelectorAll("button").forEach(function (b) { b.disabled = false; });
+  function dyOrdReset(b) {
+    var box = b.closest(".dy-ord"), line = box.querySelector(".dy-line"), r = box.querySelector(".dy-res");
+    line.innerHTML = ""; line.className = "dy-line";
+    r.textContent = ""; r.className = "dy-res";
+    box.querySelectorAll(".dy-toks button").forEach(function (x) { x.disabled = false; });
+  }
+  function dyChoice(b) {
+    var q = b.closest(".dy-mc"); if (!q || q.classList.contains("done")) return;
+    var ok = b.getAttribute("data-dy-choice") === q.getAttribute("data-ok");
+    q.classList.add("done");
+    q.querySelectorAll(".dy-ch").forEach(function (c) { c.disabled = true; if (c.getAttribute("data-dy-choice") === q.getAttribute("data-ok")) c.classList.add("ok"); });
+    if (!ok) b.classList.add("no");
+    var r = q.querySelector(".dy-mcres"); r.textContent = ok ? "정답! 👏" : "정답은 " + q.getAttribute("data-ok"); r.className = "dy-res dy-mcres " + (ok ? "ok" : "no");
+  }
+  function dyClick(e, I) {
+    var a = e.target.closest("[data-dy-go],[data-dy-speak],[data-dy-slow],[data-dy-ans],[data-dy-tok],[data-dy-reset],[data-dy-choice],[data-sd-reveal],[data-sd-mic]");
+    if (!a) return;
+    if (a.hasAttribute("data-dy-go")) { pgGoto(I, +a.getAttribute("data-dy-go")); return; }
+    if (a.hasAttribute("data-dy-slow")) { prSpeak(a.getAttribute("data-dy-slow"), true); return; }
+    if (a.hasAttribute("data-dy-speak")) { if (e.target.closest(".dy-mini") && !e.target.closest("button")) return; prSpeak(a.getAttribute("data-dy-speak"), false); return; }
+    if (a.hasAttribute("data-dy-ans")) { var s = a.parentNode.querySelector(".dy-a"); if (s) { s.hidden = !s.hidden; a.textContent = s.hidden ? "정답 보기" : "정답 숨기기"; } return; }
+    if (a.hasAttribute("data-dy-tok")) { dyOrdTap(a); return; }
+    if (a.hasAttribute("data-dy-reset")) { dyOrdReset(a); return; }
+    if (a.hasAttribute("data-dy-choice")) { dyChoice(a); return; }
+    if (a.hasAttribute("data-sd-reveal")) { sdReveal(); return; }
+    if (a.hasAttribute("data-sd-mic")) { var m = dyEl("card-mic-btn"); if (m) m.click(); return; }
+  }
+  /* ===== v30 문장 학습 = 오늘의 한 문장 레이아웃 (책방 style) =====
+     Reliable data only: HSK dictionary glosses (multi-sense words excluded), hand-written grammar of the 31 daily days,
+     and PATTERN_DATA notes matched by strict token rules. Nothing is invented. */
+  var SD_PART = { "的": ["de", "~의, ~한"], "了": ["le", "완료·변화"], "吗": ["ma", "의문 (~요?)"], "吧": ["ba", "제안·추측"], "呢": ["ne", "의문·강조"], "啊": ["a", "감탄·어기"], "着": ["zhe", "~한 채로 (지속)"], "过": ["guo", "~한 적 있다"] };
+  var SD_AMBIG = {}; "点会干下一开带多要还得过打发行长好上对花只和地家头面便条双个站大为重乐数觉差种假教调都参传降解没难更省相应转藏着空倒间将看率累朝切强禁角落模恶曾处创当缝供号划夹卷量铺少盛似宿台兴载扎择脏".split("").forEach(function (c) { SD_AMBIG[c] = 1; });
+  var SD_TRIV = {}; "我 你 您 他 她 它 我们 你们 他们 这 那 是 有 很 不 请 在 也 都 的 了".split(" ").forEach(function (w) { SD_TRIV[w] = 1; });
+  var SD_VERB = {}; "来 去 买 吃 喝 看 坐 住 学 做 写 说 找 听 到 走 开 打 点 订 预订 带 拿 用 问 借 换 出生 出发 告诉 认识 见 等 骑 回 送 寄 办 选 叫 玩 租 站 穿 躺 戴 放 挂 学习 工作 开车 打电话".split(" ").forEach(function (w) { SD_VERB[w] = 1; });
+  var SD_PRON = {}; "我 你 您 他 她 它 我们 你们 他们 大家".split(" ").forEach(function (w) { SD_PRON[w] = 1; });
+  var SD_PLACE = {}; "哪儿 哪里 前面 后面 旁边 这儿 那儿 这里 那里 楼上 楼下 家 公司 学校 里面 外面 对面 附近 左边 右边 中间 酒店 机场".split(" ").forEach(function (w) { SD_PLACE[w] = 1; });
+  var _sdGl = null, _sdPool = null;
+  function sdGloss() {
+    if (_sdGl) return _sdGl;
+    var m = {}, bad = {};
+    WORD_LEVELS.forEach(function (k) {
+      (DATA[k] || []).forEach(function (w) {
+        if (!w || !w.zh || !w.kr) return;
+        var e = m[w.zh], lv = +k.slice(3);
+        if (e && (e.py !== w.py)) bad[w.zh] = 1;
+        if (!e) m[w.zh] = { zh: w.zh, py: w.py, kr: w.kr, lv: lv };
+      });
+    });
+    Object.keys(bad).forEach(function (z) { delete m[z]; });
+    Object.keys(m).forEach(function (z) { if (SD_AMBIG[z] || SD_PART[z] || /[\/()（）]/.test(z) || (z.length === 1 && SD_AMBIG[z])) delete m[z]; });
+    _sdGl = m;
+    return m;
+  }
+  function sdHash(str) { var h = 7; for (var i = 0; i < str.length; i++) h = (h * 131 + str.charCodeAt(i)) % 1000003; return h; }
+  function sdFirst(kr) { return String(kr || "").split(/[,，]/)[0].trim(); }
+  /* strict token rules → pattern id → key items (token index | substring) */
+  function sdRules() {
+    var T, z, L;
+    function ix(w, f) { return T.indexOf(w, f || 0); }
+    function hasz(w) { return z.indexOf(w) >= 0; }
+    function both(a, b) { var i = ix(a), j = ix(b, i + 1); return i >= 0 && j > i ? [i, j] : null; }
+    function bothz(a, b) { var i = z.indexOf(a), j = z.indexOf(b, i + 1); return i >= 0 && j > i ? [a, b] : null; }
+    function one(w) { var i = ix(w); return i >= 0 ? [i] : null; }
+    function onez(w) { return hasz(w) ? [w] : null; }
+    function inner(w) { var i = ix(w); return i >= 0 && i < L ? [i] : null; }
+    function anyTok(ws) { for (var k = 0; k < ws.length; k++) { var i = ix(ws[k]); if (i >= 0) return [i]; } return null; }
+    function prevIn(w, set) { var i = ix(w); return i > 0 && set[T[i - 1]] ? i : -1; }
+    var R = [
+      ["p067", function () { var i = ix("是"); if (i < 0 || T[L] !== "的" || L - i < 2 || ix("是不是") >= 0) return null; for (var k = i + 1; k < L; k++) if (SD_VERB[T[k]]) return [i, L]; return null; }],
+      ["p068", function () { var i = ix("把"); return i >= 0 && i < L && !/^[一两三几这那]$/.test(T[i - 1] || "") ? [i] : null; }],
+      ["p069", function () { return one("被"); }],
+      ["p031", function () { return both("因为", "所以"); }],
+      ["p032", function () { return both("虽然", "但是") || both("虽然", "可是") || both("虽然", "但"); }],
+      ["p039", function () { var i = ix("从"), j = ix("到", i + 2); return i >= 0 && j > i ? [i, j] : null; }],
+      ["p059", function () { var i = ix("离"); if (i < 0) return null; var j = ix("远", i + 1); if (j < 0) j = ix("近", i + 1); return j > i ? [i, j] : null; }],
+      ["p066", function () { return both("要是", "就"); }],
+      ["p070", function () { return both("如果", "就"); }],
+      ["p071", function () { return both("只要", "就"); }],
+      ["p074", function () { return both("不但", "而且"); }],
+      ["p115", function () { return both("不仅", "而且"); }],
+      ["p075", function () { var i = ix("又"), j = ix("又", i + 1); return i >= 0 && j > i ? [i, j] : null; }],
+      ["p098", function () { return both("既", "又"); }],
+      ["p076", function () { var i = ix("一边"), j = ix("一边", i + 1); return i >= 0 && j > i ? [i, j] : null; }],
+      ["p077", function () { return onez("越来越"); }],
+      ["p078", function () { var i = ix("越"), j = ix("越", i + 1); return i >= 0 && j > i ? [i, j] : null; }],
+      ["p079", function () { return bothz("除了", "以外") || bothz("除了", "之外"); }],
+      ["p080", function () { return one("为了"); }],
+      ["p081", function () { return both("像", "一样"); }],
+      ["p083", function () { return T[L] === "了" && hasz("快要") ? ["快要", "了"] : null; }],
+      ["p087", function () { var i = ix("从来"); return i >= 0 && ix("没", i) > i ? [i] : null; }],
+      ["p086", function () { var i = ix("没"); if (i < 0) i = ix("没有"); var j = ix("过", i + 1); return i >= 0 && j > i && j - i <= 2 && SD_VERB[T[j - 1]] ? [i, j] : null; }],
+      ["p102", function () { return both("是", "还是"); }],
+      ["p101", function () { var i = ix("还是"); return i >= 0 && T[L] === "吧" ? [i, L] : null; }],
+      ["p048", function () { var i = ix("还是"); return i >= 0 && /[？?]/.test(z) ? [i] : null; }],
+      ["p099", function () { return hasz("最后") ? both("先", "然后") : null; }],
+      ["p049", function () { return both("先", "再"); }],
+      ["p100", function () { var i = ix("有的"), j = ix("有的", i + 1); return i >= 0 && j > i ? [i, j] : null; }],
+      ["p107", function () { return hasz("的时候") && ix("当") >= 0 ? [ix("当"), "的时候"] : null; }],
+      ["p108", function () { return both("从", "开始"); }],
+      ["p109", function () { var i = ix("连"); if (i < 0) return null; var j = ix("都", i + 1); if (j < 0) j = ix("也", i + 1); return j > i ? [i, j] : null; }],
+      ["p110", function () { return onez("感兴趣"); }],
+      ["p111", function () { return both("对", "来说"); }],
+      ["p112", function () { return both("即使", "也"); }],
+      ["p113", function () { return both("无论", "都"); }],
+      ["p114", function () { return both("不管", "都"); }],
+      ["p116", function () { return both("不是", "而是"); }],
+      ["p117", function () { return both("与其", "不如"); }],
+      ["p118", function () { return both("宁可", "也"); }],
+      ["p119", function () { return both("既然", "就"); }],
+      ["p120", function () { return onez("否则") || onez("要不然"); }],
+      ["p121", function () { return onez("因此") || onez("于是"); }],
+      ["p122", function () { return both("尽管", "还是"); }],
+      ["p123", function () { return onez("之所以"); }],
+      ["p124", function () { return onez("一方面"); }],
+      ["p125", function () { return both("不是", "就是"); }],
+      ["p126", function () { return onez("一天比一天") || onez("一年比一年"); }],
+      ["p128", function () { var i = ix("跟"); return i >= 0 && ix("有关", i) > i ? [i, "有关"] : null; }],
+      ["p129", function () { return z.indexOf("在") >= 0 && z.indexOf("方面") > z.indexOf("在") ? ["在", "方面"] : null; }],
+      ["p130", function () { return onez("直到"); }],
+      ["p131", function () { return onez("难道"); }],
+      ["p132", function () { return onez("千万"); }],
+      ["p133", function () { return onez("不得不"); }],
+      ["p134", function () { return onez("来得及") || onez("来不及"); }],
+      ["p135", function () { return onez("再也不"); }],
+      ["p137", function () { return onez("到底"); }],
+      ["p138", function () { return onez("原来"); }],
+      ["p139", function () { return onez("看来") || onez("看起来"); }],
+      ["p141", function () { var i = ix("对"); return i >= 0 && (hasz("有好处") || hasz("有帮助")) ? [i, hasz("有好处") ? "有好处" : "有帮助"] : null; }],
+      ["p142", function () { return onez("随着"); }],
+      ["p144", function () { var i = ix("使"); return i >= 0 && i < L ? [i] : null; }],
+      ["p033", function () { return one("正在"); }],
+      ["p036", function () { var i = ix("已经"); return i >= 0 && ix("了", i) > i ? [i, ix("了", i)] : null; }],
+      ["p019", function () { var i = ix("太"); return i >= 0 && i + 2 === L && T[L] === "了" ? [i, L] : null; }],
+      ["p029", function () { if (ix("是不是") >= 0) return [ix("是不是")]; for (var i = 0; i + 2 <= L; i++) if (T[i + 1] === "不" && T[i] === T[i + 2] && T[i].length <= 2) return [i, i + 1, i + 2]; return null; }],
+      ["p037", function () { var i = ix("时候"); return i > 0 && T[i - 1] === "的" ? [i - 1, i] : (hasz("的时候") ? ["的时候"] : null); }],
+      ["p038", function () { return anyTok(["以前", "以后"]); }],
+      ["p040", function () { var i = ix("比"); return i > 0 && i < L ? [i] : null; }],
+      ["p043", function () { var i = ix("最"); return i >= 0 && i < L ? [i] : null; }],
+      ["p044", function () { return one("可以"); }],
+      ["p045", function () { var i = ix("让"); return i >= 0 && i < L && T[i + 1] !== "一下" ? [i] : null; }],
+      ["p046", function () { var i = ix("给"); return i >= 0 && i < L ? [i] : null; }],
+      ["p050", function () { return one("一起"); }],
+      ["p051", function () { for (var i = 0; i <= L; i++) if (T[i].charAt(0) === "每" && T[i].length <= 2) return [i]; return null; }],
+      ["p052", function () { return one("有点儿"); }],
+      ["p053", function () { return one("一点儿"); }],
+      ["p054", function () { var i = ix("别"); return i >= 0 && i < L && T[i + 1] !== "的" ? [i] : null; }],
+      ["p056", function () { var i = ix("还"); return i >= 0 && T[i + 1] === "没" ? [i, i + 1] : null; }],
+      ["p058", function () { return one("觉得"); }],
+      ["p060", function () { return anyTok(["刚", "刚才"]); }],
+      ["p061", function () { var i = ix("再"); return i >= 0 && i < L && T[i + 1] !== "见" && ix("先") < 0 && !hasz("再也") && ix("一点儿") < 0 ? [i] : null; }],
+      ["p062", function () { var i = ix("又"); return i >= 0 && ix("了", i) > i ? [i, ix("了", i)] : null; }],
+      ["p063", function () { return anyTok(["真", "真的"]); }],
+      ["p064", function () { return anyTok(["常常", "常"]); }],
+      ["p065", function () { return one("一直"); }],
+      ["p082", function () { return one("或者"); }],
+      ["p084", function () { var i = ix("才"); return i >= 0 ? [i] : null; }],
+      ["p085", function () { var i = ix("不"); return i >= 0 && T[L] === "了" && i + 2 === L && /^(想|要|去|来|吃|喝|买|用|能|会|做|看|住|玩|干)$/.test(T[i + 1]) ? [i, L] : null; }],
+      ["p088", function () { var i = ix("完"); return i > 0 ? [i] : null; }],
+      ["p093", function () { return hasz("看起来") ? null : one("起来"); }],
+      ["p094", function () { return anyTok(["下去", "下来"]); }],
+      ["p095", function () { return one("应该"); }],
+      ["p096", function () { var i = ix("更"); return i >= 0 && i < L ? [i] : null; }],
+      ["p097", function () { return one("比较"); }],
+      ["p106", function () { var i = ix("叫"); return i === 1 && T[0] === "我" && L === 2 ? [i] : null; }],
+      ["p013", function () { return one("什么"); }],
+      ["p014", function () { return one("谁"); }],
+      ["p015", function () { return anyTok(["哪儿", "哪里"]); }],
+      ["p016", function () { return anyTok(["几", "多少"]); }],
+      ["p017", function () { return anyTok(["怎么", "怎么样"]); }],
+      ["p018", function () { return one("为什么"); }],
+      ["p030", function () { var i = ix("请"); return i >= 0 && SD_PRON[T[i + 1]] ? [i, i + 1] : null; }],
+      ["p024", function () { var i = ix("请"); return i >= 0 && i < L && !SD_PRON[T[i + 1]] ? [i] : null; }],
+      ["p020", function () { var i = ix("想"); return i >= 0 && i < L ? [i] : null; }],
+      ["p021", function () { var i = ix("要"); return i >= 0 && i < L && T[i - 1] !== "不" ? [i] : null; }],
+      ["p022", function () { var i = ix("会"); return i > 0 && i < L && !/^(个|开|一个|参加|的|大|晚|舞)$/.test(T[i - 1]) && !/^(吧|吗|呢|了|的)$/.test(T[i + 1]) ? [i] : null; }],
+      ["p023", function () { var i = ix("能"); return i >= 0 && i < L ? [i] : null; }],
+      ["p025", function () { var i = ix("一下"); return i > 0 ? [i] : null; }],
+      ["p047", function () { var i = ix("得"); return i > 0 && i < L && !SD_PRON[T[i - 1]] ? [i] : null; }],
+      ["p034", function () { var i = prevIn("着", SD_VERB); return i >= 0 ? [i] : null; }],
+      ["p035", function () { var i = prevIn("过", SD_VERB); return i >= 0 ? [i] : null; }],
+      ["p055", function () { return T[L] === "吧" ? [L] : null; }],
+      ["p057", function () { var i = ix("就"); return i >= 0 && i < L ? [i] : null; }],
+      ["p011", function () { return T[L] === "吗" ? [L] : null; }],
+      ["p012", function () { return T[L] === "呢" && /[？?]/.test(z) ? [L] : null; }],
+      ["p003", function () { var i = ix("在"); return i >= 0 && i === L - 1 && SD_PLACE[T[L]] ? [i] : null; }],
+      ["p001", function () { var i = ix("是"); return i >= 0 && i < L && T[i + 1] !== "不" && T[L] !== "的" && ix("是不是") < 0 ? [i] : null; }],
+      ["p002", function () { var i = ix("有"); return i >= 0 && ix("没有") < 0 ? [i] : null; }],
+      ["p005", function () { var i = ix("不"); return i >= 0 && i < L && T[i + 1] !== "是" && T[i + 1] !== T[i - 1] ? [i] : null; }],
+      ["p006", function () { var i = ix("没"); return i >= 0 && i < L && (SD_VERB[T[i + 1]] || /^(想|好|干|上|起|睡|洗|弄|懂|听|找|带|办)$/.test(T[i + 1])) ? [i] : null; }],
+      ["p007", function () { return one("也"); }],
+      ["p008", function () { var i = ix("都"); return i >= 0 && !/^(什么|谁|哪|哪儿|哪里|多少)$/.test(T[i - 1] || "") && ix("什么") < 0 ? [i] : null; }],
+      ["p009", function () { var i = ix("和"); return i > 0 && i < L ? [i] : null; }],
+      ["p010", function () { var i = ix("的"); return i > 0 && i < L ? [i] : null; }],
+      ["p027", function () { var i = ix("了"); return i > 0 ? [i] : null; }]
+    ];
+    return function (tokens, zh) {
+      T = tokens; z = zh; L = T.length - 1;
+      var out = [];
+      for (var k = 0; k < R.length && out.length < 2; k++) {
+        var r = null;
+        try { r = R[k][1](); } catch (e) { r = null; }
+        if (r) out.push({ id: R[k][0], keys: r });
+      }
+      return out;
+    };
+  }
+  var _sdDetect = null, _sdPatMap = null;
+  function sdPat(id) {
+    if (!_sdPatMap) { _sdPatMap = {}; ((window.PATTERN_DATA && PATTERN_DATA.patterns) || []).forEach(function (p) { _sdPatMap[p.id] = p; }); }
+    return _sdPatMap[id] || null;
+  }
+  var SD_HAND = null;
+  function sdHandMap() {
+    if (SD_HAND) return SD_HAND;
+    SD_HAND = {};
+    dyData().days.forEach(function (x) { if (!x.auto) SD_HAND[x.id] = x; });
+    return SD_HAND;
+  }
+  function sdPunct(s) { return String(s || "").replace(/[，。？！、：；…“”‘’"',.?!:;\s]/g, ""); }
+  function sdOffsets(zh, T) {
+    var offs = [], p = 0;
+    for (var i = 0; i < T.length; i++) { var at = zh.indexOf(T[i], p); if (at < 0) return null; offs.push([at, at + T[i].length]); p = at + T[i].length; }
+    return offs;
+  }
+  /* all structured data for one sentence → d for dyBuild */
+  function sdModel(item) {
+    var zh = item.zh || "", T = item.words, hand = sdHandMap()[item.id];
+    var d = { zh: zh, py: (hand && hand.py) || item.py || "", kr: item.kr || "", cat: item.cat || (typeof catOf === "function" ? catOf(item) : "") || "내 문장", x: {}, hand: false, auto: true };
+    if (hand) {
+      d.hand = true; d.auto = false;
+      d.x = { lv: hand.lv, hl: hand.hl, words: hand.words, chips: hand.chips, g1: hand.g1, wrong: hand.wrong, g2: hand.g2, tip: hand.tip, prac: hand.prac, order: hand.order };
+      d.kind = "hand";
+      return d;
+    }
+    if (!T || !T.length || T.join("") !== sdPunct(zh)) { d.kind = "none"; return d; }
+    var gl = sdGloss(), offs = sdOffsets(zh, T);
+    var id = item.id || zh, seed = sdHash(String(id));
+    var ws = T.map(function (w, i) { var g = gl[w]; return { w: w, i: i, g: g || null, part: SD_PART[w] || null }; });
+    var content = ws.filter(function (o) { return o.g && !SD_TRIV[o.w]; });
+    var lvMax = 0; ws.forEach(function (o) { if (o.g && o.g.lv > lvMax) lvMax = o.g.lv; });
+    /* patterns */
+    if (!_sdDetect) _sdDetect = sdRules();
+    var found = _sdDetect(T, zh), pats = [];
+    found.forEach(function (f) { var p = sdPat(f.id); if (p) pats.push({ id: f.id, pat: p.pattern, kr: p.kr, ex: p.explain, mis: p.mistakes, keys: f.keys }); });
+    /* words */
+    var pick = (content.length ? content : ws.filter(function (o) { return o.g; })).slice().sort(function (a, b) { return b.w.length - a.w.length || a.i - b.i; }).slice(0, 6).sort(function (a, b) { return a.i - b.i; });
+    var words = pick.map(function (o) { return { w: o.w, py: o.g.py, kr: o.g.kr, lv: o.g.lv, pos: "" }; });
+    /* highlights */
+    var ranges = [];
+    if (offs) {
+      var used = {};
+      if (pats[0]) pats[0].keys.forEach(function (k) {
+        if (typeof k === "number") { if (offs[k]) { ranges.push([offs[k][0], offs[k][1], "o"]); used[k] = 1; } }
+        else { var at = zh.indexOf(k); if (at >= 0) ranges.push([at, at + k.length, "o"]); }
+      });
+      var cand = content.filter(function (o) { return !used[o.i]; }).sort(function (a, b) { return b.w.length - a.w.length || a.i - b.i; });
+      if (!ranges.length && cand[0]) { ranges.push([offs[cand[0].i][0], offs[cand[0].i][1], "o"]); cand.shift(); }
+      if (cand[0]) ranges.push([offs[cand[0].i][0], offs[cand[0].i][1], "b"]);
+    }
+    /* structure chips: only exact glosses / particle functions, no guesses */
+    var chips = T.length >= 2 ? ws.map(function (o) { return { t: o.w, b: o.g ? sdFirst(o.g.kr) : (o.part ? o.part[1] : "") }; }) : [];
+    /* practice */
+    var prac = [];
+    var blanks = content.filter(function (o) { return offs; }).slice().sort(function (a, b) { return b.w.length - a.w.length || a.i - b.i; });
+    var pool = sdPool(), used2 = {};
+    for (var q = 0; q < blanks.length && prac.length < 2; q++) {
+      var o = blanks[q];
+      if (prac.length >= 1 && o.w.length < 2) break;
+      var ds = pool.filter(function (e) { return e.lv === o.g.lv && e.zh.length === o.w.length && T.indexOf(e.zh) < 0 && sdFirst(e.kr) !== sdFirst(o.g.kr) && !sharesChar(e.zh, o.w); });
+      if (ds.length < 3) ds = pool.filter(function (e) { return Math.abs(e.zh.length - o.w.length) <= 1 && e.lv >= o.g.lv - 1 && e.lv <= o.g.lv + 1 && T.indexOf(e.zh) < 0 && sdFirst(e.kr) !== sdFirst(o.g.kr) && !sharesChar(e.zh, o.w); });
+      if (ds.length < 3) continue;
+      ds = ds.map(function (e) { return { e: e, h: sdHash(id + "|" + e.zh) }; }).sort(function (a, b) { return a.h - b.h; }).slice(0, 3).map(function (x) { return x.e.zh; });
+      var ch = ds.concat([o.w]).map(function (c) { return { c: c, h: sdHash(id + "#" + c) }; }).sort(function (a, b) { return a.h - b.h; }).map(function (x) { return x.c; });
+      var at2 = offs[o.i];
+      prac.push({ q: zh.slice(0, at2[0]) + "___" + zh.slice(at2[1]), a: o.w, ch: ch, kr: d.kr });
+      used2[o.w] = 1;
+    }
+    var order = T.length >= 3 && T.length <= 10 ? T.slice() : [];
+    d.ranges = ranges;
+    d.x = { lv: lvMax ? "HSK " + lvMax : "", words: words, chips: chips, pats: pats, prac: prac, order: order, auto: 1 };
+    d.kind = pats.length ? "pats" : (chips.length ? "struct" : "none");
+    return d;
+  }
+  function sharesChar(a, b) { for (var i = 0; i < a.length; i++) if (b.indexOf(a.charAt(i)) >= 0) return true; return false; }
+  function sdPool() {
+    if (_sdPool) return _sdPool;
+    var gl = sdGloss(); _sdPool = Object.keys(gl).map(function (k) { return gl[k]; }).filter(function (e) { return !SD_TRIV[e.zh] && /^[\u4e00-\u9fff]+$/.test(e.zh) && e.zh.length <= 4; }).sort(function (a, b) { return a.zh < b.zh ? -1 : 1; });
+    return _sdPool;
+  }
+  /* ---- study view ---- */
+  var sd = { keys: ["s"], page: 0, rev: false, on: false, bound: false, pager: function () { return dyEl("sd-pager"); }, dots: function () { return dyEl("sd-dots"); } };
+  function sdOn() { var v = dyEl("view-study"); return !!v && v.classList.contains("sd-on"); }
+  function sdBind() {
+    if (sd.bound) return; sd.bound = true;
+    var root = dyEl("sd-root");
+    root.addEventListener("click", function (e) { dyClick(e, sd); });
+    pgScroll(sd);
+    window.addEventListener("resize", function () { if (sdOn()) pgGoto(sd, sd.page, true); });
+  }
+  function sdOnCard(item, s) {
+    var v = dyEl("view-study"), root = dyEl("sd-root");
+    if (!v || !root) return;
+    var on = bkOn() && s && s.kind === "sent";
+    v.classList.toggle("sd-on", !!on);
+    root.hidden = !on;
+    sd.on = !!on;
+    if (!on) return;
+    sdBind();
+    var d = sdModel(item), b = dyBuild(d, { study: true, dir: state.settings.direction, seed: sdHash(String(item.id || item.zh)) % 97 + 3 });
+    sd.keys = b.keys; sd.page = 0; sd.rev = false; sd.model = d;
+    dyEl("sd-pager").innerHTML = b.pages.join("");
+    root.classList.remove("rev");
+    dyEl("sd-pager").scrollLeft = 0;
+    pgDots(sd);
+    try { v.scrollTop = 0; } catch (e) {}
+  }
+  function sdReveal() {
+    var root = dyEl("sd-root");
+    if (!root || root.classList.contains("rev")) return;
+    root.classList.add("rev");
+    sd.rev = true;
+    var s = state.session;
+    if (s) s.flipped = true;
+    dyEl("grades").removeAttribute("disabled");
+    var it = currentItem();
+    if (it && state.settings.autoPlay) speak(it.zh);
+  }
+  function sdStats() {
+    var out = { total: 0, hand: 0, pats: 0, struct: 0, none: 0, pages: { 1: 0, 2: 0, 3: 0, 4: 0 }, mc: 0, ord: 0, patIds: {} };
+    (DATA.sents || []).forEach(function (it) {
+      var d = sdModel(it), b = dyBuild(d, { study: true });
+      out.total++; out[d.kind === "hand" ? "hand" : d.kind === "pats" ? "pats" : d.kind === "struct" ? "struct" : "none"]++;
+      out.pages[b.keys.length]++;
+      if (d.x.prac && d.x.prac.some(function (p) { return !Array.isArray(p); })) out.mc++;
+      if (d.x.order && d.x.order.length >= 3) out.ord++;
+      (d.x.pats || []).forEach(function (p) { out.patIds[p.id] = (out.patIds[p.id] || 0) + 1; });
+    });
+    return out;
   }
   function dyBind() {
     if (dy.bound) return; dy.bound = true;
-    var pg = dyEl("dy-pager"), t = null;
     dyEl("dy-back").addEventListener("click", function () { goHome(); });
     dyEl("dy-list").addEventListener("click", dyListSheet);
     dyEl("dy-check").addEventListener("click", dyCheckIn);
-    pg.addEventListener("scroll", function () {
-      clearTimeout(t);
-      t = setTimeout(function () { var p = Math.round(pg.scrollLeft / Math.max(1, pg.clientWidth)); if (p !== dy.page) { dy.page = p; dyDots(); } }, 60);
-    }, { passive: true });
-    dyEl("view-daily").addEventListener("click", function (e) {
-      var a = e.target.closest("[data-dy-go],[data-dy-speak],[data-dy-slow],[data-dy-ans],[data-dy-tok],[data-dy-reset]");
-      if (!a) return;
-      if (a.hasAttribute("data-dy-go")) { dyGoto(+a.getAttribute("data-dy-go")); return; }
-      if (a.hasAttribute("data-dy-slow")) { prSpeak(a.getAttribute("data-dy-slow"), true); return; }
-      if (a.hasAttribute("data-dy-speak")) { if (e.target.closest(".dy-mini") && !e.target.closest("button")) return; prSpeak(a.getAttribute("data-dy-speak"), false); return; }
-      if (a.hasAttribute("data-dy-ans")) { var s = a.parentNode.querySelector(".dy-a"); if (s) { s.hidden = !s.hidden; a.textContent = s.hidden ? "정답 보기" : "정답 숨기기"; } return; }
-      if (a.hasAttribute("data-dy-tok")) { dyOrdTap(a); return; }
-      if (a.hasAttribute("data-dy-reset")) { dyOrdReset(); return; }
-    });
+    pgScroll(dy);
+    dyEl("view-daily").addEventListener("click", function (e) { dyClick(e, dy); });
     document.addEventListener("keydown", function (e) {
       if (state.view !== "daily" || bk.sheet) return;
       if (e.key === "ArrowRight") dyGoto(dy.page + 1); else if (e.key === "ArrowLeft") dyGoto(dy.page - 1);
@@ -11307,6 +11738,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     on: bkOn, tab: function () { return bk.tab; }, setTab: bkTab, metrics: bkMetrics, stamps: function () { return bkStampList(bkMetrics()); },
     last: bkLastInfo, cont: bkContinue, sheet: function () { return bk.sheet; }, openSheet: bkSheetOpen, setStyle: bkSetStyle, level: bkLevel,
     dy: { cur: dyCurrent, today: dyToday, done: dyDoneCount, day: dyDay, open: dyOpen, check: dyCheckIn, page: function () { return dy.page; }, go: dyGoto, list: dyListSheet, total: function () { return dyData().days.length; } },
+    sd: { t: { state: function () { return state; }, show: function (id) { var it = null; DATA.sents.forEach(function (x) { if (x.id === id) it = x; }); state.session.queue[state.session.index] = it; renderCard(); }, setIdx: function (i) { state.session.index = i; renderCard(); }, flip: function () { flipCard(); }, view: showView, autoEx: autoExampleFor, exs: examplesFor, save: save }, model: sdModel, build: function (it) { var d = sdModel(it); var b = dyBuild(d, { study: true }); return { kind: d.kind, keys: b.keys, d: d }; }, stats: sdStats, rev: sdReveal, on: sdOn, page: function () { return sd.page; }, go: function (p) { pgGoto(sd, p, true); }, gloss: sdGloss },
     openWord: function (zh) { var l = allWordItems(); for (var i = 0; i < l.length; i++) if (l[i].zh === zh) { startQueueStudy([l[i]], "word", "단어 보기"); return true; } return false; },
     wx: function (zh, kr, py) { return wxHTML({ zh: zh, kr: kr || "", py: py || "" }); }
   };
