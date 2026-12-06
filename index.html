@@ -1297,6 +1297,14 @@ html[data-theme="dark"] .vd-ctrl button.mic{background:#78350f;border-color:#b45
         <label>넓은 화면 메모장<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">태블릿처럼 넓은 화면에서 앱을 왼쪽에 두고, 오른쪽에 저장되지 않는 메모장을 보여 줘요.</small></label>
         <button type="button" class="icon-btn" id="wide-memo-btn" aria-pressed="true" style="width:auto;padding:0 14px;font-size:13px;font-weight:700">켜짐</button>
       </div>
+      <div class="row" id="row-palm">
+        <label>손글씨 펜만 쓰기<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">펜으로 쓸 때 손바닥이 화면에 닿아도 선이 그려지지 않아요. 자동은 펜을 쓴 뒤 잠시 동안만 손가락을 무시하고, 끄면 손가락으로도 쓸 수 있어요.</small></label>
+        <div class="seg" id="palm-seg">
+          <button type="button" id="palm-auto" class="on">자동</button>
+          <button type="button" id="palm-on">켜기</button>
+          <button type="button" id="palm-off">끄기</button>
+        </div>
+      </div>
       <div class="row" id="row-autoplay">
         <label>뒤집으면 발음 재생</label>
         <button type="button" class="icon-btn" id="autoplay-btn" aria-pressed="false" style="width:auto;padding:0 14px;font-size:13px;font-weight:700">꺼짐</button>
@@ -3888,6 +3896,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     var gn = document.getElementById("goal-nudge-btn");
     if (gn) { gn.setAttribute("aria-pressed", state.settings.goalNudge !== false ? "true" : "false"); gn.textContent = state.settings.goalNudge !== false ? "켜짐" : "꺼짐"; }
     if (typeof prHome === "function") { try { prHome(); } catch (ePr) {} }
+    if (typeof palmRender === "function") palmRender();
   }
   function fmtProg(c) {
     return c.learned + " / " + c.total + " 암기";
@@ -4480,7 +4489,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v27";
+  var ART_CACHE = "zhlearn-art-v28";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -8091,19 +8100,153 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     var src = e.touches && e.touches[0] ? e.touches[0] : e;
     return { x: src.clientX - r.left, y: src.clientY - r.top };
   }
+
+  /* ===== v28 손바닥 무시 (palm rejection) =====
+     Pointer Events. After a pen is seen on a canvas, 'auto' ignores touch
+     drawing there for PALM_IDLE ms. 'on' always ignores touch; 'off' never
+     does, except that an active pen stroke always wins: touches are ignored
+     and any in-progress touch stroke is discarded so a resting palm does not
+     leave a mark. Large contact areas are treated as palms. Mouse is never
+     blocked (desktop / tests). */
+  var PALM_IDLE = 30000;
+  var palm = { last: {}, down: {} };
+  function palmMode() {
+    var s = state.settings && state.settings.palmReject;
+    return s === "on" || s === "off" ? s : "auto";
+  }
+  function palmRender() {
+    var cur = palmMode();
+    ["auto", "on", "off"].forEach(function (k) {
+      var b = document.getElementById("palm-" + k);
+      if (b) b.classList.toggle("on", cur === k);
+    });
+  }
+  function palmType(e) {
+    if (e && e.pointerType) return e.pointerType;
+    if (e && (e.touches || e.changedTouches)) return "touch";
+    return "mouse";
+  }
+  function palmMarkPen(id) { palm.last[id] = Date.now(); }
+  function palmPenDown(id, pid) {
+    palmMarkPen(id);
+    (palm.down[id] = palm.down[id] || {})[pid] = 1;
+  }
+  function palmPenUp(id, pid) {
+    if (palm.down[id]) delete palm.down[id][pid];
+  }
+  function palmPenActive(id) {
+    var d = palm.down[id];
+    if (!d) return false;
+    for (var k in d) if (d[k]) return true;
+    return false;
+  }
+  function palmWantPen(id) {
+    var m = palmMode();
+    if (m === "on") return true;
+    if (m === "off") return false;
+    return !!(palm.last[id] && Date.now() - palm.last[id] < PALM_IDLE);
+  }
+  function palmFat(e) {
+    if (palmType(e) !== "touch") return false;
+    var w = e.width || 0, h = e.height || 0;
+    if (w >= 40 || h >= 40) return true;
+    var t0 = e.touches && e.touches[0];
+    var rx = e.radiusX || (t0 && t0.radiusX) || 0, ry = e.radiusY || (t0 && t0.radiusY) || 0;
+    return rx >= 25 || ry >= 25;
+  }
+  /* true = do not start / continue a stroke from this event */
+  function palmBlock(e, id) {
+    var t = palmType(e);
+    if (t === "pen") return false;
+    if (t === "mouse") return false;
+    if (palmPenActive(id)) return true;
+    if (palmMode() === "off") return false;
+    if (palmWantPen(id)) return true;
+    if (palmFat(e)) return true;
+    return false;
+  }
+  function palmNote(e, id) {
+    var t = palmType(e);
+    if (t === "pen") {
+      if (e.type === "pointerdown" || e.type === "touchstart") palmPenDown(id, e.pointerId != null ? e.pointerId : "pen");
+      else if (e.type === "pointerup" || e.type === "pointercancel" || e.type === "touchend" || e.type === "touchcancel") palmPenUp(id, e.pointerId != null ? e.pointerId : "pen");
+      else palmMarkPen(id);
+    }
+  }
+  function palmGuard(el, id, onPen) {
+    if (!el || el.getAttribute("data-palm-guard")) return;
+    el.setAttribute("data-palm-guard", "1");
+    function stop(e) {
+      palmNote(e, id);
+      if (palmType(e) === "pen" && onPen && (e.type === "pointerdown" || e.type === "touchstart")) onPen(e);
+      if (palmBlock(e, id)) {
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        else e.stopPropagation();
+        if (e.cancelable) e.preventDefault();
+      }
+    }
+    ["pointerdown", "pointermove", "pointerup", "pointercancel"].forEach(function (n) {
+      el.addEventListener(n, stop, true);
+    });
+    ["touchstart", "touchmove", "touchend", "touchcancel"].forEach(function (n) {
+      el.addEventListener(n, stop, { capture: true, passive: false });
+    });
+  }
+  window.__palmTest = {
+    mode: palmMode,
+    setMode: function (m) { state.settings.palmReject = m; save(); palmRender(); },
+    block: palmBlock,
+    type: palmType,
+    fat: palmFat,
+    idle: PALM_IDLE,
+    expire: function (id) { palm.last[id] = Date.now() - PALM_IDLE - 1; palm.down[id] = {}; },
+    last: function (id) { return palm.last[id] || 0; },
+    seenPen: function (id) { return !!(palm.last[id]); },
+    hwStrokes: function () { return (hw.freeStrokes || []).length; },
+    hwCur: function () { return !!(hw.freeCur && hw.freeCur.length); },
+    hwClear: function () { if (typeof hwClearFree === "function") hwClearFree(); },
+    memoStrokes: function () { return (memo.strokes || []).length; },
+    memoCur: function () { return !!(memo.cur && memo.cur.pts && memo.cur.pts.length); },
+    memoClear: function () { memo.strokes = []; memo.cur = null; memo.pid = null; if (typeof memoRedraw === "function") memoRedraw(); },
+    padPixels: function () {
+      var cv = document.getElementById("dc-pad");
+      if (!cv || !cv.width) return 0;
+      var d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data, n = 0;
+      for (var i = 3; i < d.length; i += 4) if (d[i] > 10) n++;
+      return n;
+    }
+  };
+
   function hwBindFreeCanvas() {
     var c = document.getElementById("hw-canvas");
     if (!c || c.getAttribute("data-hw-bound")) return;
     c.setAttribute("data-hw-bound", "1");
     function start(e) {
       if (hw.mode !== "free") return;
-      e.preventDefault();
+      var typ = palmType(e), pid = e.pointerId != null ? e.pointerId : typ;
+      if (e.pointerType) hw._palmPtr = true;
+      if (!e.pointerType && e.touches && hw._palmPtr) return;
+      if (typ === "pen") {
+        if (hw.freeCur && hw._palmTouch) { hw.freeCur = null; hwRedrawFree(); }
+        palmPenDown("hw-canvas", pid);
+      }
+      if (palmBlock(e, "hw-canvas")) { if (e.cancelable) e.preventDefault(); return; }
+      if (hw.freeCur && hw._palmPid != null && hw._palmPid !== pid) return;
+      if (e.cancelable) e.preventDefault();
+      hw._palmPid = pid;
+      hw._palmTouch = typ === "touch";
       hw.freeCur = [hwFreePoint(e, c)];
       hwRedrawFree();
     }
     function move(e) {
       if (hw.mode !== "free" || !hw.freeCur) return;
-      e.preventDefault();
+      var typ = palmType(e), pid = e.pointerId != null ? e.pointerId : typ;
+      if (e.pointerType) hw._palmPtr = true;
+      if (!e.pointerType && e.touches && hw._palmPtr) return;
+      if (typ === "pen") palmMarkPen("hw-canvas");
+      if (hw._palmPid != null && pid !== typ && hw._palmPid !== pid) return;
+      if (palmBlock(e, "hw-canvas") && typ !== "pen") return;
+      if (e.cancelable) e.preventDefault();
       var p = hwFreePoint(e, c);
       var last = hw.freeCur[hw.freeCur.length - 1];
       if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) < 1) return;
@@ -8111,10 +8254,16 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       hwRedrawFree();
     }
     function end(e) {
+      var typ = e ? palmType(e) : "", pid = e && e.pointerId != null ? e.pointerId : typ;
+      if (typ === "pen") palmPenUp("hw-canvas", pid);
       if (!hw.freeCur) return;
-      if (e) e.preventDefault();
+      if (hw._palmPid != null && pid !== typ && e && e.pointerId != null && hw._palmPid !== pid) return;
+      if (e && e.cancelable) e.preventDefault();
       if (hw.freeCur.length > 1) hw.freeStrokes.push(hw.freeCur);
       hw.freeCur = null;
+      hw._palmPid = null;
+      hw._palmTouch = false;
+      hw._palmPtr = false;
       hwRedrawFree();
     }
     c.addEventListener("pointerdown", start);
@@ -8376,6 +8525,8 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (grid) {
       grid.addEventListener("touchmove", function (e) { e.preventDefault(); }, { passive: false });
     }
+    palmGuard(document.getElementById("hw-writer"), "hw-writer");
+    palmGuard(document.getElementById("hw-grid"), "hw-writer");
   }
   window.__hwTest = {
     getWriter: function () { return hw.writer; },
@@ -8483,6 +8634,14 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     document.getElementById("theme-sys").addEventListener("click", function () { state.settings.theme = "system"; save(); applyTheme(); renderHome(); });
     document.getElementById("theme-light").addEventListener("click", function () { state.settings.theme = "light"; save(); applyTheme(); renderHome(); });
     document.getElementById("theme-dark").addEventListener("click", function () { state.settings.theme = "dark"; save(); applyTheme(); renderHome(); });
+    ["auto", "on", "off"].forEach(function (k) {
+      var b = document.getElementById("palm-" + k);
+      if (b) b.addEventListener("click", function () {
+        state.settings.palmReject = k;
+        save();
+        if (typeof palmRender === "function") palmRender();
+      });
+    });
     ["md", "lg", "xl"].forEach(function (k) {
       document.getElementById("text-" + k).addEventListener("click", function () {
         state.settings.textSize = k;
@@ -8776,11 +8935,23 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     });
     function start(e) {
       if (memo.mode !== "ink" || !memoLayoutOn()) return;
+      var typ = palmType(e);
+      if (typ === "pen") {
+        if (memo.cur && memo._palmTouch) {
+          memo.cur = null;
+          try { if (memo.pid != null) c.releasePointerCapture(memo.pid); } catch (err) {}
+          memo.pid = null;
+          memoRedraw();
+        }
+        palmPenDown("memo-canvas", e.pointerId);
+      }
+      if (palmBlock(e, "memo-canvas")) { if (e.cancelable) e.preventDefault(); return; }
       if (memo.pid !== null && memo.pid !== e.pointerId) return;
       if (e.button != null && e.button !== 0) return;
       var pt = memoPt(e, c);
       if (!pt) return;
       memo.pid = e.pointerId;
+      memo._palmTouch = typ === "touch";
       memo.cur = { erase: memo.tool === "eraser", width: memo.tool === "eraser" ? 18 : 3.2, pts: [pt] };
       try { c.setPointerCapture(e.pointerId); } catch (err) {}
       if (e.cancelable) e.preventDefault();
@@ -8789,7 +8960,9 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       memoStroke(ctx, memo.cur);
     }
     function move(e) {
+      if (palmType(e) === "pen") palmMarkPen("memo-canvas");
       if (memo.pid !== e.pointerId || !memo.cur) return;
+      if (palmBlock(e, "memo-canvas") && palmType(e) !== "pen") return;
       var pt = memoPt(e, c);
       if (!pt) return;
       var last = memo.cur.pts[memo.cur.pts.length - 1];
@@ -8800,10 +8973,12 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       memoRedraw();
     }
     function end(e) {
+      if (palmType(e) === "pen") palmPenUp("memo-canvas", e.pointerId);
       if (memo.pid !== e.pointerId) return;
       if (memo.cur && memo.cur.pts && memo.cur.pts.length) memo.strokes.push(memo.cur);
       memo.cur = null;
       memo.pid = null;
+      memo._palmTouch = false;
       try { c.releasePointerCapture(e.pointerId); } catch (err) {}
       memoRedraw();
     }
@@ -9402,14 +9577,30 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     }
     P.fit = fit;
     function pt(ev) { var r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * P.dpr, y: (ev.clientY - r.top) * P.dpr }; }
+    function dcUndoTouch() {
+      if (P.snap && P.touch) {
+        try { P.ctx.putImageData(P.snap, 0, 0); } catch (e) {}
+      }
+      P.down = false; P.touch = false; P.last = null; P.snap = null;
+    }
     cv.addEventListener("pointerdown", function (ev) {
+      var typ = palmType(ev);
+      if (typ === "pen") {
+        if (P.down && P.touch) dcUndoTouch();
+        palmPenDown("dc-pad", ev.pointerId);
+      }
+      if (palmBlock(ev, "dc-pad")) { ev.preventDefault(); return; }
+      if (P.down && P.pid != null && P.pid !== ev.pointerId) return;
       if (!cv.width || cv.width !== Math.round(cv.getBoundingClientRect().width * P.dpr)) fit();
-      P.down = true; P.last = pt(ev);
+      try { P.snap = P.ctx.getImageData(0, 0, cv.width, cv.height); } catch (e) { P.snap = null; }
+      P.down = true; P.pid = ev.pointerId; P.touch = typ === "touch"; P.last = pt(ev);
       try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
       ev.preventDefault();
     });
     cv.addEventListener("pointermove", function (ev) {
-      if (!P.down) return;
+      if (palmType(ev) === "pen") palmMarkPen("dc-pad");
+      if (!P.down || (P.pid != null && ev.pointerId !== P.pid)) return;
+      if (palmBlock(ev, "dc-pad") && palmType(ev) !== "pen") return;
       var p = pt(ev), c = P.ctx;
       c.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink") || "#111";
       c.lineWidth = 5 * P.dpr; c.lineCap = "round"; c.lineJoin = "round";
@@ -9417,7 +9608,13 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       P.last = p;
       ev.preventDefault();
     });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { cv.addEventListener(n, function () { P.down = false; }); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) {
+      cv.addEventListener(n, function (ev) {
+        if (ev && palmType(ev) === "pen") palmPenUp("dc-pad", ev.pointerId);
+        if (ev && P.pid != null && ev.pointerId !== P.pid) return;
+        P.down = false; P.pid = null; P.touch = false;
+      });
+    });
   }
   function dcPadClear() {
     if (!dc.pad) return;
