@@ -5315,7 +5315,7 @@ function cleanSpeechText(text, isKo) {
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v39";
+  var ART_CACHE = "zhlearn-art-v40";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -12794,8 +12794,9 @@ if (typeof module !== "undefined") module.exports = sdxMake;
         return res.text().then(function (txt) {
           var j = null; try { j = JSON.parse(txt); } catch (e) {}
           if (!res.ok) {
-            if (res.status === 404 && i + 1 < models.length) { attempt(i + 1); return; }
-            cb(null, res.status === 429 ? "quota" : res.status === 401 || res.status === 403 ? "key" : "server"); return;
+            var gr = gmReason(res.status, j);
+            if (res.status === 404 && gr.kind === "model" && i + 1 < models.length) { attempt(i + 1); return; }
+            cb(null, gr.kind, gr.det); return;
           }
           var out = null;
           try { out = JSON.parse(j.candidates[0].content.parts[0].text); } catch (e) {}
@@ -12813,7 +12814,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       if (!(k in idx)) { idx[k] = uniq.length; uniq.push(k); }
       return idx[k];
     });
-    var out = uniq.map(function () { return ""; }), srcs = [], why = "", useG = !!ctKey();
+    var out = uniq.map(function () { return ""; }), srcs = [], why = "", useG = !!ctKey(), gz0 = useG ? 0 : (sg.gemNote = "");
     var batches = [], cur = [], chars = 0;
     uniq.forEach(function (z, i) {
       var lim = useG ? 2400 : 380, maxN = useG ? 60 : 30;
@@ -12836,7 +12837,10 @@ if (typeof module !== "undefined") module.exports = sdxMake;
           take(arr, "MyMemory", !!w);
         });
       };
-      if (useG) sgTrGemini(texts, function (arr, w) { if (arr) take(arr, "Gemini"); else { useG = false; viaMM(); } });
+      if (useG) sgTrGemini(texts, function (arr, w, det) {
+        if (arr) { sg.gemNote = ""; take(arr, "Gemini"); }
+        else { useG = false; if (ctKeyBad(w)) sg.gemNote = ctErr(w, det); viaMM(); }   /* 키 문제는 알려 주고 MyMemory로 계속 */
+      });
       else viaMM();
     };
     step(0);
@@ -12888,7 +12892,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     var tr = sgTrGet(s), src = (tr && tr.src) || "";
     if (T && T.st === "load") b.innerHTML = '<span>🌐 한국어 뜻을 번역하는 중이에요…</span>';
     else if (T && T.st === "fail") b.innerHTML = '<span class="vd-tr-bad">한국어 뜻을 ' + (T.got ? "일부만 " : "") + "불러오지 못했어요. " + (T.why === "net" ? "인터넷 연결을 확인해 주세요." : T.why === "quota" ? "번역 서비스 하루 사용량이 다 찼을 수 있어요. 나중에 다시 눌러 주세요." : "잠시 뒤 다시 눌러 주세요.") + '</span><button type="button" data-vd-trretry>다시 번역</button>';
-    else if (auto) b.innerHTML = "<span>🌐 한국어 뜻은 자동 번역이에요" + (src ? " (" + esc(src) + ")" : "") + " · 틀릴 수 있어요</span>";
+    else if (auto) b.innerHTML = "<span>🌐 한국어 뜻은 자동 번역이에요" + (src ? " (" + esc(src) + ")" : "") + " · 틀릴 수 있어요</span>" + (sg.gemNote ? '<span class="vd-tr-bad">⚠ 내 Gemini 키: ' + esc(sg.gemNote) + "</span>" : "");
     else { b.hidden = true; b.innerHTML = ""; return; }
     b.hidden = false;
   }
@@ -13241,6 +13245,31 @@ if (typeof module !== "undefined") module.exports = sdxMake;
   function ctPref() { try { return JSON.parse(localStorage.getItem(CT_PREF_LS) || "{}") || {}; } catch (e) { return {}; } }
   function ctSavePref() { try { localStorage.setItem(CT_PREF_LS, JSON.stringify({ lv: ct.lv, mode: ct.mode, wrong: ct.wrongOn !== false, kr: ct.krOn !== false })); } catch (e) {} }
   function ctKey() { try { return localStorage.getItem(CT_KEY_LS) || ""; } catch (e) { return ""; } }
+  /* ===== v40 Gemini 키: AQ.(새 인증 키)·AIza 모두 허용, 실제 응답으로 확인, 이유를 쉬운 한국어로 ===== */
+  function ctKeyClean(raw) {
+    return String(raw || "").replace(/[\s\u200b-\u200f\u2028\u2029\ufeff"'`\u2018\u2019\u201c\u201d]/g, "");
+  }
+  function ctKeyOk(v) { return /^[A-Za-z0-9._\-]{20,200}$/.test(v || ""); }
+  /* Google 오류 응답 → {kind, det}. det는 HTTP 코드/상태/이유 코드만 (키·메시지 본문은 담지 않아요) */
+  function gmReason(status, j) {
+    var e = (j && j.error) || {}, st = String(e.status || ""), msg = String(e.message || ""), rs = [];
+    (e.details || []).forEach(function (d) { if (d && d.reason && rs.indexOf(String(d.reason)) < 0) rs.push(String(d.reason)); });
+    var all = st + " " + rs.join(" ") + " " + msg;
+    var det = ("HTTP " + status + (st ? " " + st : "") + (rs.length ? " " + rs.join(",") : "")).replace(/[^A-Za-z0-9 _,.:\-]/g, "").slice(0, 90);
+    var kind;
+    if (status === 429 || /RESOURCE_EXHAUSTED/.test(st)) kind = "quota";
+    else if (/API key not valid|API_KEY_INVALID|API key expired|API_KEY_EXPIRED|API Key not found/i.test(all)) kind = "key";   /* AQ. 키가 틀리면 Google은 401 ACCESS_TOKEN_TYPE_UNSUPPORTED + "API key not valid"로 답해요 */
+    else if (/ACCESS_TOKEN_TYPE_UNSUPPORTED/.test(all)) kind = "tokentype";
+    else if (/API_KEY_SERVICE_BLOCKED|SERVICE_DISABLED|API_KEY_HTTP_REFERRER|API_KEY_IP_ADDRESS|API_KEY_ANDROID|API_KEY_IOS/.test(all)) kind = "blocked";
+    else if (status === 404) kind = "model";
+    else if (/FAILED_PRECONDITION|location is not supported|billing/i.test(all)) kind = "region";
+    else if (status === 401) kind = "key";
+    else if (status === 403) kind = "denied";
+    else if (status === 400 && /key/i.test(all)) kind = "key";
+    else kind = "server";
+    return { kind: kind, det: det };
+  }
+  function ctKeyBad(kind) { return kind === "key" || kind === "tokentype" || kind === "blocked" || kind === "denied"; }
   function ctMask(k) { return k ? k.slice(0, 4) + "••••••••" + k.slice(-4) : ""; }
   function ctScene(id) { var s = ctData().scenes; for (var i = 0; i < s.length; i++) if (s[i].id === id) return s[i]; return null; }
   function ctLine(o, o2) { return ct.lv >= 2 && o2 ? o2 : o; }
@@ -13377,16 +13406,21 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       "\"better\": a more natural Chinese version of the learner's last message, or an empty string if it was already fine. " +
       "The learner may type Chinese characters, pinyin or Korean; if Korean, teach how to say it in Chinese in \"fix\" and \"better\". Never use English. Keep it short and friendly.";
   }
-  function ctErr(kind) {
-    return {
+  function ctErr(kind, det) {
+    var m = {
       nokey: "먼저 ‘진짜 AI 연결’에서 무료 API 키를 넣어 주세요.",
       offline: "인터넷에 연결되어 있지 않아요. 오프라인 연습으로 바꿀게요.",
-      key: "API 키가 올바르지 않거나 쓸 수 없어요. 키를 다시 확인해 주세요.",
+      key: "구글이 이 키를 거부했어요. 키가 잘못 복사됐거나 삭제된 키일 수 있어요. AI Studio에서 키를 다시 복사하거나 새로 만들어 주세요.",
+      tokentype: "구글이 이 키 형식을 받아 주지 않았어요. AI Studio에서 새 키를 만들어 다시 붙여 넣어 보세요.",
+      blocked: "이 키로는 Gemini를 쓸 수 없게 막혀 있어요. AI Studio에서 만든 키인지, 다른 서비스로 제한된 키는 아닌지 확인해 주세요.",
+      denied: "이 키(또는 프로젝트)에 Gemini를 쓸 권한이 없어요. AI Studio에서 새 키를 만들어 보세요.",
+      region: "이 지역·계정에서는 지금 무료로 쓸 수 없다고 해요. 오프라인 연습으로 바꿀게요.",
       quota: "무료 사용량을 다 썼거나 너무 빨리 보냈어요. 잠시 뒤(또는 내일) 다시 해 보세요. 그동안 오프라인 연습으로 바꿀게요.",
       model: "AI 모델을 찾지 못했어요. 앱을 업데이트한 뒤 다시 해 보세요. 오프라인 연습으로 바꿀게요.",
       server: "AI 서버가 잠시 바빠요. 조금 뒤 다시 해 보세요. 오프라인 연습으로 바꿀게요.",
       empty: "AI가 답을 만들지 못했어요. 다른 말로 다시 해 볼까요?"
     }[kind] || "알 수 없는 오류가 났어요.";
+    return det && kind !== "empty" && kind !== "nokey" && kind !== "offline" ? m + " (" + det + ")" : m;
   }
   function ctAiCall(contents) {
     var key = ctKey();
@@ -13400,14 +13434,9 @@ if (typeof module !== "undefined") module.exports = sdxMake;
           return res.text().then(function (txt) {
             var j = null; try { j = JSON.parse(txt); } catch (e) {}
             if (res.ok) return j;
-            var msg = (j && j.error && (j.error.status + " " + j.error.message)) || "";
-            if (res.status === 404 && i + 1 < models.length) return attempt(i + 1);
-            if (res.status === 404) throw { kind: "model" };
-            if (res.status === 429 || /RESOURCE_EXHAUSTED/.test(msg)) throw { kind: "quota" };
-            if (res.status === 401 || res.status === 403 || /API_KEY_INVALID|API key not valid|PERMISSION_DENIED/i.test(msg)) throw { kind: "key" };
-            if (res.status === 400 && /key/i.test(msg)) throw { kind: "key" };
-            if (res.status >= 500) throw { kind: "server" };
-            throw { kind: "server" };
+            var gr = gmReason(res.status, j);
+            if (res.status === 404 && gr.kind === "model" && i + 1 < models.length) return attempt(i + 1);
+            throw gr;
           });
         }, function () { throw { kind: "offline" }; });
     }
@@ -13455,20 +13484,40 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       if (gen !== ct.gen) return;
       ct.busy = false;
       var kind = (err && err.kind) || "server";
-      ctPush({ who: "fb", kind: "err", msg: ctErr(kind) });
-      if (kind === "offline" || kind === "quota" || kind === "server" || kind === "model") { ct.mode = "off"; ct.scene = null; ct.notice = ctErr(kind); ctSavePref(); toast("오프라인 연습으로 바꿨어요"); ctRender(); return; }
-      if (kind === "key" || kind === "nokey") { ct.setOpen = true; ct.notice = ctErr(kind); ctRender(); return; }
+      var det = (err && err.det) || "";
+      ctPush({ who: "fb", kind: "err", msg: ctErr(kind, det) });
+      if (kind === "offline" || kind === "quota" || kind === "server" || kind === "model" || kind === "region") { ct.mode = "off"; ct.scene = null; ct.notice = ctErr(kind, det); ctSavePref(); toast("오프라인 연습으로 바꿨어요"); ctRender(); return; }
+      if (ctKeyBad(kind) || kind === "nokey") { ct.setOpen = true; ct.notice = ctErr(kind, det); ctRender(); return; }
       ctRender(true);
     });
   }
-  function ctSaveKey() {
-    var v = (v2El("ct-key-in").value || "").trim().replace(/\s+/g, "");
-    if (!/^[A-Za-z0-9_\-]{20,120}$/.test(v)) { toast("키 모양이 이상해요. AI Studio에서 복사한 키를 그대로 붙여 넣어 주세요"); return; }
-    try { localStorage.setItem(CT_KEY_LS, v); } catch (e) { toast("저장하지 못했어요"); return; }
-    v2El("ct-key-in").value = "";
-    toast("키를 이 폰에만 저장했어요");
+  function ctStoreKey(v, msg) {
+    try { localStorage.setItem(CT_KEY_LS, v); } catch (e) { toast("저장하지 못했어요"); return false; }
+    ct.pending = ""; ct.keyBusy = false;
+    v2El("ct-key-in") && (v2El("ct-key-in").value = "");
+    toast(msg || "키를 이 폰에만 저장했어요");
     ct.notice = "";
     ct.setOpen = false; ctRender();
+    return true;
+  }
+  /* 키 모양(접두사)이 아니라 Google의 실제 응답으로 확인: GET /v1beta/models (x-goog-api-key 헤더) */
+  function ctSaveKey() {
+    if (ct.keyBusy) return;
+    var inp = v2El("ct-key-in"), v = ctKeyClean(inp && inp.value);
+    if (!ctKeyOk(v)) { toast("키 모양이 이상해요. AI Studio에서 복사한 키를 그대로 붙여 넣어 주세요 (영문·숫자·. _ - 만 쓰여요)"); return; }
+    ct.keyBusy = true; ct.notice = ""; ct.pending = "";
+    toast("키를 확인하는 중이에요…");
+    var done = function (fn) { ct.keyBusy = false; fn(); };
+    if (navigator.onLine === false) { done(function () { ctStoreKey(v, "인터넷이 꺼져 있어서 확인 없이 저장했어요. 연결되면 쓰면서 확인돼요"); }); return; }
+    fetch(CT_API.replace(/models\/$/, "models") + "?pageSize=1", { method: "GET", headers: { "x-goog-api-key": v } }).then(function (res) {
+      return res.text().then(function (txt) {
+        var j = null; try { j = JSON.parse(txt); } catch (e) {}
+        if (res.ok) { done(function () { ctStoreKey(v, "키가 확인됐어요. 이 폰에만 저장했어요"); }); return; }
+        var gr = gmReason(res.status, j);
+        if (gr.kind === "quota" || gr.kind === "server" || gr.kind === "model" || gr.kind === "region") { done(function () { ctStoreKey(v, "키는 받아들여졌어요 (" + gr.det + "). 이 폰에만 저장했어요"); }); return; }
+        done(function () { ct.pending = v; ct.notice = ctErr(gr.kind, gr.det); ct.setOpen = true; toast("키가 거부됐어요"); ctRender(); });
+      });
+    }, function () { done(function () { ctStoreKey(v, "인터넷 연결을 확인하지 못해서 확인 없이 저장했어요"); }); });
   }
   function ctDelKey() {
     try { localStorage.removeItem(CT_KEY_LS); } catch (e) {}
@@ -13536,12 +13585,13 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     return '<div class="ct-card ct-keycard"><b>진짜 AI 연결 (무료)</b>' +
       '<p>Google AI Studio에서 받은 <b>내 무료 Gemini API 키</b>를 넣으면, AI가 HSK 수준에 맞춰 대답하고 한 줄 첨삭을 해 줘요. 키는 <b>이 폰에만</b> 저장되고 동기화·내보내기에 절대 포함되지 않아요.</p>' +
       (hasKey ? '<div class="ct-keyrow"><span class="ct-mask">' + esc(ctMask(ctKey())) + '</span><button type="button" class="ct-del" data-ct-delkey>키 삭제</button></div>' : "") +
-      '<label class="ct-lab">' + (hasKey ? "새 키로 바꾸기" : "API 키 붙여넣기") + '<input type="password" id="ct-key-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></label>' +
+      '<label class="ct-lab">' + (hasKey ? "새 키로 바꾸기" : "API 키 붙여넣기") + '<input type="password" id="ct-key-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AQ.… 또는 AIza…"></label>' +
+      (ct.pending ? '<div class="pr-actions"><button type="button" data-ct-forcekey>그래도 저장</button></div>' : "") +
       '<div class="pr-actions">' + (hasKey ? '<button type="button" data-ct-setclose>닫기</button>' : '<button type="button" data-ct-mode="off">오프라인으로</button>') + '<button type="button" class="pr-pri" data-ct-savekey>키 저장</button></div>' +
       '<details class="ct-guide" open><summary>무료 키 받는 법</summary><ol>' +
       '<li><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a>에 구글 계정으로 로그인해요.</li>' +
       "<li>왼쪽 메뉴(또는 화면 위)의 <b>Get API key</b> → <b>Create API key</b>를 눌러요.</li>" +
-      "<li>만들어진 키(AIza로 시작)를 복사해서 위 칸에 붙여 넣고 <b>키 저장</b>을 눌러요.</li>" +
+      "<li>만들어진 키(AQ. 또는 AIza로 시작)를 복사해서 위 칸에 붙여 넣고 <b>키 저장</b>을 눌러요.</li>" +
       "<li>결제 정보는 넣지 않아도 돼요. 무료 한도(하루·분당 횟수)가 있어 많이 쓰면 잠시 막힐 수 있어요.</li></ol>" +
       '<p class="ct-warn">⚠ 무료 등급에서는 보낸 대화가 Google의 서비스 개선에 쓰일 수 있어요. 이름·연락처 같은 개인정보는 쓰지 마세요. 키는 남에게 보여 주지 마세요.</p></details></div>';
   }
@@ -13570,7 +13620,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     box.innerHTML = h;
   }
   function ctClick(e) {
-    var a = e.target.closest("[data-ct-mode],[data-ct-lv],[data-ct-scene],[data-ct-back],[data-ct-again],[data-ct-sugg],[data-ct-say],[data-ct-play],[data-ct-slow],[data-ct-showkr],[data-ct-skip],[data-ct-savekey],[data-ct-delkey],[data-ct-set],[data-ct-setclose],[data-ct-aistart],[data-ct-wrong],[data-ct-kr],#ct-mic");
+    var a = e.target.closest("[data-ct-mode],[data-ct-lv],[data-ct-scene],[data-ct-back],[data-ct-again],[data-ct-sugg],[data-ct-say],[data-ct-play],[data-ct-slow],[data-ct-showkr],[data-ct-skip],[data-ct-savekey],[data-ct-forcekey],[data-ct-delkey],[data-ct-set],[data-ct-setclose],[data-ct-aistart],[data-ct-wrong],[data-ct-kr],#ct-mic");
     if (!a) return;
     var g = function (k) { return a.getAttribute(k); };
     if (a.id === "ct-mic") { ctMic(); return; }
@@ -13588,9 +13638,10 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     if (a.hasAttribute("data-ct-showkr")) { var l3 = ct.log[+g("data-ct-showkr")]; if (l3) { l3.showKr = true; ctRenderLog(); } return; }
     if (a.hasAttribute("data-ct-skip")) { ctSkip(); return; }
     if (a.hasAttribute("data-ct-savekey")) { ctSaveKey(); return; }
+    if (a.hasAttribute("data-ct-forcekey")) { if (ct.pending) ctStoreKey(ct.pending, "확인 없이 저장했어요. 쓰다가 문제가 있으면 이유를 알려 드려요"); return; }
     if (a.hasAttribute("data-ct-delkey")) { ctDelKey(); return; }
     if (a.hasAttribute("data-ct-set")) { ct.setOpen = true; ctRender(); return; }
-    if (a.hasAttribute("data-ct-setclose")) { ct.setOpen = false; ctRender(); return; }
+    if (a.hasAttribute("data-ct-setclose")) { ct.setOpen = false; ct.pending = ""; ctRender(); return; }
     if (a.hasAttribute("data-ct-aistart")) { var tp = v2El("ct-topic"); ct.topic = tp ? tp.value : ""; ctAiStart(); return; }
     if (a.hasAttribute("data-ct-wrong")) { ct.wrongOn = a.checked; ctSavePref(); return; }
     if (a.hasAttribute("data-ct-kr")) { ct.krOn = a.checked; ctSavePref(); ctRenderLog(); return; }
@@ -13624,7 +13675,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     ct: ct, sg: sg, match: function (t, sceneId, step) { var s = ctScene(sceneId); var m = ctMatch(t, s.steps[step]); return m ? { score: m.score, kw: m.kw, sim: m.sim, a: m.r.a.zh } : null; },
     snapshot: function () { return JSON.stringify(progressSnapshot()); },
     model: function () { return [CT_MODEL].concat(CT_MODEL_FALLBACK); },
-    keyName: CT_KEY_LS, songsName: SG_LS,
+    keyName: CT_KEY_LS, songsName: SG_LS, keyClean: ctKeyClean, keyOk: ctKeyOk, reason: gmReason,
     openSongs: openSongs, openChat: openChat, segment: sgSegment, userSong: function (id) { return sgFind(id); }
   };
 
