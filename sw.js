@@ -1,11 +1,11 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v33";
+const CACHE = "zhlearn-shell-v34";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./keepalive.wav"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
-const ART_CACHE = "zhlearn-art-v33";
+const ART_CACHE = "zhlearn-art-v34";
 /* recorded voice clips (audio/): cache-first, kept across app updates; a new pack ships with new file names */
 const AUDIO_CACHE = "zhlearn-audio-v1";
 const ART_MEM = new Map();
