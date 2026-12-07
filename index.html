@@ -1433,6 +1433,19 @@ html.bk[data-theme="dark"] .bk-book{background:linear-gradient(90deg,rgba(0,0,0,
 .bk-sh-list button + button{border-top:1px solid var(--line)}
 .bk-sh-list button .bk-ico{width:36px;height:36px;font-size:17px;border-radius:12px}
 .bk-sh-list button small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.bk-sh-list.sp{background:transparent;border-radius:0;overflow:visible}
+.bk-sph{font-size:12.5px;font-weight:800;color:var(--muted);margin:12px 2px 6px}
+.bk-sph:first-child{margin-top:2px}
+.bk-spw{display:flex;flex-wrap:wrap;gap:8px}
+.bk-sh-list.sp .bk-spc{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:99px;background:var(--bg);border:1.5px solid var(--line);font-size:14px;font-weight:700;text-align:left}
+.bk-sh-list.sp .bk-spc + .bk-spc{border-top:1.5px solid var(--line)}
+.bk-sh-list.sp .bk-spc small{display:inline;font-size:11.5px;margin:0;color:var(--muted);font-weight:700}
+.bk-sh-list.sp .bk-spc.on{background:var(--brand-soft);border-color:var(--brand);color:var(--ink)}
+.bk-sh-list.sp .bk-spc.on small{color:var(--ink)}
+.bk-sh-list.sp .bk-spc[disabled]{opacity:.4}
+.bk-sh-list.sp .bk-sp-go{position:sticky;bottom:0;display:block;width:100%;margin-top:14px;min-height:52px;border-radius:16px;background:var(--brand);color:var(--card);font-size:16px;font-weight:800;text-align:center;justify-content:center}
+.bk-sh-list.sp .bk-sp-go[disabled]{opacity:.45}
+.bk-grid .bk-tile:last-child:nth-child(odd){grid-column:1/-1;min-height:96px}
 .bk-sh-cancel{width:100%;min-height:50px;margin-top:10px;border-radius:16px;background:var(--bg2);font-weight:800}
 /* minimal listening screens */
 .bk-obj{line-height:0}
@@ -1794,17 +1807,12 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
       <div class="bk-pane" id="bk-p-learn" hidden>
         <div class="bk-h2">급수별 단어 <small>눌러서 학습 방법 고르기</small></div>
         <div class="bk-trail" id="bk-trail"></div>
-        <div class="bk-h2">빠른 연습</div>
-        <div class="bk-chips">
-          <button type="button" data-go="mode-review">오늘 복습</button><button type="button" data-go="mode-quiz">4지선다</button><button type="button" data-go="mode-arrange">단어 배열</button><button type="button" data-go="mode-sound">비슷한 발음</button><button type="button" data-go="mode-patterns">문형</button><button type="button" data-go="mode-custom">직접 추가</button>
-        </div>
         <div class="bk-h2">학습 방법</div>
         <div class="bk-grid">
-          <button type="button" class="bk-tile" data-go="mode-words"><span class="bk-ico" style="--c:#f1c676" lang="zh-CN">字</span><b>단어 학습</b><small>카드를 뒤집어 뜻을 외워요</small></button>
-          <button type="button" class="bk-tile" data-go="mode-sents"><span class="bk-ico" style="--c:#d5e3b9" lang="zh-CN">句</span><b>문장 학습</b><small>고른 상황의 문장 카드</small></button>
+          <button type="button" class="bk-tile" data-go="sentpick"><span class="bk-ico" style="--c:#d5e3b9" lang="zh-CN">句</span><b>문장 학습</b><small>급수·상황·복습 골라서</small></button>
           <button type="button" class="bk-tile" data-go="mode-auto"><span class="bk-ico" style="--c:#cfe3ea" lang="zh-CN">▶</span><b>자동학습</b><small>화면을 꺼도 듣고 반복</small></button>
           <button type="button" class="bk-tile" data-go="mode-char"><span class="bk-ico" style="--c:#e8cfb0" lang="zh-CN">联</span><b>연계 한자</b><small>같은 글자로 묶어 외우기</small></button>
-          <button type="button" class="bk-tile" data-go="mode-write"><span class="bk-ico" style="--c:#efd2c4" lang="zh-CN">写</span><b>손글씨 연습</b><small>획순 따라 펜으로</small></button>
+          <button type="button" class="bk-tile" data-go="mode-sound"><span class="bk-ico" style="--c:#efd2c4" lang="zh-CN">音</span><b>비슷한 발음</b><small>성조만 다른 말 묶기</small></button>
           <button type="button" class="bk-tile" data-go="mode-patterns"><span class="bk-ico" style="--c:#c9d8c5" lang="zh-CN">式</span><b>문형 학습</b><small>자주 쓰는 패턴</small></button>
         </div>
       </div>
@@ -4241,14 +4249,16 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     var words = WORD_LEVELS.map(function (k) { return { key: k, label: "HSK " + k.slice(3) }; });
     customCats("word").forEach(function (c) { words.push({ key: "my:" + c, label: c, mine: true }); });
     var sents = [{ key: "sents", label: "전체 문장" }];
+    [1, 2, 3, 4, 5, 6].forEach(function (n) { sents.push({ key: "sl:" + n, label: "HSK " + n + " 문장" }); });
     var cats = SENT_CATS.slice();
     customCats("sent").forEach(function (c) { if (cats.indexOf(c) < 0) cats.push(c); });
     cats.forEach(function (c) { sents.push({ key: "sc:" + c, label: c, mine: SENT_CATS.indexOf(c) < 0 }); });
     return { words: words, sents: sents };
   }
-  function deckKind(key) { return (key === "sents" || /^sc:/.test(key || "")) ? "sent" : "word"; }
+  function deckKind(key) { return (key === "sents" || /^(sc|sl):/.test(key || "")) ? "sent" : "word"; }
   function deckItems(key) {
     if (key === "sents") return DATA.sents.concat(customList("sent"));
+    if (/^sl:[1-6]$/.test(key || "")) return levelSents(+key.slice(3));
     if (WORD_LEVELS.indexOf(key) >= 0) return DATA[key];
     if (/^sc:/.test(key)) {
       var c = key.slice(3);
@@ -4264,6 +4274,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     if (key === "review") return "틀린 것 · 복습";
     if (key === "sents") return "전체 문장";
     if (WORD_LEVELS.indexOf(key) >= 0) return "HSK " + key.slice(3);
+    if (/^sl:[1-6]$/.test(key || "")) return "HSK " + key.slice(3) + " 문장";
     if (/^(sc|my):/.test(key || "")) return key.slice(3);
     return "HSK 1";
   }
@@ -5304,7 +5315,7 @@ function cleanSpeechText(text, isKo) {
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v38";
+  var ART_CACHE = "zhlearn-art-v39";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -11132,7 +11143,7 @@ function cleanSpeechText(text, isKo) {
     var html = rows.map(function (row, ri) {
       return '<div class="bk-shelf-wrap"><div class="bk-shelf">' + row.map(function (d, j) {
         var c = countsFor(deckItems(d.key)), done = c.total && c.learned >= c.total;
-        return bkBook(done ? " done" : "", 'data-deck-sheet="' + esc(d.key) + '"', d.key === "sents" ? "句" : (BK_CAT_G[d.label] || d.label.charAt(0)), d.label, c.total + "문장 · " + c.learned, BK_COL[(ri * 13 + j) % BK_COL.length]);
+        return bkBook(done ? " done" : "", 'data-deck-sheet="' + esc(d.key) + '"', d.key === "sents" ? "句" : /^sl:/.test(d.key) ? d.key.slice(3) : (BK_CAT_G[d.label] || d.label.charAt(0)), d.label, c.total + "문장 · " + c.learned, BK_COL[(ri * 13 + j) % BK_COL.length]);
       }).join("") + "</div></div>";
     }).join("");
     bkEl("bk-shelf-sents").innerHTML = html;
@@ -11173,18 +11184,24 @@ function cleanSpeechText(text, isKo) {
   /* bottom sheet with deck actions */
   function bkDeckActions(key) {
     if (deckKind(key) === "sent") return [["mode-sents", "句", "문장 학습", "카드로 익혀요"], ["mode-arrange", "排", "단어 배열", "눌러서 문장 만들기"], ["auto", "▶", "자동학습으로 듣기", "화면을 꺼도 계속 들려요"]];
-    return [["mode-words", "字", "단어 학습", "카드를 뒤집어 외워요"], ["mode-quiz", "選", "4지선다 퀴즈", "뜻 고르기"], ["auto", "▶", "자동학습으로 듣기", "화면을 꺼도 계속 들려요"], ["mode-write", "写", "손글씨 연습", "획순 따라 쓰기"], ["mode-speak", "说", "말하기 연습", "소리 내어 채점"], ["mode-char", "联", "연계 한자", "같은 글자 단어 묶음"], ["mode-sound", "音", "비슷한 발음", "성조만 다른 말"]];
+    var acts = [["mode-words", "字", "단어 학습", "카드를 뒤집어 외워요"], ["mode-quiz", "選", "4지선다 퀴즈", "뜻 고르기"], ["mode-write", "写", "손글씨 연습", "획순 따라 쓰기"], ["mode-speak", "说", "말하기 연습", "소리 내어 채점"]];
+    if (WORD_LEVELS.indexOf(key) >= 0) acts.push(["sl", "句", "문장 학습", "HSK " + key.slice(3) + " 문장 " + levelSents(+key.slice(3)).length + "개"]);
+    acts.push(["auto", "▶", "자동학습으로 듣기", "화면을 꺼도 계속 들려요"]);
+    return acts;
   }
   function bkSheetOpen(key) {
     var c = countsFor(deckItems(key));
     bk.sheetKey = key;
     bkEl("bk-sh-cov").innerHTML = "";
-    bkEl("bk-sh-cov").textContent = deckKind(key) === "sent" ? (key === "sents" ? "句" : (BK_CAT_G[key.slice(3)] || "句")) : (WORD_LEVELS.indexOf(key) >= 0 ? key.slice(3) : "我");
+    bkEl("bk-sh-cov").textContent = deckKind(key) === "sent" ? (key === "sents" ? "句" : /^sl:/.test(key) ? key.slice(3) : (BK_CAT_G[key.slice(3)] || "句")) : (WORD_LEVELS.indexOf(key) >= 0 ? key.slice(3) : "我");
     bkEl("bk-sh-title").textContent = deckName(key);
     bkEl("bk-sh-sub").textContent = fmtProg(c) + " · 복습할 카드 " + c.due;
     bkEl("bk-sh-list").innerHTML = bkDeckActions(key).map(function (a, i) {
       return '<button type="button" data-act="' + a[0] + '"><span class="bk-ico" style="--c:' + BK_COL[i % BK_COL.length] + '" lang="zh-CN">' + a[1] + "</span><span>" + esc(a[2]) + "<small>" + esc(a[3]) + "</small></span></button>";
     }).join("");
+    bkSheetShow();
+  }
+  function bkSheetShow() {
     var sh = bkEl("bk-sheet");
     sh.hidden = false;
     bk.sheet = true;
@@ -11192,19 +11209,135 @@ function cleanSpeechText(text, isKo) {
     sh.classList.add("open");
     try { if (!bk.popping) { var hs = history.state, stk = (hs && Array.isArray(hs.stk)) ? hs.stk : [(hs && hs.zh) || 0]; history.pushState({ zh: bkLevel(), v: state.view, sheet: 1, stk: stk.concat(bkLevel()) }, ""); } } catch (e) {}
   }
+  /* ===== v39 HSK 급수별 문장 + 문장 학습 선택 시트 ===== */
+  var SENT_LV = null;
+  function sentLvBuild() {
+    var lv = {}, cl = {};
+    WORD_LEVELS.forEach(function (k, i) {
+      (DATA[k] || []).forEach(function (w) {
+        if (!lv[w.zh]) lv[w.zh] = i + 1;
+        Array.from(w.zh).forEach(function (c) { if (!cl[c]) cl[c] = i + 1; });
+      });
+    });
+    function wl(w) {
+      if (lv[w]) return lv[w];
+      var m = 0;
+      Array.from(w).forEach(function (c) { if (cl[c] && cl[c] > m) m = cl[c]; });
+      return m;
+    }
+    var map = {};
+    (DATA.sents || []).forEach(function (s) {
+      var m = 0;
+      (s.words || []).forEach(function (w) { var l = wl(w); if (l > m) m = l; });
+      map[s.id] = m || 1;   /* sentence level = hardest word it uses (unknown words: by their characters) */
+    });
+    SENT_LV = map;
+    return map;
+  }
+  function sentLevel(s) { return (SENT_LV || sentLvBuild())[s.id] || 0; }
+  function levelSents(n) { return (DATA.sents || []).filter(function (s) { return sentLevel(s) === n; }); }
+  var SP_KEYS = ["sl:1", "sl:2", "sl:3", "sl:4", "sl:5", "sl:6", "dy", "due", "hard", "new", "sents"];
+  function bkSpKnown(k) { return SP_KEYS.indexOf(k) >= 0 || (/^sc:/.test(k) && deckItems(k).length > 0); }
+  function bkSpItems(k) {
+    var all = function () { return (DATA.sents || []).concat(customList("sent")); };
+    if (k === "dy") {
+      var D = dyData().days || [], n = Math.min(D.length, dyCurrent()), out = [];
+      for (var i = 0; i < n; i++) { var s = dySent(D[i].id); if (s) out.push(s); }
+      return out;
+    }
+    if (k === "due") return all().filter(function (it) { return state.cards[it.id] && isDue(it.id); });
+    if (k === "hard") return all().filter(function (it) { var r = state.cards[it.id]; return r && r.box <= 1 && (r.reps || 0) > 0; });
+    if (k === "new") return all().filter(function (it) { return !state.cards[it.id]; });
+    return deckItems(k);
+  }
+  function bkSpPick() {
+    var p = state.settings.sentPick;
+    p = Array.isArray(p) ? p.filter(bkSpKnown) : ["sl:1"];
+    return p;
+  }
+  function bkSpUnion(keys) {
+    var seen = {}, out = [];
+    keys.forEach(function (k) { bkSpItems(k).forEach(function (it) { if (!seen[it.id]) { seen[it.id] = 1; out.push(it); } }); });
+    return out;
+  }
+  function bkSpName(k) {
+    return { dy: "오늘의 한 문장", due: "복습할 문장", hard: "어려운 문장", "new": "새 문장" }[k] || deckName(k);
+  }
+  function bkSpHtml() {
+    var pick = bkSpPick();
+    function chip(k, label) {
+      var n = bkSpItems(k).length, on = pick.indexOf(k) >= 0 && n > 0;
+      return '<button type="button" class="bk-spc' + (on ? " on" : "") + '" data-sp="' + esc(k) + '" aria-pressed="' + (on ? "true" : "false") + '"' + (n ? "" : " disabled") + ">" + esc(label) + "<small>" + n + "</small></button>";
+    }
+    var h = "";
+    function grp(t, arr) { h += '<div class="bk-sph">' + esc(t) + '</div><div class="bk-spw">' + arr.join("") + "</div>"; }
+    grp("HSK 급수 (급수별 문장)", [1, 2, 3, 4, 5, 6].map(function (n) { return chip("sl:" + n, "HSK " + n); }));
+    grp("오늘의 한 문장", [chip("dy", "챌린지 문장 (DAY " + dyCurrent() + "까지)")]);
+    grp("복습", [chip("due", "복습할 문장"), chip("hard", "어려운 문장"), chip("new", "아직 안 본 문장")]);
+    var cats = [chip("sents", "전체 문장")];
+    deckList().sents.forEach(function (d) { if (/^sc:/.test(d.key)) cats.push(chip(d.key, d.label)); });
+    grp("상황별 · 내 문장", cats);
+    return h + '<button type="button" class="bk-sp-go" id="bk-sp-go" data-act="sp-go"></button>';
+  }
+  function bkSpSync() {
+    var go = bkEl("bk-sp-go");
+    if (!go) return;
+    var keys = bkSpPick().filter(function (k) { return bkSpItems(k).length; }), n = bkSpUnion(keys).length;
+    go.disabled = !n;
+    go.textContent = n ? "학습 시작 · " + n + "문장" : "항목을 골라 주세요";
+  }
+  function bkSpToggle(btn) {
+    if (btn.disabled) return;
+    var k = btn.getAttribute("data-sp"), p = bkSpPick(), i = p.indexOf(k);
+    if (i >= 0) p.splice(i, 1); else p.push(k);
+    state.settings.sentPick = p;
+    save();
+    btn.classList.toggle("on", i < 0);
+    btn.setAttribute("aria-pressed", i < 0 ? "true" : "false");
+    bkSpSync();
+  }
+  function bkSentPick() {
+    bk.sheetKey = "__sentpick";
+    bkEl("bk-sh-cov").textContent = "句";
+    bkEl("bk-sh-title").textContent = "문장 학습";
+    bkEl("bk-sh-sub").textContent = "공부할 문장을 골라요 · 여러 개 선택 가능";
+    var list = bkEl("bk-sh-list");
+    list.className = "bk-sh-list sp";
+    list.innerHTML = bkSpHtml();
+    bkSpSync();
+    bkSheetShow();
+  }
+  function bkSentStart() {
+    var keys = bkSpPick().filter(function (k) { return bkSpItems(k).length; });
+    if (!keys.length) { toast("공부할 항목을 골라 주세요"); return; }
+    if (keys.length === 1 && deckKind(keys[0]) === "sent") { selectDeck(keys[0]); save(); bkGo("mode-sents"); return; }
+    var items = bkSpUnion(keys), q = buildQueue(items);
+    if (!q.length) q = shuffle(items).slice(0, Math.min(items.length, state.settings.dailyGoal));
+    var names = keys.slice(0, 2).map(bkSpName).join(" · ") + (keys.length > 2 ? " 외 " + (keys.length - 2) : "");
+    startQueueStudy(q, "sent", "문장 학습 · " + names);
+  }
+  window.__v39Test = {
+    levels: function () { var c = {}; (DATA.sents || []).forEach(function (s) { var l = sentLevel(s); c[l] = (c[l] || 0) + 1; }); return c; },
+    level: function (s) { return sentLevel(s); },
+    items: bkSpItems, union: bkSpUnion, pick: bkSentPick, start: bkSentStart, picked: bkSpPick
+  };
   function bkSheetClose(silent) {
     var sh = bkEl("bk-sheet");
     if (!sh || !bk.sheet) return;
     bk.sheet = false;
     sh.classList.remove("open");
     sh.hidden = true;
+    bkEl("bk-sh-list").className = "bk-sh-list";
     if (!silent && !bk.popping && history.state && history.state.sheet) { bk.skip = 1; try { history.back(); } catch (e) { bk.skip = 0; } }
   }
   function bkSheetAct(act) {
     var key = bk.sheetKey;
     bkSheetClose(true);
     if (/^day:\d+$/.test(act)) { dyOpen(+act.slice(4)); return; }
+    if (act === "sp-go") { bkSentStart(); return; }
     if (act === "auto") { state.settings.autoDeck = key; save(); bkGo("mode-auto"); return; }
+    if (act === "sl" && WORD_LEVELS.indexOf(key) >= 0) { selectDeck("sl:" + key.slice(3)); save(); bkGo("mode-sents"); return; }
+    if (act === "mode-speak" && WORD_LEVELS.indexOf(key) >= 0) { SP.src = "word"; SP.level = key; }   /* 말하기 연습도 고른 급수 단어만 */
     selectDeck(key);
     save();
     bkGo(act);
@@ -11264,6 +11397,7 @@ function cleanSpeechText(text, isKo) {
       if (t.hasAttribute("data-deck-sheet")) { bkSheetOpen(t.getAttribute("data-deck-sheet")); return; }
       if (t.hasAttribute("data-sh")) { openShadow(+t.getAttribute("data-sh")); return; }
       if (t.hasAttribute("data-tab-go")) { bkTab(t.getAttribute("data-tab-go")); return; }
+      if (t.getAttribute("data-go") === "sentpick") { bkSentPick(); return; }
       bkGo(t.getAttribute("data-go"));
     });
     var tabs = bkEl("bk-tabs");
@@ -11274,6 +11408,8 @@ function cleanSpeechText(text, isKo) {
     var sh = bkEl("bk-sheet");
     if (sh) sh.addEventListener("click", function (e) {
       if (e.target.closest("[data-close]")) { bkSheetClose(false); return; }
+      var spb = e.target.closest("[data-sp]");
+      if (spb) { bkSpToggle(spb); return; }
       var a = e.target.closest("[data-act]");
       if (a) bkSheetAct(a.getAttribute("data-act"));
     });
