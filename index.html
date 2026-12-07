@@ -4371,17 +4371,79 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       try { speechSynthesis.cancel(); } catch (e) {}
     }
   }
-  function cleanSpeechText(text, isKo) {
-    var s = String(text || "");
+/* Korean speech-text normalizer (v33). Display text is left alone; only spoken form is cleaned.
+   Used by cleanSpeechText(text, true) so every Korean TTS / recorded-clip key goes through here. */
+function normalizeKoSpeech(text) {
+  var s = String(text || "");
+  /* optional morphology in grammar labels: (으)ㅂ시다, (이)지요 — keep the letters, drop the brackets */
+  s = s.replace(/[(\uFF08](으|이|시|스|음)[)\uFF09]/g, "$1");
+  var prev, n = 0;
+  do {
+    prev = s;
+    s = s.replace(/\([^()]*\)/g, "").replace(/（[^（）]*）/g, "").replace(/\[[^[\]]*\]/g, "").replace(/［[^［］]*］/g, "");
+  } while (s !== prev && ++n < 8);
+  /* number ranges: 3~5, 3 ~ 5개, 십~스물 — not 무엇. Hangul number words only at a word edge, so 어떠한~ is left alone. */
+  var NUMW = "하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|스물|서른|마흔|쉰|예순|일흔|여든|아흔|한|두|세|네|[0-9０-９]+|[일이삼사오육륙칠팔구십백천만영공]";
+  s = s.replace(new RegExp("(^|[^가-힣])(" + NUMW + ")\\s*[~∼〜～]\\s*(" + NUMW + ")", "g"), "$1$2에서 $3");
+  var PARTS = ["에게서", "한테서", "에서부터", "으로서", "으로써", "이라고", "에서", "으로", "에게", "한테", "부터", "까지", "처럼", "같이", "보다", "마다", "조차", "마저", "밖에", "대로", "이랑", "이란", "라고", "을", "를", "은", "는", "이", "가", "도", "만", "의", "와", "과", "께", "로", "에", "랑"];
+  var ALLO = { "를": "을", "가": "이", "는": "은", "와": "과", "로": "으로", "랑": "이랑", "라고": "이라고" };
+  var COPULA = /^(입니다|입니까|인가요|이에요|예요|이야|이지요|이죠|이다|이세요|인가|일까요|일까|인지|이며|이고|이면|이지만|이라고|이라서|이라면|이라|이지)/;
+  function particleAt(body) {
+    var m = body.match(/^(을|를|은|는|이|가|와|과|으로|로|랑|이랑)\s*[\/|]\s*(를|을|는|은|가|이|과|와|로|으로|이랑|랑)/);
+    if (m) return m[0];
+    var i, p;
+    for (i = 0; i < PARTS.length; i++) {
+      p = PARTS[i];
+      if (body.indexOf(p) !== 0) continue;
+      if (p === "도" && body.indexOf("도록") === 0) continue;
+      if (p === "만" && /^(만큼|만들)/.test(body)) continue;
+      return p;
+    }
+    return "";
+  }
+  function spokenPart(part) {
+    var m = part.match(/^(\S+?)\s*[\/|]\s*\S/);
+    var p = m ? m[1] : part;
+    return ALLO[p] || p;
+  }
+  var TIL = /[~∼〜～]/;
+  var out = "", i = 0, j, body, sp, part, cm;
+  while (i < s.length) {
+    if (!TIL.test(s.charAt(i))) { out += s.charAt(i); i++; continue; }
+    i++;
+    j = i;
+    while (j < s.length && /\s/.test(s.charAt(j))) j++;
+    body = s.slice(j);
+    if (out.length && !/\s$/.test(out) && /[가-힣0-9A-Za-z]$/.test(out)) out += " ";
+    cm = body.match(COPULA);
+    if (cm) { out += "무엇" + (cm[1] === "예요" ? "이에요" : cm[1]); i = j + cm[1].length; continue; }
+    part = particleAt(body);
+    if (part) { out += "무엇" + spokenPart(part); i = j + part.length; continue; }
+    out += "무엇";
+    /* space before a verb/ending (~하다 → 무엇 하다), but glue 으 in ~(으)ㅂ시다 */
+    if (j === i && /^[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(body) && !/^으/.test(body)) out += " ";
+    /* following spaces / word stay for the next loop */
+  }
+  return out;
+}
+
+function cleanSpeechText(text, isKo) {
+  var s = String(text || "");
+  if (isKo) s = normalizeKoSpeech(s);
+  else {
     s = s.replace(/[~∼〜～]/g, " ");
     s = s.replace(/[()（）\[\]【】「」『』<>《》〈〉"“”]/g, " ");
-    s = s.replace(/\s*[\/|]\s*/g, ", ");
-    s = s.replace(/[…]+|\.{3,}/g, isKo ? ", " : "，");
-    s = s.replace(/[_*#]/g, " ");
-    s = s.replace(/\s+/g, " ").replace(/\s+([,.!?，。！？；;])/g, "$1").trim();
-    s = s.replace(/^[,，;；\s]+|[,，;；\s]+$/g, "");
-    return s;
   }
+  if (isKo) s = s.replace(/[【】「」『』<>《》〈〉"“”]/g, " ");
+  s = s.replace(/\s*[\/|]\s*/g, ", ");
+  s = s.replace(/[…]+|\.{3,}/g, isKo ? ", " : "，");
+  s = s.replace(/[_*#]/g, " ");
+  s = s.replace(/\s+/g, " ").replace(/\s+([,.!?，。！？；;])/g, "$1").trim();
+  s = s.replace(/,\s*,+/g, ", ");
+  s = s.replace(/^[,，;；\s]+|[,，;；\s]+$/g, "");
+  return s;
+}
+
   function splitSpeechChunks(text, isKo) {
     var max = isKo ? 70 : 32;
     if (text.length <= max) return text ? [text] : [];
@@ -5194,7 +5256,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
   }
   function mediaCtrlOn() { return state.settings.mediaCtrl !== false; }
   var ART_SIZE = 512;
-  var ART_CACHE = "zhlearn-art-v32";
+  var ART_CACHE = "zhlearn-art-v33";
   /* Logo fallback. Chrome's MediaImageManager prefers http(s); data: URIs were
      dropped by the car's AVRCP in v17, so hosted pages use the real icon files. */
   function defaultArtwork() {
@@ -7929,6 +7991,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     return esc(sent.slice(0, at)) + '<em class="ex-hit">' + esc(word) + "</em>" + esc(sent.slice(at + word.length));
   }
   window.__bgTest = {
+    clean: cleanSpeechText, ko: normalizeKoSpeech, speak: speakText,
     key: function (l, t) { return bgKey(l, t); }, texts: function (it) { return bgItemTexts(it); },
     v: function () { return bgv; }, auto: function () { return auto; }, wait: function (ms, fn) { autoWait(ms, fn); },
     loadIndex: function () { return bgLoadIndex(); }, status: function () { bgPackStatus(); },
