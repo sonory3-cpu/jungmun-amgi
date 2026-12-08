@@ -1417,16 +1417,92 @@ html.bk[data-theme="dark"] .bk-book{background:linear-gradient(90deg,rgba(0,0,0,
 .bk-li b{font-size:14.5px}
 .bk-li small{font-size:12px;color:var(--muted);font-weight:600}
 .bk-li::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(45deg);margin-right:4px}
-/* stamps */
-.bk-st-head{display:flex;align-items:center;gap:14px}
-.bk-st-head .bk-seal{width:58px;height:58px;flex:none}
-.bk-st-head div{flex:1;min-width:0}
-.bk-st-head b{display:block;font-family:var(--serif);font-size:20px}
-.bk-st-head small{font-size:12.5px;color:var(--muted);font-weight:600}
-.bk-stamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.bk-stamp{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 12px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);text-align:center}
-.bk-stamp b{font-size:12.5px;line-height:1.25}
-.bk-stamp small{font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.3}
+/* v48: 책장 — 책을 세로 책등(spine)으로 꽂아 두기 */
+#bk-p-shelf .bk-shelf{gap:3px;align-items:flex-end;padding-top:10px;padding-bottom:0;perspective:900px}
+#bk-p-shelf .bk-shelf-wrap{padding-bottom:14px}
+#bk-p-shelf .bk-shelf-wrap::after{bottom:2px;height:13px;border-radius:2px 2px 3px 3px;background:linear-gradient(180deg,#c8956a 0,#a8744c 35%,#8b5e3c 100%);box-shadow:0 5px 8px rgba(80,50,25,.25)}
+html.bk[data-theme="dark"] #bk-p-shelf .bk-shelf-wrap::after{background:linear-gradient(180deg,#7a5638,#4a3220)}
+#bk-p-shelf .bk-book{width:var(--sw,40px);height:var(--sh,172px);padding:0;gap:0;display:block;text-align:center;border-radius:3px 3px 1px 1px;
+  background:linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(255,255,255,.16) 14%,rgba(255,255,255,.04) 38%,transparent 62%,rgba(0,0,0,.16) 100%),var(--c,var(--honey));
+  box-shadow:inset 0 4px 0 -1px rgba(255,255,255,.28),inset 0 -5px 0 -2px rgba(0,0,0,.14),inset 0 -8px 0 -6px rgba(255,255,255,.22),1px 0 0 rgba(60,35,15,.18),-1px 0 0 rgba(255,255,255,.25);
+  transition:transform .18s ease}
+#bk-p-shelf .bk-book:active{transform:translateY(-6px)}
+#bk-p-shelf .bk-book.bp-gone{opacity:0}
+html.bk[data-theme="dark"] #bk-p-shelf .bk-book{background:linear-gradient(90deg,rgba(0,0,0,.3) 0,rgba(255,255,255,.08) 16%,transparent 45%,rgba(0,0,0,.25) 100%),color-mix(in srgb,var(--c,var(--honey)) 55%,#2c241d)}
+#bk-p-shelf .bk-book .bk-book-g{position:absolute;top:9px;left:0;right:0;font-size:18px;text-align:center;opacity:.9}
+#bk-p-shelf .bk-book b{position:absolute;top:36px;bottom:8px;left:0;right:0;display:flex;justify-content:center;align-items:flex-start;
+  writing-mode:vertical-rl;text-orientation:upright;font-size:13px;line-height:1.12;letter-spacing:.5px;font-weight:800;word-break:keep-all;overflow:hidden;padding:0 2px;box-sizing:border-box}
+#bk-p-shelf .bk-book small{display:none}
+#bk-p-shelf .bk-book.done::after{top:auto;bottom:5px;right:50%;transform:translateX(50%);width:16px;height:16px;font-size:10px}
+#bk-p-shelf .bk-book:nth-child(5n+1){--sw:44px;--sh:196px}
+#bk-p-shelf .bk-book:nth-child(5n+2){--sw:50px;--sh:210px}
+#bk-p-shelf .bk-book:nth-child(5n+3){--sw:42px;--sh:188px}
+#bk-p-shelf .bk-book:nth-child(5n+4){--sw:48px;--sh:204px}
+#bk-p-shelf .bk-book:nth-child(5n+5){--sw:44px;--sh:192px}
+/* 책 꺼내기 → 표지 → 펼치기 오버레이 */
+.bp-ov{position:fixed;inset:0;z-index:80;pointer-events:none;perspective:1200px;perspective-origin:50% 42%}
+.bp-dim{position:absolute;inset:0;background:rgba(60,40,20,.28);opacity:0;transition:opacity .3s ease}
+.bp-ov.on .bp-dim{opacity:1}
+.bp-stage{position:absolute;transform-style:preserve-3d;transition:transform .36s cubic-bezier(.3,.7,.25,1)}
+.bp-book{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:0 50%;transform:rotateY(90deg);transition:transform .36s cubic-bezier(.3,.7,.25,1)}
+.bp-f{position:absolute;box-sizing:border-box;color:#3b2a1c}
+.bp-spine{left:0;top:0;width:var(--t);height:100%;transform-origin:0 50%;transform:rotateY(-90deg);border-radius:3px 3px 1px 1px;
+  background:linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(255,255,255,.16) 14%,rgba(255,255,255,.04) 38%,transparent 62%,rgba(0,0,0,.16) 100%),var(--c)}
+.bp-spine .bk-book-g{position:absolute;top:9px;left:0;right:0;font-size:18px;text-align:center;opacity:.9;font-weight:800;font-family:"Noto Serif SC","Noto Serif CJK SC",serif}
+.bp-spine b{position:absolute;top:36px;bottom:10px;left:0;right:0;display:flex;justify-content:center;align-items:flex-start;writing-mode:vertical-rl;text-orientation:upright;font-size:13px;line-height:1.12;letter-spacing:.5px;font-weight:800;word-break:keep-all;overflow:hidden;padding:0 2px;box-sizing:border-box}
+.bp-pages{left:0;top:2px;width:calc(var(--cw) - 3px);height:calc(100% - 4px);transform:translateZ(calc(var(--t) - 2px));border-radius:1px 5px 5px 1px;
+  background:linear-gradient(90deg,#e6d8bf 0,#fffaf0 8%,#fffdf7 100%),#fffaf0;box-shadow:inset -3px 0 4px rgba(120,90,50,.12)}
+.bp-pages::after{content:"";position:absolute;inset:14px 12px 14px 16px;background:repeating-linear-gradient(180deg,transparent 0 13px,rgba(120,90,50,.16) 13px 14px)}
+.bp-pages span{position:absolute;left:0;right:0;top:42%;text-align:center;font-family:"Noto Serif SC","Noto Serif CJK SC",serif;font-size:46px;font-weight:800;color:rgba(120,80,40,.28)}
+.bp-cover{left:0;top:0;width:var(--cw);height:100%;transform-origin:0 50%;transform:translateZ(var(--t));border-radius:2px 7px 7px 2px;transform-style:preserve-3d;
+  background:linear-gradient(90deg,rgba(0,0,0,.16) 0 7px,rgba(255,255,255,.2) 7px 9px,transparent 9px),var(--c);transition:transform .3s cubic-bezier(.45,0,.25,1);
+  box-shadow:0 14px 30px rgba(60,35,15,.28)}
+.bp-cover .bk-book-g{position:absolute;top:18px;left:18px;font-size:40px;font-weight:800;opacity:.85;font-family:"Noto Serif SC","Noto Serif CJK SC",serif;line-height:1}
+.bp-cover b{position:absolute;left:14px;right:10px;bottom:30px;font-size:16px;line-height:1.25;font-weight:800;word-break:keep-all}
+.bp-cover small{position:absolute;left:14px;right:10px;bottom:12px;font-size:11px;font-weight:700;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-back{position:absolute;inset:0;transform:rotateY(180deg) translateZ(0.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:7px 2px 2px 7px;background:linear-gradient(270deg,rgba(0,0,0,.12) 0 6px,transparent 6px),color-mix(in srgb,var(--c) 88%,#fff)}
+.bp-cover .bp-front{position:absolute;inset:0;transform:translateZ(0.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bp-ov.pull .bp-stage{transform:translate3d(var(--dx),var(--dy),0)}
+.bp-ov.pull .bp-book{transform:translateZ(150px) rotateY(0deg)}
+.bp-back::after{content:"";position:absolute;inset:10px;border:1.5px solid rgba(90,60,30,.18);border-radius:4px}
+.bp-ov.open .bp-cover{transform:translateZ(var(--t)) rotateY(-128deg)}
+.bp-ov.out{transition:opacity .16s ease;opacity:0}
+@media (prefers-reduced-motion:reduce){
+  .bp-stage,.bp-book,.bp-cover{transition:none!important}
+  .bp-ov .bp-book{transform:rotateY(0deg)}
+  .bp-ov .bp-stage{transform:translate3d(var(--dx),var(--dy),0)}
+  .bp-ov{opacity:0;transition:opacity .18s ease}
+  .bp-ov.on{opacity:1}
+  .bp-ov.out{opacity:0}
+}
+/* v48: 학습 통계 (도장 탭 자리) */
+.bst{padding:14px 14px 12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bst:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.bst-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.bst-kpi{padding:6px 2px;border-radius:14px;background:var(--bg2)}
+.bst-kpi b{display:block;font-family:var(--serif);font-size:24px;line-height:1.15}
+.bst-kpi small{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-top:2px}
+.bst-h{display:flex;align-items:baseline;justify-content:space-between;margin:12px 2px 4px;font-size:13.5px;font-weight:800}
+.bst-h small{font-size:11px;color:var(--muted);font-weight:700}
+.bst-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:78px;padding:0 2px}
+.bst-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;gap:2px}
+.bst-day em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--muted);line-height:1}
+.bst-day i{display:block;width:70%;max-width:26px;border-radius:6px 6px 3px 3px;background:var(--brand);min-height:3px}
+.bst-day.zero i{background:var(--line)}
+.bst-day small{font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.1}
+.bst-day.today small{color:var(--brand2);font-weight:900}
+.bst-lv{display:grid;grid-template-columns:46px minmax(0,1fr) 62px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px;font-weight:800}
+.bst-bar{position:relative;height:9px;border-radius:99px;background:var(--bg2);overflow:hidden}
+.bst-bar i,.bst-bar em{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.bst-bar i{background:var(--brand-soft)}
+.bst-bar em{background:var(--brand)}
+.bst-lv small{font-size:11.5px;color:var(--muted);font-weight:700;text-align:right;white-space:nowrap}
+.bst-note{margin:4px 2px 0;font-size:11px;color:var(--muted);font-weight:600}
+.bst-more{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;gap:4px}
+.bst-more span{flex:1;min-width:0;text-align:center;font-size:11.5px;font-weight:800;color:var(--ink)}
+.bst-more span b{display:block;font-family:var(--serif);font-size:16px;line-height:1.2}
+.bst-more span small{display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+/* 오늘의 한 문장 완료 표시 (도장 탭과 별개) */
 .bk-seal{width:56px;height:56px}
 .bk-seal .s1{fill:none;stroke:var(--line);stroke-width:2.5;stroke-dasharray:5 4}
 .bk-seal .s2{fill:none;stroke:none}
@@ -1435,7 +1511,12 @@ html.bk[data-theme="dark"] .bk-book{background:linear-gradient(90deg,rgba(0,0,0,
 .bk-seal.on .s1{fill:var(--seal);stroke:none}
 .bk-seal.on .s2{stroke:rgba(255,246,232,.75);stroke-width:1.6}
 .bk-seal.on .s3{fill:#fff6e8}
-.bk-stamp.off b{color:var(--muted)}
+.bst-go{display:block;text-align:center;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--brand2)}
+.bst-empty{text-align:center;padding:10px 6px 4px}
+.bst-empty .g{display:inline-grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--bg2);font-family:"Noto Serif SC","Noto Serif CJK SC",serif;font-size:28px;font-weight:800;color:var(--brand2)}
+.bst-empty b{display:block;margin-top:8px;font-family:var(--serif);font-size:17px}
+.bst-empty p{margin:4px 0 0;font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.45}
+@media (max-height:700px){.bst-days{height:62px}.bst-kpi b{font-size:21px}.bst{padding:12px}}
 .bk-link{display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font-weight:800;color:var(--brand2)}
 /* bottom sheet */
 .bk-sheet{position:fixed;inset:0;z-index:200}
@@ -1943,10 +2024,10 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
         <div class="bk-h2">다음 할 일</div>
         <div class="bk-list" id="bk-next"></div>
       </div>
-      <div class="bk-pane" id="bk-p-stamps" hidden>
-        <div class="bk-card bk-st-head"><span id="bk-st-seal"></span><div><b id="bk-st-n">도장</b><small id="bk-st-next"></small></div></div>
-        <div class="bk-stamps" id="bk-stamps"></div>
-        <button type="button" class="bk-link" data-go="mode-stats">학습 통계 자세히 보기 ›</button>
+      <div class="bk-pane" id="bk-p-stats" hidden>
+        <div class="bk-card bst" id="bk-stats-card" role="link" tabindex="0" data-go="mode-stats" aria-label="학습 통계 자세히 보기">
+          <div id="bk-stats-body"></div>
+        </div>
       </div>
     </div>
     <div class="stats">
@@ -2902,7 +2983,7 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
     </div>
     <div class="dy-pager" id="dy-pager"></div>
     <div class="dy-dots" id="dy-dots"></div>
-    <div class="dy-foot"><button type="button" class="dy-check" id="dy-check">오늘 도장 찍기</button></div>
+    <div class="dy-foot"><button type="button" class="dy-check" id="dy-check">오늘 완료하기</button></div>
   </section>
   <script type="application/json" id="song-data">[{"id":"tigers","t":"两只老虎","kr":"호랑이 두 마리","g":"虎","lv":"HSK 1–2","kind":"동요","by":"작사 미상 (1920~30년대부터 불린 중국 민간 동요) · 곡: 프랑스 민요 「Frère Jacques」(17~18세기)","pd":"작사자가 알려지지 않은 오래된 민간 동요이고, 곡은 수백 년 된 프랑스 민요라 저작권 보호 기간이 지났어요.","yt":"两只老虎 儿歌","lines":[{"zh":"两只老虎，两只老虎，","py":"liǎng zhī lǎo hǔ liǎng zhī lǎo hǔ","kr":"호랑이 두 마리, 호랑이 두 마리,","w":["两","只","老虎","两","只","老虎"]},{"zh":"跑得快，跑得快。","py":"pǎo de kuài pǎo de kuài","kr":"빨리도 달리네, 빨리도 달리네.","w":["跑","得","快","跑","得","快"]},{"zh":"一只没有耳朵，","py":"yì zhī méi yǒu ěr duo","kr":"한 마리는 귀가 없고,","w":["一","只","没有","耳朵"]},{"zh":"一只没有尾巴，","py":"yì zhī méi yǒu wěi ba","kr":"한 마리는 꼬리가 없네,","w":["一","只","没有","尾巴"]},{"zh":"真奇怪，真奇怪。","py":"zhēn qí guài zhēn qí guài","kr":"정말 이상해, 정말 이상해.","w":["真","奇怪","真","奇怪"]}],"voc":{"两":["liǎng","둘, 두 (개수)"],"只":["zhī","마리 (동물을 세는 말)","m"],"老虎":["lǎohǔ","호랑이"],"跑":["pǎo","달리다, 뛰다"],"得":["de","(동사 뒤) ~하는 정도가","f"],"快":["kuài","빠르다"],"一":["yī","하나, 한"],"没有":["méiyǒu","없다"],"耳朵":["ěrduo","귀"],"尾巴":["wěiba","꼬리"],"真":["zhēn","정말, 참"],"奇怪":["qíguài","이상하다"]}},{"id":"birthday","t":"生日快乐","kr":"생일 축하 노래","g":"祝","lv":"HSK 1","kind":"축하 노래","by":"곡: 「Good Morning to All」(Mildred·Patty Hill, 1893) · 중국어 가사: 영어 가사를 그대로 옮긴 관용 번역","pd":"멜로디는 1893년 곡으로 2016년 미국 법원 판결 뒤 공공 영역으로 인정됐고, 중국어 가사는 '祝你生日快乐' 한 줄을 반복하는 단순 직역이라 창작성 있는 저작물로 보기 어려워요.","yt":"祝你生日快乐 中文 生日歌","lines":[{"zh":"祝你生日快乐，","py":"zhù nǐ shēng rì kuài lè","kr":"생일 축하해요,","w":["祝","你","生日","快乐"]},{"zh":"祝你生日快乐，","py":"zhù nǐ shēng rì kuài lè","kr":"생일 축하해요,","w":["祝","你","生日","快乐"]},{"zh":"祝你生日快乐，","py":"zhù nǐ shēng rì kuài lè","kr":"생일 축하해요,","w":["祝","你","生日","快乐"]},{"zh":"祝你生日快乐！","py":"zhù nǐ shēng rì kuài lè","kr":"생일 축하해요!","w":["祝","你","生日","快乐"]}],"voc":{"祝":["zhù","빌다, 축하하다"],"你":["nǐ","너, 당신"],"生日":["shēngrì","생일"],"快乐":["kuàilè","즐겁다, 행복하다"]}},{"id":"jasmine","t":"茉莉花","kr":"재스민 꽃","g":"花","lv":"HSK 3–4","kind":"민요","by":"중국 민요 (청나라 「鲜花调」, 18세기). 명·청 시대 전해 오는 옛 가사","pd":"18세기 청나라 때부터 불린 작자 미상 민요의 옛 가사예요. 1957년 이후 다시 쓴 유명한 새 가사(好一朵美丽的茉莉花…)는 넣지 않았어요.","yt":"茉莉花 民歌","lines":[{"zh":"好一朵茉莉花，","py":"hǎo yì duǒ mò lì huā","kr":"참 예쁜 재스민 꽃 한 송이,","w":["好","一","朵","茉莉花"]},{"zh":"好一朵茉莉花，","py":"hǎo yì duǒ mò lì huā","kr":"참 예쁜 재스민 꽃 한 송이,","w":["好","一","朵","茉莉花"]},{"zh":"满园花草也香不过它，","py":"mǎn yuán huā cǎo yě xiāng bú guò tā","kr":"온 뜰의 꽃과 풀도 이 꽃만큼 향기롭지 못해요,","w":["满","园","花草","也","香","不过","它"]},{"zh":"奴有心采一朵戴，","py":"nú yǒu xīn cǎi yì duǒ dài","kr":"나는 한 송이 꺾어 머리에 꽂고 싶지만,","w":["奴","有心","采","一","朵","戴"]},{"zh":"又怕来年不发芽。","py":"yòu pà lái nián bù fā yá","kr":"내년에 싹이 나지 않을까 걱정돼요.","w":["又","怕","来年","不","发芽"]},{"zh":"好一朵玫瑰花，","py":"hǎo yì duǒ méi guī huā","kr":"참 예쁜 장미꽃 한 송이,","w":["好","一","朵","玫瑰花"]},{"zh":"好一朵玫瑰花，","py":"hǎo yì duǒ méi guī huā","kr":"참 예쁜 장미꽃 한 송이,","w":["好","一","朵","玫瑰花"]},{"zh":"玫瑰花开碗呀碗口大，","py":"méi guī huā kāi wǎn ya wǎn kǒu dà","kr":"장미꽃이 피면 사발 입구만큼 크지요,","w":["玫瑰花","开","碗","呀","碗口","大"]},{"zh":"奴有心采一朵戴，","py":"nú yǒu xīn cǎi yì duǒ dài","kr":"나는 한 송이 꺾어 머리에 꽂고 싶지만,","w":["奴","有心","采","一","朵","戴"]},{"zh":"又怕刺儿把手扎。","py":"yòu pà cì r bǎ shǒu zhā","kr":"가시에 손을 찔릴까 겁나요.","w":["又","怕","刺儿","把","手","扎"]}],"voc":{"好":["hǎo","정말, 참 (감탄)"],"一":["yī","하나, 한"],"朵":["duǒ","송이 (꽃을 세는 말)","m"],"茉莉花":["mòlìhuā","재스민 꽃"],"满":["mǎn","가득한, 온"],"园":["yuán","정원, 뜰"],"花草":["huācǎo","꽃과 풀"],"也":["yě","~도","f"],"香":["xiāng","향기롭다"],"不过":["bú guò","(동사 뒤) ~만 못하다, 이기지 못하다"],"它":["tā","그것 (사물·동물)"],"奴":["nú","(옛말) 저, 나 (여성 화자)"],"有心":["yǒuxīn","~할 마음이 있다"],"采":["cǎi","따다, 꺾다"],"戴":["dài","(머리에) 꽂다, 쓰다"],"又":["yòu","또, 그런데"],"怕":["pà","걱정하다, 두려워하다"],"来年":["láinián","내년"],"不":["bù","~하지 않다","f"],"发芽":["fāyá","싹이 트다"],"玫瑰花":["méiguīhuā","장미꽃"],"开":["kāi","(꽃이) 피다"],"碗":["wǎn","그릇, 사발"],"呀":["ya","(어기 조사) ~야, ~구나","f"],"碗口":["wǎnkǒu","그릇 입구"],"大":["dà","크다"],"刺儿":["cìr","가시"],"把":["bǎ","~을/를 (목적어를 앞으로)","f"],"手":["shǒu","손"],"扎":["zhā","찌르다"]}},{"id":"farewell","t":"送别","kr":"이별 (송별)","g":"别","lv":"HSK 5+","kind":"옛 노래","by":"작사: 李叔同 (리수통, 1880–1942), 1915년경 · 곡: J. P. Ordway 「Dreaming of Home and Mother」(1851)","pd":"작사가 李叔同은 1942년에 세상을 떠나 사후 50년(중국)·70년(한국)이 모두 지났고, 원곡은 1851년 미국 노래예요.","yt":"送别 长亭外 古道边","lines":[{"zh":"长亭外，古道边，","py":"cháng tíng wài gǔ dào biān","kr":"길가 정자 밖, 옛길 가에","w":["长亭","外","古道","边"]},{"zh":"芳草碧连天。","py":"fāng cǎo bì lián tiān","kr":"향기로운 풀이 푸르게 하늘까지 이어졌네.","w":["芳草","碧","连","天"]},{"zh":"晚风拂柳笛声残，","py":"wǎn fēng fú liǔ dí shēng cán","kr":"저녁 바람 버들을 스치고 피리 소리 잦아드는데,","w":["晚风","拂","柳","笛声","残"]},{"zh":"夕阳山外山。","py":"xī yáng shān wài shān","kr":"석양은 산 너머 또 산 너머로 지네.","w":["夕阳","山","外","山"]},{"zh":"天之涯，地之角，","py":"tiān zhī yá dì zhī jiǎo","kr":"하늘가, 땅끝으로","w":["天","之","涯","地","之","角"]},{"zh":"知交半零落。","py":"zhī jiāo bàn líng luò","kr":"마음 통하던 벗들은 반이나 흩어졌네.","w":["知交","半","零落"]},{"zh":"一壶浊酒尽余欢，","py":"yì hú zhuó jiǔ jìn yú huān","kr":"탁주 한 병으로 남은 즐거움을 다하니,","w":["一","壶","浊酒","尽","余欢"]},{"zh":"今宵别梦寒。","py":"jīn xiāo bié mèng hán","kr":"오늘 밤 이별의 꿈이 차갑구나.","w":["今宵","别梦","寒"]}],"voc":{"长亭":["chángtíng","(길가의) 긴 정자"],"外":["wài","바깥"],"古道":["gǔdào","옛길"],"边":["biān","가, 옆"],"芳草":["fāngcǎo","향기로운 풀"],"碧":["bì","푸르다"],"连":["lián","잇다, 이어지다"],"天":["tiān","하늘"],"晚风":["wǎnfēng","저녁 바람"],"拂":["fú","스치다"],"柳":["liǔ","버드나무"],"笛声":["díshēng","피리 소리"],"残":["cán","잦아들다, 남은"],"夕阳":["xīyáng","석양, 지는 해"],"山":["shān","산"],"之":["zhī","(옛말) ~의","f"],"涯":["yá","끝, 가장자리"],"地":["dì","땅"],"角":["jiǎo","모퉁이, 구석"],"知交":["zhījiāo","절친한 벗"],"半":["bàn","절반"],"零落":["língluò","흩어지다, 시들다"],"一":["yī","하나, 한"],"壶":["hú","병, 주전자 (세는 말)","m"],"浊酒":["zhuójiǔ","탁주, 막걸리"],"尽":["jìn","다하다"],"余欢":["yúhuān","남은 즐거움"],"今宵":["jīnxiāo","오늘 밤"],"别梦":["biémèng","이별의 꿈"],"寒":["hán","차갑다"]}},{"id":"jingyesi","t":"静夜思","kr":"고요한 밤의 그리움","g":"月","lv":"고전 시","kind":"당시","by":"李白 (이백, 701–762), 당나라 시","pd":"1,200년도 더 된 당나라 시라 저작권이 없어요. 가사(시)만 넣었어요.","yt":"静夜思 儿歌","lines":[{"zh":"床前明月光，","py":"chuáng qián míng yuè guāng","kr":"침상 앞에 비친 밝은 달빛,","w":["床前","明月","光"]},{"zh":"疑是地上霜。","py":"yí shì dì shàng shuāng","kr":"땅 위에 내린 서리인가 했네.","w":["疑","是","地上","霜"]},{"zh":"举头望明月，","py":"jǔ tóu wàng míng yuè","kr":"고개 들어 밝은 달 바라보고,","w":["举头","望","明月"]},{"zh":"低头思故乡。","py":"dī tóu sī gù xiāng","kr":"고개 숙여 고향을 그리네.","w":["低头","思","故乡"]}],"voc":{"床前":["chuáng qián","침대 앞"],"明月":["míngyuè","밝은 달"],"光":["guāng","빛"],"疑":["yí","~인가 의심하다, 여기다"],"是":["shì","~이다","f"],"地上":["dì shàng","땅 위, 바닥"],"霜":["shuāng","서리"],"举头":["jǔ tóu","고개를 들다"],"望":["wàng","바라보다"],"低头":["dītóu","고개를 숙이다"],"思":["sī","그리워하다, 생각하다"],"故乡":["gùxiāng","고향"]}},{"id":"chunxiao","t":"春晓","kr":"봄날 새벽","g":"春","lv":"고전 시","kind":"당시","by":"孟浩然 (맹호연, 689–740), 당나라 시","pd":"당나라 시라 저작권이 없어요.","yt":"春晓 儿歌","lines":[{"zh":"春眠不觉晓，","py":"chūn mián bù jué xiǎo","kr":"봄잠에 날 밝는 줄 몰랐는데,","w":["春眠","不","觉","晓"]},{"zh":"处处闻啼鸟。","py":"chù chù wén tí niǎo","kr":"곳곳에서 새 우는 소리 들리네.","w":["处处","闻","啼鸟"]},{"zh":"夜来风雨声，","py":"yè lái fēng yǔ shēng","kr":"밤새 비바람 소리 들렸으니,","w":["夜来","风雨","声"]},{"zh":"花落知多少。","py":"huā luò zhī duō shǎo","kr":"꽃은 얼마나 떨어졌을까.","w":["花","落","知","多少"]}],"voc":{"春眠":["chūnmián","봄잠"],"不":["bù","~하지 않다","f"],"觉":["jué","깨닫다, 느끼다"],"晓":["xiǎo","새벽, 날이 밝다"],"处处":["chùchù","곳곳에"],"闻":["wén","듣다 (옛말)"],"啼鸟":["tí niǎo","우는 새"],"夜来":["yèlái","밤새, 지난밤"],"风雨":["fēngyǔ","비바람"],"声":["shēng","소리"],"花":["huā","꽃"],"落":["luò","떨어지다"],"知":["zhī","알다"],"多少":["duōshǎo","얼마나"]}},{"id":"yonge","t":"咏鹅","kr":"거위를 노래하다","g":"鹅","lv":"고전 시","kind":"당시","by":"骆宾王 (낙빈왕, 약 640–684), 일곱 살 때 지었다고 전하는 당나라 시","pd":"당나라 시라 저작권이 없어요.","yt":"咏鹅 儿歌","lines":[{"zh":"鹅，鹅，鹅，","py":"é é é","kr":"거위, 거위, 거위,","w":["鹅","鹅","鹅"]},{"zh":"曲项向天歌。","py":"qū xiàng xiàng tiān gē","kr":"굽은 목을 하늘로 들고 노래하네.","w":["曲项","向","天","歌"]},{"zh":"白毛浮绿水，","py":"bái máo fú lǜ shuǐ","kr":"흰 털은 푸른 물에 떠 있고,","w":["白毛","浮","绿水"]},{"zh":"红掌拨清波。","py":"hóng zhǎng bō qīng bō","kr":"붉은 발로 맑은 물결을 젓네.","w":["红掌","拨","清波"]}],"voc":{"鹅":["é","거위"],"曲项":["qū xiàng","굽은 목"],"向":["xiàng","~을 향해","f"],"天":["tiān","하늘"],"歌":["gē","노래하다"],"白毛":["bái máo","흰 털"],"浮":["fú","뜨다"],"绿水":["lǜ shuǐ","푸른 물"],"红掌":["hóng zhǎng","붉은 발바닥"],"拨":["bō","헤치다, 젓다"],"清波":["qīng bō","맑은 물결"]}},{"id":"guanque","t":"登鹳雀楼","kr":"관작루에 올라","g":"楼","lv":"고전 시","kind":"당시","by":"王之涣 (왕지환, 688–742), 당나라 시","pd":"당나라 시라 저작권이 없어요.","yt":"登鹳雀楼 儿歌","lines":[{"zh":"白日依山尽，","py":"bái rì yī shān jìn","kr":"밝은 해는 산에 기대어 지고,","w":["白日","依","山","尽"]},{"zh":"黄河入海流。","py":"Huáng Hé rù hǎi liú","kr":"황허는 바다로 흘러드네.","w":["黄河","入","海","流"]},{"zh":"欲穷千里目，","py":"yù qióng qiān lǐ mù","kr":"천 리 끝까지 내다보려고,","w":["欲","穷","千里","目"]},{"zh":"更上一层楼。","py":"gèng shàng yì céng lóu","kr":"다시 한 층 더 올라가네.","w":["更","上","一","层","楼"]}],"voc":{"白日":["báirì","밝은 해, 대낮의 해"],"依":["yī","기대다"],"山":["shān","산"],"尽":["jìn","다하다, 지다"],"黄河":["Huáng Hé","황허강","pn"],"入":["rù","들어가다"],"海":["hǎi","바다"],"流":["liú","흐르다"],"欲":["yù","~하고 싶다 (옛말)"],"穷":["qióng","끝까지 다하다"],"千里":["qiān lǐ","천 리, 아주 먼 곳"],"目":["mù","눈, 시야"],"更":["gèng","더, 더욱"],"上":["shàng","오르다"],"一":["yī","하나, 한"],"层":["céng","층 (세는 말)","m"],"楼":["lóu","누각, 건물"]}},{"id":"minnong","t":"悯农","kr":"농부를 가엾이 여기다","g":"禾","lv":"고전 시","kind":"당시","by":"李绅 (이신, 772–846), 당나라 시 (두 번째 수)","pd":"당나라 시라 저작권이 없어요.","yt":"悯农 锄禾日当午 儿歌","lines":[{"zh":"锄禾日当午，","py":"chú hé rì dāng wǔ","kr":"한낮 해 아래 김을 매니,","w":["锄","禾","日","当","午"]},{"zh":"汗滴禾下土。","py":"hàn dī hé xià tǔ","kr":"땀방울이 벼 아래 흙에 떨어지네.","w":["汗","滴","禾","下","土"]},{"zh":"谁知盘中餐，","py":"shuí zhī pán zhōng cān","kr":"누가 알까, 그릇 속의 밥이","w":["谁","知","盘","中","餐"]},{"zh":"粒粒皆辛苦。","py":"lì lì jiē xīn kǔ","kr":"한 알 한 알 모두 고생으로 얻은 것을.","w":["粒粒","皆","辛苦"]}],"voc":{"锄":["chú","김매다, 호미질하다"],"禾":["hé","벼, 곡식"],"日":["rì","해"],"当":["dāng","~에 이르다, 마침"],"午":["wǔ","정오, 한낮"],"汗":["hàn","땀"],"滴":["dī","떨어지다, 방울지다"],"下":["xià","아래"],"土":["tǔ","흙"],"谁":["shuí","누구"],"知":["zhī","알다"],"盘":["pán","쟁반, 접시"],"中":["zhōng","가운데, 속"],"餐":["cān","밥, 음식"],"粒粒":["lìlì","한 알 한 알"],"皆":["jiē","모두 (옛말)"],"辛苦":["xīnkǔ","고생스럽다"]}},{"id":"jiangnan","t":"江南","kr":"강남 (연밥 따는 노래)","g":"莲","lv":"고전 시","kind":"한나라 민요 (악부)","by":"한나라 악부 민가 (작자 미상, 약 2,000년 전)","pd":"2,000년 전 한나라 때부터 불린 작자 미상 민요라 저작권이 없어요.","yt":"江南可采莲 儿歌","lines":[{"zh":"江南可采莲，","py":"Jiāng nán kě cǎi lián","kr":"강남은 연밥 따기 좋은 곳,","w":["江南","可","采","莲"]},{"zh":"莲叶何田田。","py":"lián yè hé tián tián","kr":"연잎이 어찌 이리 무성할까.","w":["莲叶","何","田田"]},{"zh":"鱼戏莲叶间。","py":"yú xì lián yè jiān","kr":"물고기가 연잎 사이에서 노네.","w":["鱼","戏","莲叶","间"]},{"zh":"鱼戏莲叶东，","py":"yú xì lián yè dōng","kr":"물고기는 연잎 동쪽에서 놀고,","w":["鱼","戏","莲叶","东"]},{"zh":"鱼戏莲叶西，","py":"yú xì lián yè xī","kr":"연잎 서쪽에서 놀고,","w":["鱼","戏","莲叶","西"]},{"zh":"鱼戏莲叶南，","py":"yú xì lián yè nán","kr":"연잎 남쪽에서 놀고,","w":["鱼","戏","莲叶","南"]},{"zh":"鱼戏莲叶北。","py":"yú xì lián yè běi","kr":"연잎 북쪽에서 노네.","w":["鱼","戏","莲叶","北"]}],"voc":{"江南":["Jiāngnán","강남 (양쯔강 남쪽)","pn"],"可":["kě","~할 만하다"],"采":["cǎi","따다"],"莲":["lián","연꽃, 연밥"],"莲叶":["liányè","연잎"],"何":["hé","어찌 그리 (옛말)"],"田田":["tiántián","(잎이) 무성하고 싱싱하다"],"鱼":["yú","물고기"],"戏":["xì","놀다"],"间":["jiān","사이"],"东":["dōng","동쪽"],"西":["xī","서쪽"],"南":["nán","남쪽"],"北":["běi","북쪽"]}}]</script>
   <script type="application/json" id="song2-data">[{"id":"off-gudu","t":"孤独颂歌","kr":"고독 찬가","g":"独","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"陈文非 · 2022","off":{"yt":"4c_-XOmmdcM","ch":"陈文非 - Topic (YouTube 자동 생성 공식 채널)","vt":"孤独颂歌 (陈文非) 음원 영상","dur":189,"artist":"陈文非","year":2022,"credit":"词曲 黑糖 · 编曲 bird · 出品 创际音乐","rights":"创际音乐","notice":"「未经许可 不得翻唱翻录或使用」"},"lines":[{"zh":"孤独","py":"gūdú","kr":"외롭다, 고독","ex":["一个人在家的时候，我有点儿孤独。","Yí ge rén zài jiā de shíhou, wǒ yǒudiǎnr gūdú.","혼자 집에 있을 때는 좀 외로워요."]},{"zh":"颂歌","py":"sònggē","kr":"찬가, 송가","ex":["这是一首赞美春天的颂歌。","Zhè shì yì shǒu zànměi chūntiān de sònggē.","이것은 봄을 찬미하는 찬가예요."]},{"zh":"午夜","py":"wǔyè","kr":"한밤중, 자정 무렵","ex":["午夜的街道很安静。","Wǔyè de jiēdào hěn ānjìng.","한밤중의 거리는 아주 조용해요."]},{"zh":"暴雨","py":"bàoyǔ","kr":"폭우","ex":["昨天晚上下了一场暴雨。","Zuótiān wǎnshang xià le yì cháng bàoyǔ.","어제 저녁에 폭우가 한바탕 내렸어요."]},{"zh":"难过","py":"nánguò","kr":"슬프다, 마음이 아프다","ex":["听到这个消息，我很难过。","Tīngdào zhège xiāoxi, wǒ hěn nánguò.","이 소식을 듣고 마음이 아팠어요."]},{"zh":"危险","py":"wēixiǎn","kr":"위험하다","ex":["深夜一个人走路有点儿危险。","Shēnyè yí ge rén zǒulù yǒudiǎnr wēixiǎn.","한밤중에 혼자 걷는 건 좀 위험해요."]},{"zh":"沉睡","py":"chénshuì","kr":"깊이 잠들다","ex":["小城还沉睡在夜色里。","Xiǎochéng hái chénshuì zài yèsè lǐ.","작은 도시는 아직 밤빛 속에서 깊이 잠들어 있어요."]},{"zh":"消失","py":"xiāoshī","kr":"사라지다","ex":["他的背影慢慢消失了。","Tā de bèiyǐng mànmàn xiāoshī le.","그의 뒷모습이 천천히 사라졌어요."]},{"zh":"扮演","py":"bànyǎn","kr":"(역할을) 맡아 연기하다","ex":["她在这部电视剧里扮演老师。","Tā zài zhè bù diànshìjù lǐ bànyǎn lǎoshī.","그녀는 이 드라마에서 선생님 역을 맡았어요."]},{"zh":"角色","py":"juésè","kr":"배역, 역할","ex":["你最喜欢哪个角色？","Nǐ zuì xǐhuan nǎge juésè?","어느 캐릭터를 제일 좋아해요?"]},{"zh":"付出","py":"fùchū","kr":"(노력·비용을) 들이다, 쏟다","ex":["他为这个家付出了很多。","Tā wèi zhège jiā fùchū le hěn duō.","그는 이 집을 위해 많은 것을 쏟았어요."]},{"zh":"代价","py":"dàijià","kr":"대가","ex":["想成功就要付出代价。","Xiǎng chénggōng jiù yào fùchū dàijià.","성공하고 싶으면 대가를 치러야 해요."]},{"zh":"答案","py":"dá'àn","kr":"답, 정답","ex":["这道题的答案是什么？","Zhè dào tí de dá'àn shì shénme?","이 문제의 답이 뭐예요?"]},{"zh":"灵魂","py":"línghún","kr":"영혼","ex":["音乐能安慰人的灵魂。","Yīnyuè néng ānwèi rén de línghún.","음악은 사람의 영혼을 위로할 수 있어요."]},{"zh":"无处安放","py":"wú chù ānfàng","kr":"둘 곳이 없다 (마음·감정을 둘 데가 없다)","ex":["他的心情无处安放，只好出去走走。","Tā de xīnqíng wú chù ānfàng, zhǐhǎo chūqu zǒuzou.","그는 마음 둘 곳이 없어서 어쩔 수 없이 나가서 좀 걸었어요."]},{"zh":"流浪","py":"liúlàng","kr":"떠돌다, 방랑하다","ex":["那只小猫在街上流浪。","Nà zhī xiǎomāo zài jiē shàng liúlàng.","저 고양이는 길에서 떠돌고 있어요."]},{"zh":"天涯","py":"tiānyá","kr":"하늘 끝, 아주 먼 곳","ex":["他的朋友远在天涯。","Tā de péngyou yuǎn zài tiānyá.","그의 친구는 아주 먼 곳에 있어요."]},{"zh":"眼泪","py":"yǎnlèi","kr":"눈물","ex":["她的眼泪流了下来。","Tā de yǎnlèi liú le xiàlai.","그녀의 눈물이 흘러내렸어요."]},{"zh":"安慰","py":"ānwèi","kr":"위로하다","ex":["朋友的话安慰了我。","Péngyou de huà ānwèi le wǒ.","친구의 말이 나를 위로해 줬어요."]},{"zh":"抚平","py":"fǔpíng","kr":"(상처 등을) 어루만져 가라앉히다","ex":["时间会抚平伤口。","Shíjiān huì fǔpíng shāngkǒu.","시간이 상처를 아물게 해 줄 거예요."]},{"zh":"伤悲","py":"shāngbēi","kr":"슬픔, 서글픔","ex":["这首歌里有一点淡淡的伤悲。","Zhè shǒu gē lǐ yǒu yìdiǎn dàndàn de shāngbēi.","이 노래에는 은은한 슬픔이 조금 있어요."]},{"zh":"清醒","py":"qīngxǐng","kr":"정신이 맑다, 깨어 있다","ex":["喝完咖啡，我清醒多了。","Hēwán kāfēi, wǒ qīngxǐng duō le.","커피를 마셨더니 정신이 한결 맑아졌어요."]},{"zh":"纸醉金迷","py":"zhǐzuìjīnmí","kr":"사치와 향락에 빠진 모습 (성어)","ex":["这座城市的夜晚纸醉金迷。","Zhè zuò chéngshì de yèwǎn zhǐzuìjīnmí.","이 도시의 밤은 사치스럽고 화려해요."]},{"zh":"扑朔迷离","py":"pūshuò mílí","kr":"갈피를 잡기 어렵다 (성어)","ex":["这个案子扑朔迷离，警察还没找到答案。","Zhège ànzi pūshuò mílí, jǐngchá hái méi zhǎodào dá'àn.","이 사건은 갈피를 잡기 어려워서 경찰이 아직 답을 찾지 못했어요."]},{"zh":"是否","py":"shìfǒu","kr":"~인지 아닌지 (글말)","ex":["请告诉我你是否有时间。","Qǐng gàosu wǒ nǐ shìfǒu yǒu shíjiān.","시간이 되는지 알려 주세요."]},{"zh":"早已","py":"zǎoyǐ","kr":"벌써, 이미 (글말)","ex":["他早已回家了。","Tā zǎoyǐ huíjiā le.","그는 벌써 집에 갔어요."]}],"voc":{"孤独":["gūdú","외롭다, 고독"],"颂歌":["sònggē","찬가, 송가"],"午夜":["wǔyè","한밤중, 자정 무렵"],"暴雨":["bàoyǔ","폭우"],"难过":["nánguò","슬프다, 마음이 아프다"],"危险":["wēixiǎn","위험하다"],"沉睡":["chénshuì","깊이 잠들다"],"消失":["xiāoshī","사라지다"],"扮演":["bànyǎn","(역할을) 맡아 연기하다"],"角色":["juésè","배역, 역할"],"付出":["fùchū","(노력·비용을) 들이다, 쏟다"],"代价":["dàijià","대가"],"答案":["dá'àn","답, 정답"],"灵魂":["línghún","영혼"],"无处安放":["wú chù ānfàng","둘 곳이 없다 (마음·감정을 둘 데가 없다)"],"流浪":["liúlàng","떠돌다, 방랑하다"],"天涯":["tiānyá","하늘 끝, 아주 먼 곳"],"眼泪":["yǎnlèi","눈물"],"安慰":["ānwèi","위로하다"],"抚平":["fǔpíng","(상처 등을) 어루만져 가라앉히다"],"伤悲":["shāngbēi","슬픔, 서글픔"],"清醒":["qīngxǐng","정신이 맑다, 깨어 있다"],"纸醉金迷":["zhǐzuìjīnmí","사치와 향락에 빠진 모습 (성어)"],"扑朔迷离":["pūshuò mílí","갈피를 잡기 어렵다 (성어)"],"是否":["shìfǒu","~인지 아닌지 (글말)"],"早已":["zǎoyǐ","벌써, 이미 (글말)"]}},{"id":"off-meow","t":"学猫叫","kr":"고양이 흉내 내기","g":"猫","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"小潘潘 · 小峰峰 · 2018","off":{"yt":"P1THtzmbm6E","ch":"小潘潘 - Topic (YouTube 자동 생성 공식 채널)","vt":"学猫叫 (小潘潘 · 小峰峰) 음원 영상","dur":210,"artist":"小潘潘 · 小峰峰","year":2018,"credit":"词曲 小峰峰（陈峰） · 编曲 吕宏斌/塞米七 · ℗ 百纳娱乐","rights":"百纳娱乐","notice":"","alt":{"u":"https://www.youtube.com/watch?v=e7kmv0iQ0Rs","l":"浙江卫视 공식 채널의 공연 클립 (1:50)"}},"lines":[{"zh":"学猫叫","py":"xué māo jiào","kr":"고양이 울음소리를 흉내 내다","ex":["弟弟在学小狗叫。","Dìdi zài xué xiǎogǒu jiào.","남동생이 강아지 소리를 흉내 내고 있어요."]},{"zh":"喵","py":"miāo","kr":"야옹 (고양이 울음소리)","ex":["小猫饿了，一直喵喵地叫。","Xiǎomāo è le, yìzhí miāomiāo de jiào.","새끼 고양이가 배고파서 계속 야옹야옹 울어요."]},{"zh":"撒娇","py":"sājiāo","kr":"애교를 부리다, 응석 부리다","ex":["孩子在妈妈面前撒娇。","Háizi zài māma miànqián sājiāo.","아이가 엄마 앞에서 응석을 부려요."]},{"zh":"心脏","py":"xīnzàng","kr":"심장","ex":["他的心脏很健康。","Tā de xīnzàng hěn jiànkāng.","그의 심장은 아주 건강해요."]},{"zh":"砰砰","py":"pēngpēng","kr":"두근두근, 쿵쿵 (의성어)","ex":["上台之前，我的心砰砰地跳。","Shàngtái zhīqián, wǒ de xīn pēngpēng de tiào.","무대에 오르기 전에 가슴이 두근두근 뛰었어요."]},{"zh":"迷恋","py":"míliàn","kr":"푹 빠지다, 홀딱 반하다","ex":["她迷恋上了这首歌。","Tā míliàn shàng le zhè shǒu gē.","그녀는 이 노래에 푹 빠졌어요."]},{"zh":"坏笑","py":"huàixiào","kr":"짓궂게 웃다, 능글맞게 웃다","ex":["他坏笑着看了我一眼。","Tā huàixiào zhe kàn le wǒ yì yǎn.","그는 짓궂게 웃으며 나를 한 번 쳐다봤어요."]},{"zh":"拥抱","py":"yōngbào","kr":"껴안다, 포옹","ex":["见面时，我们互相拥抱。","Jiànmiàn shí, wǒmen hùxiāng yōngbào.","만났을 때 우리는 서로 껴안았어요."]},{"zh":"珍惜","py":"zhēnxī","kr":"소중히 여기다","ex":["我们要珍惜在一起的时间。","Wǒmen yào zhēnxī zài yìqǐ de shíjiān.","우리는 함께 있는 시간을 소중히 여겨야 해요."]},{"zh":"每分每秒","py":"měi fēn měi miǎo","kr":"매분 매초, 매 순간","ex":["比赛时，他每分每秒都很认真。","Bǐsài shí, tā měi fēn měi miǎo dōu hěn rènzhēn.","경기 때 그는 매 순간 아주 진지했어요."]},{"zh":"女主角","py":"nǚzhǔjué","kr":"여주인공","ex":["她是这部电影的女主角。","Tā shì zhè bù diànyǐng de nǚzhǔjué.","그녀는 이 영화의 여주인공이에요."]},{"zh":"懒","py":"lǎn","kr":"게으르다","ex":["他今天很懒，不想出门。","Tā jīntiān hěn lǎn, bù xiǎng chūmén.","그는 오늘 게을러서 나가고 싶어 하지 않아요."]},{"zh":"脾气","py":"píqi","kr":"성격, 성질","ex":["他的脾气很好，从不发火。","Tā de píqi hěn hǎo, cóng bù fāhuǒ.","그는 성격이 좋아서 화를 내는 일이 없어요."]},{"zh":"张牙舞爪","py":"zhāngyá wǔzhǎo","kr":"이빨과 발톱을 드러내며 위협하다 (성어)","ex":["那只小猫一看见陌生人就张牙舞爪。","Nà zhī xiǎomāo yí kànjiàn mòshēngrén jiù zhāngyá wǔzhǎo.","저 고양이는 낯선 사람을 보자마자 이빨과 발톱을 드러내요."]},{"zh":"温柔","py":"wēnróu","kr":"다정하다, 부드럽다","ex":["老师说话很温柔。","Lǎoshī shuōhuà hěn wēnróu.","선생님은 말씀이 아주 다정하세요."]},{"zh":"融化","py":"rónghuà","kr":"녹다, 녹이다","ex":["太阳出来，雪就融化了。","Tàiyáng chūlái, xuě jiù rónghuà le.","해가 나오자 눈이 녹았어요."]},{"zh":"外套","py":"wàitào","kr":"겉옷, 외투","ex":["外面很冷，穿上外套吧。","Wàimiàn hěn lěng, chuānshang wàitào ba.","밖이 추우니 겉옷을 입어요."]},{"zh":"味道","py":"wèidao","kr":"냄새, 맛","ex":["这朵花的味道很好闻。","Zhè duǒ huā de wèidao hěn hǎowén.","이 꽃은 냄새가 아주 좋아요."]},{"zh":"赖在","py":"lài zài","kr":"~에 눌러앉다, 뭉개다","ex":["星期天他赖在床上不起来。","Xīngqītiān tā lài zài chuáng shang bù qǐlai.","일요일에 그는 침대에서 일어나지 않고 뭉개요."]},{"zh":"怀里","py":"huái lǐ","kr":"품 안, 품속","ex":["小猫睡在她的怀里。","Xiǎomāo shuì zài tā de huái lǐ.","고양이가 그녀의 품 안에서 자요."]},{"zh":"贪恋","py":"tānliàn","kr":"미련을 두다, 아쉬워 놓지 못하다","ex":["他贪恋被窝里的温暖，不想起床。","Tā tānliàn bèiwō lǐ de wēnnuǎn, bù xiǎng qǐchuáng.","그는 이불 속의 따뜻함이 아쉬워서 일어나고 싶지 않아요."]},{"zh":"睡着","py":"shuìzháo","kr":"잠들다","ex":["太累了，我一躺下就睡着了。","Tài lèi le, wǒ yì tǎng xià jiù shuìzháo le.","너무 피곤해서 눕자마자 잠들었어요."]},{"zh":"哎呦","py":"āiyōu","kr":"어머, 아이고 (감탄사)","ex":["哎呦，我的手机呢？","Āiyōu, wǒ de shǒujī ne?","어머, 내 휴대폰 어디 갔지?"]},{"zh":"当","py":"dāng","kr":"~이 되다, ~을 맡다","ex":["长大以后，我想当老师。","Zhǎngdà yǐhòu, wǒ xiǎng dāng lǎoshī.","어른이 되면 선생님이 되고 싶어요."]}],"voc":{"学猫叫":["xué māo jiào","고양이 울음소리를 흉내 내다"],"喵":["miāo","야옹 (고양이 울음소리)"],"撒娇":["sājiāo","애교를 부리다, 응석 부리다"],"心脏":["xīnzàng","심장"],"砰砰":["pēngpēng","두근두근, 쿵쿵 (의성어)"],"迷恋":["míliàn","푹 빠지다, 홀딱 반하다"],"坏笑":["huàixiào","짓궂게 웃다, 능글맞게 웃다"],"拥抱":["yōngbào","껴안다, 포옹"],"珍惜":["zhēnxī","소중히 여기다"],"每分每秒":["měi fēn měi miǎo","매분 매초, 매 순간"],"女主角":["nǚzhǔjué","여주인공"],"懒":["lǎn","게으르다"],"脾气":["píqi","성격, 성질"],"张牙舞爪":["zhāngyá wǔzhǎo","이빨과 발톱을 드러내며 위협하다 (성어)"],"温柔":["wēnróu","다정하다, 부드럽다"],"融化":["rónghuà","녹다, 녹이다"],"外套":["wàitào","겉옷, 외투"],"味道":["wèidao","냄새, 맛"],"赖在":["lài zài","~에 눌러앉다, 뭉개다"],"怀里":["huái lǐ","품 안, 품속"],"贪恋":["tānliàn","미련을 두다, 아쉬워 놓지 못하다"],"睡着":["shuìzháo","잠들다"],"哎呦":["āiyōu","어머, 아이고 (감탄사)"],"当":["dāng","~이 되다, ~을 맡다"]}},{"id":"off-yixiao","t":"一笑江湖","kr":"강호에서 한 번 웃다","g":"笑","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"姜姜 · 2022","off":{"yt":"_d4v-YLOnpw","ch":"姜姜 - Topic (YouTube 자동 생성 공식 채널)","vt":"一笑江湖 (姜姜) 음원 영상","dur":217,"credit":"词曲 祝何 · ℗ Cheerful Music 青风音乐","rights":"Cheerful Music 青风音乐","notice":"","lrc":23617413,"artist":"姜姜","year":2022},"lines":[{"zh":"江湖","py":"jiānghú","kr":"강호, 무협 세계 (세상살이)","ex":["他年轻的时候走过很多地方，见过江湖。","Tā niánqīng de shíhou zǒuguo hěn duō dìfang, jiànguo jiānghú.","그는 젊었을 때 많은 곳을 다니며 세상을 겪었어요."]},{"zh":"一笑","py":"yí xiào","kr":"한 번 웃다, 웃어넘기다","ex":["不开心的事，一笑就过去了。","Bù kāixīn de shì, yí xiào jiù guòqu le.","속상한 일은 한 번 웃으면 지나가요."]},{"zh":"红尘","py":"hóngchén","kr":"속세, 세상","ex":["他离开红尘，住在山里。","Tā líkāi hóngchén, zhù zài shān lǐ.","그는 속세를 떠나 산속에 살아요."]},{"zh":"忘","py":"wàng","kr":"잊다","ex":["对不起，我忘了你的生日。","Duìbuqǐ, wǒ wàng le nǐ de shēngrì.","미안해요, 당신 생일을 잊었어요."]},{"zh":"苍天","py":"cāngtiān","kr":"푸른 하늘, 하늘","ex":["他抬头看着苍天，什么也没说。","Tā táitóu kànzhe cāngtiān, shénme yě méi shuō.","그는 고개를 들어 하늘을 바라보며 아무 말도 하지 않았어요."]},{"zh":"寂寥","py":"jìliáo","kr":"적막하다, 쓸쓸하다","ex":["秋天的夜晚有点儿寂寥。","Qiūtiān de yèwǎn yǒudiǎnr jìliáo.","가을밤은 조금 쓸쓸해요."]},{"zh":"明月","py":"míngyuè","kr":"밝은 달","ex":["今晚的明月又大又圆。","Jīnwǎn de míngyuè yòu dà yòu yuán.","오늘 밤 밝은 달은 크고 둥글어요."]},{"zh":"离别","py":"líbié","kr":"이별, 헤어지다","ex":["机场每天都有很多离别。","Jīchǎng měi tiān dōu yǒu hěn duō líbié.","공항에는 날마다 많은 이별이 있어요."]},{"zh":"岁月","py":"suìyuè","kr":"세월","ex":["岁月过得真快。","Suìyuè guò de zhēn kuài.","세월이 정말 빨리 지나가요."]},{"zh":"黑夜","py":"hēiyè","kr":"캄캄한 밤","ex":["黑夜过去，天就亮了。","Hēiyè guòqu, tiān jiù liàng le.","캄캄한 밤이 지나면 날이 밝아요."]},{"zh":"一瞬间","py":"yí shùnjiān","kr":"한순간, 눈 깜짝할 사이","ex":["一瞬间，大家都安静了。","Yí shùnjiān, dàjiā dōu ānjìng le.","한순간에 모두 조용해졌어요."]},{"zh":"夕阳","py":"xīyáng","kr":"석양, 지는 해","ex":["我们在海边看夕阳。","Wǒmen zài hǎibiān kàn xīyáng.","우리는 바닷가에서 석양을 봐요."]}],"voc":{"江湖":["jiānghú","강호, 무협 세계 (세상살이)"],"一笑":["yí xiào","한 번 웃다, 웃어넘기다"],"红尘":["hóngchén","속세, 세상"],"忘":["wàng","잊다"],"苍天":["cāngtiān","푸른 하늘, 하늘"],"寂寥":["jìliáo","적막하다, 쓸쓸하다"],"明月":["míngyuè","밝은 달"],"离别":["líbié","이별, 헤어지다"],"岁月":["suìyuè","세월"],"黑夜":["hēiyè","캄캄한 밤"],"一瞬间":["yí shùnjiān","한순간, 눈 깜짝할 사이"],"夕阳":["xīyáng","석양, 지는 해"]}},{"id":"off-qifeng","t":"起风了","kr":"바람이 분다","g":"风","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"买辣椒也用券 · 2018","off":{"yt":"xGZBIpFo-e0","ch":"买辣椒也用券 - Topic (YouTube 자동 생성 공식 채널)","vt":"起风了 (旧版) 음원 영상","dur":313,"credit":"作词 米果 · 作曲 高桥优 · 编曲 池窪浩一 · ℗ 2018 纳吉音","rights":"纳吉音","notice":"","lrc":23247171,"artist":"买辣椒也用券","year":2018},"lines":[{"zh":"起风","py":"qǐ fēng","kr":"바람이 일다","ex":["起风了，我们回家吧。","Qǐ fēng le, wǒmen huí jiā ba.","바람이 부네요, 우리 집에 가요."]},{"zh":"走走停停","py":"zǒuzǒu tíngtíng","kr":"가다 서다 하다","ex":["我们在老街上走走停停，拍了很多照片。","Wǒmen zài lǎo jiē shang zǒuzǒu tíngtíng, pāi le hěn duō zhàopiàn.","우리는 옛 거리를 걷다 멈추다 하며 사진을 많이 찍었어요."]},{"zh":"少年","py":"shàonián","kr":"소년, 젊은 시절","ex":["他还是那个爱笑的少年。","Tā háishi nàge ài xiào de shàonián.","그는 여전히 잘 웃는 그 소년이에요."]},{"zh":"犹豫","py":"yóuyù","kr":"망설이다","ex":["别犹豫了，快决定吧。","Bié yóuyù le, kuài juédìng ba.","망설이지 말고 빨리 결정해요."]},{"zh":"从前","py":"cóngqián","kr":"예전, 옛날","ex":["从前这里是一片田。","Cóngqián zhèlǐ shì yí piàn tián.","예전에 여기는 밭이었어요."]},{"zh":"世间","py":"shìjiān","kr":"세상","ex":["世间最美的是笑容。","Shìjiān zuì měi de shì xiàoróng.","세상에서 가장 아름다운 건 웃는 얼굴이에요."]},{"zh":"甘愿","py":"gānyuàn","kr":"기꺼이 원하다","ex":["为了家人，他甘愿辛苦。","Wèile jiārén, tā gānyuàn xīnkǔ.","가족을 위해 그는 기꺼이 고생해요."]},{"zh":"岁月","py":"suìyuè","kr":"세월","ex":["岁月改变了很多事情。","Suìyuè gǎibiàn le hěn duō shìqing.","세월이 많은 것을 바꾸었어요."]},{"zh":"梦话","py":"mènghuà","kr":"잠꼬대, 꿈같은 말","ex":["你昨天晚上说梦话了。","Nǐ zuótiān wǎnshang shuō mènghuà le.","당신 어젯밤에 잠꼬대했어요."]},{"zh":"青春","py":"qīngchūn","kr":"청춘","ex":["青春只有一次，要好好珍惜。","Qīngchūn zhǐ yǒu yí cì, yào hǎohǎo zhēnxī.","청춘은 한 번뿐이니 소중히 여겨야 해요."]},{"zh":"盛夏","py":"shèngxià","kr":"한여름","ex":["盛夏的中午特别热。","Shèngxià de zhōngwǔ tèbié rè.","한여름 정오는 특히 더워요."]},{"zh":"随缘","py":"suíyuán","kr":"인연에 맡기다, 흐름에 맡기다","ex":["能不能见面，就随缘吧。","Néng bu néng jiànmiàn, jiù suíyuán ba.","만날 수 있을지는 흐름에 맡겨요."]}],"voc":{"起风":["qǐ fēng","바람이 일다"],"走走停停":["zǒuzǒu tíngtíng","가다 서다 하다"],"少年":["shàonián","소년, 젊은 시절"],"犹豫":["yóuyù","망설이다"],"从前":["cóngqián","예전, 옛날"],"世间":["shìjiān","세상"],"甘愿":["gānyuàn","기꺼이 원하다"],"岁月":["suìyuè","세월"],"梦话":["mènghuà","잠꼬대, 꿈같은 말"],"青春":["qīngchūn","청춘"],"盛夏":["shèngxià","한여름"],"随缘":["suíyuán","인연에 맡기다, 흐름에 맡기다"]}},{"id":"off-guyong","t":"孤勇者","kr":"고독한 용사","g":"勇","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"陈奕迅 · 2021","off":{"yt":"Hlp8XD0R5qo","ch":"Eason Chan (陈奕迅 공식 채널)","vt":"孤勇者 공식 MV (《英雄联盟：双城之战》 중국어 주제가)","dur":273,"credit":"词 唐恬 · 曲·编曲 钱雷","rights":"北京梦织音传媒 · 索尼音乐版权代理(北京)","notice":"","lrc":5887572,"artist":"陈奕迅","year":2021},"lines":[{"zh":"勇敢","py":"yǒnggǎn","kr":"용감하다","ex":["她很勇敢，一个人去国外读书。","Tā hěn yǒnggǎn, yí ge rén qù guówài dúshū.","그녀는 용감해서 혼자 외국에 공부하러 갔어요."]},{"zh":"伤口","py":"shāngkǒu","kr":"상처","ex":["伤口还疼吗？","Shāngkǒu hái téng ma?","상처가 아직 아파요?"]},{"zh":"隐藏","py":"yǐncáng","kr":"숨기다","ex":["他把礼物隐藏在门后面。","Tā bǎ lǐwù yǐncáng zài mén hòumiàn.","그는 선물을 문 뒤에 숨겼어요."]},{"zh":"面具","py":"miànjù","kr":"가면","ex":["孩子们戴着面具跳舞。","Háizimen dàizhe miànjù tiàowǔ.","아이들이 가면을 쓰고 춤을 춰요."]},{"zh":"怪兽","py":"guàishòu","kr":"괴물","ex":["弟弟喜欢看怪兽电影。","Dìdi xǐhuan kàn guàishòu diànyǐng.","남동생은 괴물 영화를 좋아해요."]},{"zh":"孤独","py":"gūdú","kr":"외롭다, 고독하다","ex":["刚到这个城市的时候，我很孤独。","Gāng dào zhège chéngshì de shíhou, wǒ hěn gūdú.","이 도시에 막 왔을 때 나는 많이 외로웠어요."]},{"zh":"英雄","py":"yīngxióng","kr":"영웅","ex":["在我心里，妈妈就是英雄。","Zài wǒ xīn lǐ, māma jiù shì yīngxióng.","내 마음속에서 엄마가 바로 영웅이에요."]},{"zh":"绝望","py":"juéwàng","kr":"절망하다","ex":["别绝望，还有机会。","Bié juéwàng, hái yǒu jīhuì.","절망하지 마요, 아직 기회가 있어요."]},{"zh":"命运","py":"mìngyùn","kr":"운명","ex":["我相信命运在自己手里。","Wǒ xiāngxìn mìngyùn zài zìjǐ shǒu lǐ.","나는 운명이 내 손에 있다고 믿어요."]},{"zh":"代价","py":"dàijià","kr":"대가","ex":["成功需要付出代价。","Chénggōng xūyào fùchū dàijià.","성공하려면 대가를 치러야 해요."]},{"zh":"骄傲","py":"jiāo'ào","kr":"자랑스럽다, 거만하다","ex":["我为你感到骄傲。","Wǒ wèi nǐ gǎndào jiāo'ào.","나는 당신이 자랑스러워요."]},{"zh":"平凡","py":"píngfán","kr":"평범하다","ex":["平凡的日子也很幸福。","Píngfán de rìzi yě hěn xìngfú.","평범한 날들도 아주 행복해요."]}],"voc":{"勇敢":["yǒnggǎn","용감하다"],"伤口":["shāngkǒu","상처"],"隐藏":["yǐncáng","숨기다"],"面具":["miànjù","가면"],"怪兽":["guàishòu","괴물"],"孤独":["gūdú","외롭다, 고독하다"],"英雄":["yīngxióng","영웅"],"绝望":["juéwàng","절망하다"],"命运":["mìngyùn","운명"],"代价":["dàijià","대가"],"骄傲":["jiāo'ào","자랑스럽다, 거만하다"],"平凡":["píngfán","평범하다"]}},{"id":"off-mohe","t":"漠河舞厅","kr":"모허 무도장","g":"舞","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"柳爽 · 2021","off":{"yt":"co7CHu1T9v8","ch":"Liu Shuang (Leon) - Topic (YouTube 자동 생성 공식 채널)","vt":"漠河舞厅·2022 (柳爽) 음원 영상","dur":305,"credit":"词曲 柳爽 · 编曲 王子豪 · ℗ 2021 독립 발매","rights":"柳爽 (독립 발매)","notice":"","lrc":15028816,"artist":"柳爽","year":2021},"lines":[{"zh":"舞厅","py":"wǔtīng","kr":"무도장, 댄스홀","ex":["这个小城只有一家舞厅。","Zhège xiǎochéng zhǐ yǒu yì jiā wǔtīng.","이 작은 도시에는 무도장이 하나뿐이에요."]},{"zh":"极光","py":"jíguāng","kr":"오로라","ex":["我想去北方看极光。","Wǒ xiǎng qù běifāng kàn jíguāng.","나는 북쪽에 가서 오로라를 보고 싶어요."]},{"zh":"村落","py":"cūnluò","kr":"마을","ex":["山下有一个安静的村落。","Shān xià yǒu yí ge ānjìng de cūnluò.","산 아래에 조용한 마을이 하나 있어요."]},{"zh":"烟火","py":"yānhuǒ","kr":"불꽃(놀이)","ex":["新年晚上，天上都是烟火。","Xīnnián wǎnshang, tiānshang dōu shì yānhuǒ.","새해 밤에는 하늘이 온통 불꽃이에요."]},{"zh":"偶然","py":"ǒurán","kr":"우연히","ex":["我偶然在书店遇到了老同学。","Wǒ ǒurán zài shūdiàn yùdào le lǎo tóngxué.","나는 서점에서 우연히 옛 동창을 만났어요."]},{"zh":"花园","py":"huāyuán","kr":"정원, 화원","ex":["奶奶家有一个小花园。","Nǎinai jiā yǒu yí ge xiǎo huāyuán.","할머니 집에는 작은 정원이 있어요."]},{"zh":"大雪","py":"dàxuě","kr":"큰 눈, 폭설","ex":["昨天下了一场大雪。","Zuótiān xià le yì cháng dàxuě.","어제 큰 눈이 한바탕 내렸어요."]},{"zh":"融化","py":"rónghuà","kr":"녹다","ex":["太阳出来，雪就融化了。","Tàiyáng chūlai, xuě jiù rónghuà le.","해가 나오자 눈이 녹았어요."]},{"zh":"惊讶","py":"jīngyà","kr":"놀라다","ex":["听到这个消息，大家都很惊讶。","Tīngdào zhège xiāoxi, dàjiā dōu hěn jīngyà.","이 소식을 듣고 모두 놀랐어요."]},{"zh":"眼泪","py":"yǎnlèi","kr":"눈물","ex":["她擦干了眼泪，又笑了。","Tā cāgān le yǎnlèi, yòu xiào le.","그녀는 눈물을 닦고 다시 웃었어요."]},{"zh":"白发","py":"báifà","kr":"흰머리, 백발","ex":["爸爸最近多了很多白发。","Bàba zuìjìn duō le hěn duō báifà.","아빠는 요즘 흰머리가 많이 늘었어요."]},{"zh":"年轻","py":"niánqīng","kr":"젊다","ex":["你看起来很年轻。","Nǐ kàn qǐlai hěn niánqīng.","당신은 아주 젊어 보여요."]}],"voc":{"舞厅":["wǔtīng","무도장, 댄스홀"],"极光":["jíguāng","오로라"],"村落":["cūnluò","마을"],"烟火":["yānhuǒ","불꽃(놀이)"],"偶然":["ǒurán","우연히"],"花园":["huāyuán","정원, 화원"],"大雪":["dàxuě","큰 눈, 폭설"],"融化":["rónghuà","녹다"],"惊讶":["jīngyà","놀라다"],"眼泪":["yǎnlèi","눈물"],"白发":["báifà","흰머리, 백발"],"年轻":["niánqīng","젊다"]}},{"id":"off-guangnian","t":"光年之外","kr":"광년 너머","g":"光","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"G.E.M. 邓紫棋 · 2016","off":{"yt":"T4SimnaiktU","ch":"GEM鄧紫棋 (G.E.M. 공식 채널)","vt":"光年之外 공식 MV (영화 《패신저스》 중국어 주제가)","dur":236,"credit":"词曲 G.E.M. 邓紫棋 · 编曲·监制 Lupo Groinig","rights":"蜂鸟音乐 · 百纳娱乐","notice":"","lrc":30001631,"artist":"G.E.M. 邓紫棋","year":2016},"lines":[{"zh":"光年","py":"guāngnián","kr":"광년 (빛이 1년 동안 가는 거리)","ex":["那颗星离我们有几百光年。","Nà kē xīng lí wǒmen yǒu jǐ bǎi guāngnián.","그 별은 우리에게서 몇백 광년 떨어져 있어요."]},{"zh":"瞬间","py":"shùnjiān","kr":"순간","ex":["那一瞬间，我明白了。","Nà yí shùnjiān, wǒ míngbai le.","그 순간 나는 깨달았어요."]},{"zh":"坚定","py":"jiāndìng","kr":"굳세다, 확고하다","ex":["他的眼神很坚定。","Tā de yǎnshén hěn jiāndìng.","그의 눈빛은 아주 확고해요."]},{"zh":"星海","py":"xīnghǎi","kr":"별의 바다, 별이 가득한 하늘","ex":["山上的夜空像一片星海。","Shān shang de yèkōng xiàng yí piàn xīnghǎi.","산 위의 밤하늘은 별의 바다 같아요."]},{"zh":"尘埃","py":"chén'āi","kr":"먼지, 티끌","ex":["桌子上有一层尘埃。","Zhuōzi shang yǒu yì céng chén'āi.","책상 위에 먼지가 한 겹 쌓였어요."]},{"zh":"缘分","py":"yuánfèn","kr":"인연","ex":["我们能成为朋友，真是缘分。","Wǒmen néng chéngwéi péngyou, zhēn shì yuánfèn.","우리가 친구가 된 건 정말 인연이에요."]},{"zh":"相遇","py":"xiāngyù","kr":"서로 만나다","ex":["我们在火车上相遇。","Wǒmen zài huǒchē shang xiāngyù.","우리는 기차에서 만났어요."]},{"zh":"未来","py":"wèilái","kr":"미래","ex":["你对未来有什么计划？","Nǐ duì wèilái yǒu shénme jìhuà?","당신은 미래에 어떤 계획이 있어요?"]},{"zh":"等待","py":"děngdài","kr":"기다리다","ex":["我在车站等待你的消息。","Wǒ zài chēzhàn děngdài nǐ de xiāoxi.","나는 역에서 당신 소식을 기다려요."]},{"zh":"疯狂","py":"fēngkuáng","kr":"미치다, 열광적이다","ex":["球迷们疯狂地喊着。","Qiúmímen fēngkuáng de hǎnzhe.","축구 팬들이 미친 듯이 소리치고 있어요."]},{"zh":"宇宙","py":"yǔzhòu","kr":"우주","ex":["宇宙里有很多秘密。","Yǔzhòu lǐ yǒu hěn duō mìmì.","우주에는 비밀이 많아요."]},{"zh":"希望","py":"xīwàng","kr":"희망, 바라다","ex":["希望明天是晴天。","Xīwàng míngtiān shì qíngtiān.","내일은 맑았으면 좋겠어요."]}],"voc":{"光年":["guāngnián","광년 (빛이 1년 동안 가는 거리)"],"瞬间":["shùnjiān","순간"],"坚定":["jiāndìng","굳세다, 확고하다"],"星海":["xīnghǎi","별의 바다, 별이 가득한 하늘"],"尘埃":["chén'āi","먼지, 티끌"],"缘分":["yuánfèn","인연"],"相遇":["xiāngyù","서로 만나다"],"未来":["wèilái","미래"],"等待":["děngdài","기다리다"],"疯狂":["fēngkuáng","미치다, 열광적이다"],"宇宙":["yǔzhòu","우주"],"希望":["xīwàng","희망, 바라다"]}},{"id":"off-shaonian","t":"少年","kr":"소년","g":"少","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"梦然 · 2019","off":{"yt":"7NA8I8-6fyE","ch":"梦然 - Topic (YouTube 자동 생성 공식 채널)","vt":"少年 (梦然) 음원 영상","dur":237,"credit":"词曲 梦然 · ℗ 2019 启韵传媒","rights":"启韵传媒","notice":"","lrc":3693785,"artist":"梦然","year":2019},"lines":[{"zh":"生活","py":"shēnghuó","kr":"생활, 살다","ex":["我很喜欢现在的生活。","Wǒ hěn xǐhuan xiànzài de shēnghuó.","나는 지금의 생활이 아주 좋아요."]},{"zh":"快乐","py":"kuàilè","kr":"즐겁다","ex":["祝你天天快乐！","Zhù nǐ tiāntiān kuàilè!","날마다 즐겁길 바라요!"]},{"zh":"放弃","py":"fàngqì","kr":"포기하다","ex":["再难也不要放弃。","Zài nán yě bú yào fàngqì.","아무리 어려워도 포기하지 마요."]},{"zh":"收获","py":"shōuhuò","kr":"수확, 얻은 것","ex":["这次旅行我收获很多。","Zhè cì lǚxíng wǒ shōuhuò hěn duō.","이번 여행에서 나는 얻은 게 많아요."]},{"zh":"选择","py":"xuǎnzé","kr":"선택하다","ex":["这是我自己的选择。","Zhè shì wǒ zìjǐ de xuǎnzé.","이건 나 스스로의 선택이에요."]},{"zh":"玩笑","py":"wánxiào","kr":"농담","ex":["别生气，我开玩笑呢。","Bié shēngqì, wǒ kāi wánxiào ne.","화내지 마요, 농담한 거예요."]},{"zh":"复杂","py":"fùzá","kr":"복잡하다","ex":["这个问题不太复杂。","Zhège wèntí bú tài fùzá.","이 문제는 그다지 복잡하지 않아요."]},{"zh":"改变","py":"gǎibiàn","kr":"바뀌다, 바꾸다","ex":["这几年他改变了很多。","Zhè jǐ nián tā gǎibiàn le hěn duō.","요 몇 년 동안 그는 많이 변했어요."]},{"zh":"考验","py":"kǎoyàn","kr":"시련, 시험하다","ex":["这是对我们的考验。","Zhè shì duì wǒmen de kǎoyàn.","이건 우리에 대한 시련이에요."]},{"zh":"信念","py":"xìnniàn","kr":"신념","ex":["他心中的信念从来没变。","Tā xīnzhōng de xìnniàn cónglái méi biàn.","그의 마음속 신념은 한 번도 변하지 않았어요."]},{"zh":"坚持","py":"jiānchí","kr":"꾸준히 하다, 버티다","ex":["我每天坚持跑步。","Wǒ měi tiān jiānchí pǎobù.","나는 매일 꾸준히 달리기를 해요."]},{"zh":"相信","py":"xiāngxìn","kr":"믿다","ex":["我相信你能做到。","Wǒ xiāngxìn nǐ néng zuòdào.","나는 당신이 해낼 수 있다고 믿어요."]}],"voc":{"生活":["shēnghuó","생활, 살다"],"快乐":["kuàilè","즐겁다"],"放弃":["fàngqì","포기하다"],"收获":["shōuhuò","수확, 얻은 것"],"选择":["xuǎnzé","선택하다"],"玩笑":["wánxiào","농담"],"复杂":["fùzá","복잡하다"],"改变":["gǎibiàn","바뀌다, 바꾸다"],"考验":["kǎoyàn","시련, 시험하다"],"信念":["xìnniàn","신념"],"坚持":["jiānchí","꾸준히 하다, 버티다"],"相信":["xiāngxìn","믿다"]}},{"id":"off-zheshijie","t":"这世界那么多人","kr":"이 세상 그 많은 사람들","g":"人","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"莫文蔚 · 2021","off":{"yt":"xLscpRjb8DI","ch":"莫文蔚 Karen Mok (공식 채널)","vt":"这世界那么多人 공식 MV (영화 《我要我们在一起》 주제가)","dur":307,"credit":"词 王海涛 · 曲 Akiyama Sayuri · 编曲 彭飞","rights":"莫文蔚 및 해당 음반사","notice":"","lrc":30619450,"artist":"莫文蔚","year":2021},"lines":[{"zh":"世界","py":"shìjiè","kr":"세계, 세상","ex":["世界这么大，我想去看看。","Shìjiè zhème dà, wǒ xiǎng qù kànkan.","세상이 이렇게 넓으니 가 보고 싶어요."]},{"zh":"人群","py":"rénqún","kr":"사람들, 군중","ex":["我在人群里一眼就看到了你。","Wǒ zài rénqún lǐ yì yǎn jiù kàndào le nǐ.","사람들 속에서 한눈에 당신을 알아봤어요."]},{"zh":"清晨","py":"qīngchén","kr":"이른 아침","ex":["清晨的空气很新鲜。","Qīngchén de kōngqì hěn xīnxiān.","이른 아침 공기는 아주 상쾌해요."]},{"zh":"幸运","py":"xìngyùn","kr":"운이 좋다","ex":["认识你，我很幸运。","Rènshi nǐ, wǒ hěn xìngyùn.","당신을 알게 돼서 나는 운이 좋아요."]},{"zh":"命运","py":"mìngyùn","kr":"운명","ex":["命运让我们又见面了。","Mìngyùn ràng wǒmen yòu jiànmiàn le.","운명이 우리를 다시 만나게 했어요."]},{"zh":"远方","py":"yuǎnfāng","kr":"먼 곳","ex":["他的家在很远的远方。","Tā de jiā zài hěn yuǎn de yuǎnfāng.","그의 집은 아주 먼 곳에 있어요."]},{"zh":"出神","py":"chūshén","kr":"넋을 잃다, 멍하니 있다","ex":["她看着窗外出神。","Tā kànzhe chuāngwài chūshén.","그녀는 창밖을 보며 멍하니 있어요."]},{"zh":"树叶","py":"shùyè","kr":"나뭇잎","ex":["秋天树叶变黄了。","Qiūtiān shùyè biàn huáng le.","가을에 나뭇잎이 노랗게 변했어요."]},{"zh":"飞机","py":"fēijī","kr":"비행기","ex":["飞机马上就要起飞了。","Fēijī mǎshàng jiù yào qǐfēi le.","비행기가 곧 이륙해요."]},{"zh":"光阴","py":"guāngyīn","kr":"시간, 세월","ex":["一寸光阴一寸金。","Yí cùn guāngyīn yí cùn jīn.","시간은 금이에요."]},{"zh":"晴朗","py":"qínglǎng","kr":"맑다, 쾌청하다","ex":["今天天气晴朗。","Jīntiān tiānqì qínglǎng.","오늘은 날씨가 맑아요."]},{"zh":"青春","py":"qīngchūn","kr":"청춘","ex":["这张照片里有我们的青春。","Zhè zhāng zhàopiàn lǐ yǒu wǒmen de qīngchūn.","이 사진 속에 우리의 청춘이 있어요."]}],"voc":{"世界":["shìjiè","세계, 세상"],"人群":["rénqún","사람들, 군중"],"清晨":["qīngchén","이른 아침"],"幸运":["xìngyùn","운이 좋다"],"命运":["mìngyùn","운명"],"远方":["yuǎnfāng","먼 곳"],"出神":["chūshén","넋을 잃다, 멍하니 있다"],"树叶":["shùyè","나뭇잎"],"飞机":["fēijī","비행기"],"光阴":["guāngyīn","시간, 세월"],"晴朗":["qínglǎng","맑다, 쾌청하다"],"青春":["qīngchūn","청춘"]}},{"id":"off-xiaocheng","t":"小城夏天","kr":"작은 도시의 여름","g":"夏","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"LBI利比 · 2022","off":{"yt":"8uZGBbic0a4","ch":"Boba Beats (가사 영상 채널 · 가수 공식 영상이 YouTube에 없어 가사 영상으로 연결)","vt":"LBI利比 - 小城夏天 가사 영상","dur":174,"credit":"노래 LBI利比 (时柏尘)","rights":"LBI利比 및 해당 음반사","notice":"","lrc":9069945,"artist":"LBI利比","year":2022},"lines":[{"zh":"日落","py":"rìluò","kr":"해넘이, 일몰","ex":["我们一起在海边看日落吧。","Wǒmen yìqǐ zài hǎibiān kàn rìluò ba.","우리 같이 바닷가에서 해넘이를 봐요."]},{"zh":"夜色","py":"yèsè","kr":"밤 풍경, 밤빛","ex":["城市的夜色很美。","Chéngshì de yèsè hěn měi.","도시의 밤 풍경이 아름다워요."]},{"zh":"星光","py":"xīngguāng","kr":"별빛","ex":["今晚星光很亮。","Jīnwǎn xīngguāng hěn liàng.","오늘 밤 별빛이 아주 밝아요."]},{"zh":"耳机","py":"ěrjī","kr":"이어폰, 헤드폰","ex":["我上班的时候戴着耳机听音乐。","Wǒ shàngbān de shíhou dàizhe ěrjī tīng yīnyuè.","나는 출근할 때 이어폰을 끼고 음악을 들어요."]},{"zh":"下课","py":"xiàkè","kr":"수업이 끝나다","ex":["下课以后我们去吃饭吧。","Xiàkè yǐhòu wǒmen qù chīfàn ba.","수업 끝나고 우리 밥 먹으러 가요."]},{"zh":"汽水","py":"qìshuǐ","kr":"탄산음료, 사이다","ex":["夏天我最喜欢喝冰汽水。","Xiàtiān wǒ zuì xǐhuan hē bīng qìshuǐ.","여름에는 차가운 탄산음료가 제일 좋아요."]},{"zh":"夏天","py":"xiàtiān","kr":"여름","ex":["夏天到了，天气越来越热。","Xiàtiān dào le, tiānqì yuè lái yuè rè.","여름이 와서 날씨가 점점 더워져요."]},{"zh":"心动","py":"xīndòng","kr":"마음이 설레다","ex":["第一次见到他，我就心动了。","Dì yī cì jiàndào tā, wǒ jiù xīndòng le.","그를 처음 봤을 때 나는 바로 설렜어요."]},{"zh":"浪漫","py":"làngmàn","kr":"낭만적이다","ex":["这家餐厅很浪漫。","Zhè jiā cāntīng hěn làngmàn.","이 식당은 아주 낭만적이에요."]},{"zh":"晚风","py":"wǎnfēng","kr":"저녁 바람","ex":["晚风吹来，很舒服。","Wǎnfēng chuīlai, hěn shūfu.","저녁 바람이 불어와서 아주 시원해요."]},{"zh":"思念","py":"sīniàn","kr":"그리워하다, 그리움","ex":["她很思念远方的家人。","Tā hěn sīniàn yuǎnfāng de jiārén.","그녀는 멀리 있는 가족을 무척 그리워해요."]},{"zh":"季节","py":"jìjié","kr":"계절","ex":["你最喜欢哪个季节？","Nǐ zuì xǐhuan nǎge jìjié?","어느 계절을 제일 좋아해요?"]}],"voc":{"日落":["rìluò","해넘이, 일몰"],"夜色":["yèsè","밤 풍경, 밤빛"],"星光":["xīngguāng","별빛"],"耳机":["ěrjī","이어폰, 헤드폰"],"下课":["xiàkè","수업이 끝나다"],"汽水":["qìshuǐ","탄산음료, 사이다"],"夏天":["xiàtiān","여름"],"心动":["xīndòng","마음이 설레다"],"浪漫":["làngmàn","낭만적이다"],"晚风":["wǎnfēng","저녁 바람"],"思念":["sīniàn","그리워하다, 그리움"],"季节":["jìjié","계절"]}},{"id":"off-bencao","t":"本草纲目","kr":"본초강목","g":"药","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"周杰伦 · 2006","off":{"yt":"8CD06hC1KGU","ch":"周杰倫 Jay Chou (공식 채널)","vt":"本草纲目 공식 MV","dur":228,"credit":"词 方文山 · 曲 周杰伦 · 앨범 《依然范特西》","rights":"JVR Music 杰威尔音乐","notice":"","lrc":5789440,"artist":"周杰伦","year":2006},"lines":[{"zh":"中药","py":"zhōngyào","kr":"한약, 중국 전통 약","ex":["中药有点儿苦。","Zhōngyào yǒudiǎnr kǔ.","한약은 좀 써요."]},{"zh":"汉字","py":"Hànzì","kr":"한자","ex":["我每天写十个汉字。","Wǒ měi tiān xiě shí ge Hànzì.","나는 매일 한자를 열 개씩 써요."]},{"zh":"历史","py":"lìshǐ","kr":"역사","ex":["这座城市有很长的历史。","Zhè zuò chéngshì yǒu hěn cháng de lìshǐ.","이 도시는 역사가 아주 길어요."]},{"zh":"方式","py":"fāngshì","kr":"방식","ex":["每个人的学习方式不一样。","Měi ge rén de xuéxí fāngshì bù yíyàng.","사람마다 공부하는 방식이 달라요."]},{"zh":"面子","py":"miànzi","kr":"체면","ex":["他很要面子。","Tā hěn yào miànzi.","그는 체면을 아주 중시해요."]},{"zh":"骄傲","py":"jiāo'ào","kr":"자랑스럽다, 자부심","ex":["学好中文，我很骄傲。","Xuéhǎo Zhōngwén, wǒ hěn jiāo'ào.","중국어를 잘하게 돼서 나는 뿌듯해요."]},{"zh":"轻松","py":"qīngsōng","kr":"가볍다, 수월하다","ex":["今天的考试很轻松。","Jīntiān de kǎoshì hěn qīngsōng.","오늘 시험은 아주 수월했어요."]},{"zh":"自在","py":"zìzai","kr":"편안하다, 자유롭다","ex":["在家里最自在。","Zài jiā lǐ zuì zìzai.","집에 있을 때가 제일 편해요."]},{"zh":"城市","py":"chéngshì","kr":"도시","ex":["我住在一个很大的城市。","Wǒ zhù zài yí ge hěn dà de chéngshì.","나는 아주 큰 도시에 살아요."]},{"zh":"书法","py":"shūfǎ","kr":"서예","ex":["爷爷每天早上练书法。","Yéye měi tiān zǎoshang liàn shūfǎ.","할아버지는 매일 아침 서예를 연습해요."]},{"zh":"厉害","py":"lìhai","kr":"대단하다","ex":["你会说三种语言，真厉害！","Nǐ huì shuō sān zhǒng yǔyán, zhēn lìhai!","세 가지 언어를 하다니 정말 대단해요!"]},{"zh":"力量","py":"lìliang","kr":"힘, 역량","ex":["音乐有很大的力量。","Yīnyuè yǒu hěn dà de lìliang.","음악에는 큰 힘이 있어요."]}],"voc":{"中药":["zhōngyào","한약, 중국 전통 약"],"汉字":["Hànzì","한자"],"历史":["lìshǐ","역사"],"方式":["fāngshì","방식"],"面子":["miànzi","체면"],"骄傲":["jiāo'ào","자랑스럽다, 자부심"],"轻松":["qīngsōng","가볍다, 수월하다"],"自在":["zìzai","편안하다, 자유롭다"],"城市":["chéngshì","도시"],"书法":["shūfǎ","서예"],"厉害":["lìhai","대단하다"],"力量":["lìliang","힘, 역량"]}},{"id":"off-qingtian","t":"晴天","kr":"맑은 날","g":"晴","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"周杰伦 · 2003","off":{"yt":"DYptgVvkVLQ","ch":"周杰倫 Jay Chou (공식 채널)","vt":"晴天 공식 MV","dur":319,"credit":"词曲 周杰伦 · 앨범 《叶惠美》","rights":"JVR Music 杰威尔音乐","notice":"","lrc":7920568,"artist":"周杰伦","year":2003},"lines":[{"zh":"故事","py":"gùshi","kr":"이야기","ex":["奶奶给我讲了一个故事。","Nǎinai gěi wǒ jiǎng le yí ge gùshi.","할머니가 나에게 이야기를 하나 들려주셨어요."]},{"zh":"童年","py":"tóngnián","kr":"어린 시절","ex":["我的童年是在农村过的。","Wǒ de tóngnián shì zài nóngcūn guò de.","내 어린 시절은 시골에서 보냈어요."]},{"zh":"记忆","py":"jìyì","kr":"기억","ex":["这首歌让我想起很多记忆。","Zhè shǒu gē ràng wǒ xiǎngqǐ hěn duō jìyì.","이 노래는 많은 기억을 떠올리게 해요."]},{"zh":"天空","py":"tiānkōng","kr":"하늘","ex":["今天的天空特别蓝。","Jīntiān de tiānkōng tèbié lán.","오늘 하늘은 유난히 파래요."]},{"zh":"翘课","py":"qiàokè","kr":"수업을 빼먹다","ex":["他从来不翘课。","Tā cónglái bú qiàokè.","그는 한 번도 수업을 빼먹은 적이 없어요."]},{"zh":"教室","py":"jiàoshì","kr":"교실","ex":["教室里只有两个学生。","Jiàoshì lǐ zhǐ yǒu liǎng ge xuésheng.","교실에는 학생이 두 명뿐이에요."]},{"zh":"下雨天","py":"xiàyǔtiān","kr":"비 오는 날","ex":["下雨天我喜欢在家看书。","Xiàyǔtiān wǒ xǐhuan zài jiā kàn shū.","비 오는 날에는 집에서 책 읽는 게 좋아요."]},{"zh":"勇气","py":"yǒngqì","kr":"용기","ex":["他终于有勇气说出来了。","Tā zhōngyú yǒu yǒngqì shuō chūlai le.","그는 마침내 말할 용기가 생겼어요."]},{"zh":"等待","py":"děngdài","kr":"기다리다","ex":["请耐心等待。","Qǐng nàixīn děngdài.","조금만 기다려 주세요."]},{"zh":"刮风","py":"guā fēng","kr":"바람이 불다","ex":["外面刮风了，多穿点儿衣服。","Wàimiàn guā fēng le, duō chuān diǎnr yīfu.","밖에 바람이 부니 옷을 더 입어요."]},{"zh":"放晴","py":"fàngqíng","kr":"(비가 그치고) 날이 개다","ex":["下午天就放晴了。","Xiàwǔ tiān jiù fàngqíng le.","오후에 날이 개었어요."]},{"zh":"距离","py":"jùlí","kr":"거리","ex":["我家离公司的距离不远。","Wǒ jiā lí gōngsī de jùlí bù yuǎn.","우리 집에서 회사까지 거리가 멀지 않아요."]}],"voc":{"故事":["gùshi","이야기"],"童年":["tóngnián","어린 시절"],"记忆":["jìyì","기억"],"天空":["tiānkōng","하늘"],"翘课":["qiàokè","수업을 빼먹다"],"教室":["jiàoshì","교실"],"下雨天":["xiàyǔtiān","비 오는 날"],"勇气":["yǒngqì","용기"],"等待":["děngdài","기다리다"],"刮风":["guā fēng","바람이 불다"],"放晴":["fàngqíng","(비가 그치고) 날이 개다"],"距离":["jùlí","거리"]}},{"id":"off-houlai","t":"后来","kr":"그 후로","g":"后","lv":"공식 영상","kind":"공식 영상 · 저작권곡","by":"刘若英 · 2000","off":{"yt":"t0igPuDjYUE","ch":"滾石唱片 ROCK RECORDS (공식 채널)","vt":"后来 공식 MV","dur":341,"credit":"词 施人诚 · 曲 玉城千春 · 앨범 《我等你》","rights":"滚石唱片 ROCK RECORDS","notice":"","lrc":7976252,"artist":"刘若英","year":2000},"lines":[{"zh":"后来","py":"hòulái","kr":"그 후, 나중에","ex":["后来我们再也没见过面。","Hòulái wǒmen zài yě méi jiànguo miàn.","그 후로 우리는 다시 만나지 못했어요."]},{"zh":"总算","py":"zǒngsuàn","kr":"마침내, 겨우","ex":["我总算找到了工作。","Wǒ zǒngsuàn zhǎodào le gōngzuò.","나는 마침내 일자리를 찾았어요."]},{"zh":"可惜","py":"kěxī","kr":"아쉽다, 안타깝게도","ex":["可惜我那天没有时间。","Kěxī wǒ nà tiān méiyǒu shíjiān.","아쉽게도 나는 그날 시간이 없었어요."]},{"zh":"明白","py":"míngbai","kr":"이해하다, 알다","ex":["你的意思我明白了。","Nǐ de yìsi wǒ míngbai le.","당신 뜻을 알겠어요."]},{"zh":"错过","py":"cuòguò","kr":"놓치다","ex":["我差点儿错过了末班车。","Wǒ chàdiǎnr cuòguò le mòbānchē.","나는 하마터면 막차를 놓칠 뻔했어요."]},{"zh":"花瓣","py":"huābàn","kr":"꽃잎","ex":["风一吹，花瓣都落下来了。","Fēng yì chuī, huābàn dōu luò xiàlai le.","바람이 불자 꽃잎이 다 떨어졌어요."]},{"zh":"永恒","py":"yǒnghéng","kr":"영원하다","ex":["没有什么是永恒的。","Méiyǒu shénme shì yǒnghéng de.","영원한 것은 없어요."]},{"zh":"简单","py":"jiǎndān","kr":"간단하다, 단순하다","ex":["这道题很简单。","Zhè dào tí hěn jiǎndān.","이 문제는 아주 간단해요."]},{"zh":"受伤","py":"shòushāng","kr":"다치다, 상처받다","ex":["他踢球的时候受伤了。","Tā tī qiú de shíhou shòushāng le.","그는 축구하다가 다쳤어요."]},{"zh":"倔强","py":"juéjiàng","kr":"고집이 세다","ex":["她很倔强，从来不认输。","Tā hěn juéjiàng, cónglái bú rènshū.","그녀는 고집이 세서 절대 지려고 하지 않아요."]},{"zh":"遗憾","py":"yíhàn","kr":"유감스럽다, 아쉬움","ex":["没能参加你的婚礼，我很遗憾。","Méi néng cānjiā nǐ de hūnlǐ, wǒ hěn yíhàn.","당신 결혼식에 가지 못해서 정말 아쉬워요."]},{"zh":"寂寞","py":"jìmò","kr":"외롭다, 쓸쓸하다","ex":["一个人过节有点儿寂寞。","Yí ge rén guò jié yǒudiǎnr jìmò.","혼자 명절을 보내니 좀 쓸쓸해요."]}],"voc":{"后来":["hòulái","그 후, 나중에"],"总算":["zǒngsuàn","마침내, 겨우"],"可惜":["kěxī","아쉽다, 안타깝게도"],"明白":["míngbai","이해하다, 알다"],"错过":["cuòguò","놓치다"],"花瓣":["huābàn","꽃잎"],"永恒":["yǒnghéng","영원하다"],"简单":["jiǎndān","간단하다, 단순하다"],"受伤":["shòushāng","다치다, 상처받다"],"倔强":["juéjiàng","고집이 세다"],"遗憾":["yíhàn","유감스럽다, 아쉬움"],"寂寞":["jìmò","외롭다, 쓸쓸하다"]}}]</script>
@@ -2916,14 +2997,14 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v47 · 2026-12-08</p>
+    <p class="app-ver" id="app-ver">중문 암기 v48 · 2026-12-08</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
     <button type="button" role="tab" data-tab="learn"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h12l-2.5 4L17 12H5M9 16h.01M13 18h.01"/></svg></i>학습</button>
     <button type="button" role="tab" data-tab="shelf"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20h17M5 5h3.5v15H5zM10.5 7H14v13h-3.5zM15.5 5.5l3.3-.8 2.9 14.6-3.3.8z"/></svg></i>책장</button>
     <button type="button" role="tab" data-tab="desk"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5M4 20h16"/></svg></i>연습</button>
-    <button type="button" role="tab" data-tab="stamps"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5h6v4.5l-1.5 2v2.5H19a1 1 0 0 1 1 1V17H4v-3.5a1 1 0 0 1 1-1h5.5V10L9 8zM4 20.5h16"/></svg></i>도장</button>
+    <button type="button" role="tab" data-tab="stats"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V6M17 20v-9"/></svg></i>통계</button>
   </nav>
   <div id="bk-sheet" class="bk-sheet" hidden><div class="bk-scrim" data-close></div><div class="bk-panel" role="dialog" aria-modal="true" aria-labelledby="bk-sh-title"><i class="bk-grab"></i><div class="bk-sh-head"><span class="bk-ico" id="bk-sh-cov" lang="zh-CN"></span><div><b id="bk-sh-title"></b><small id="bk-sh-sub"></small></div></div><div class="bk-sh-list" id="bk-sh-list"></div><button type="button" class="bk-sh-cancel" data-close>닫기</button></div></div>
 
@@ -11574,10 +11655,10 @@ function cleanSpeechText(text, isKo) {
     };
   }
 
-  /* ===== v29 책방 스타일 (bookshop UI): tabs, continue card, shelf, desk, stamps, sheets, back button ===== */
+  /* ===== v29 책방 스타일 (bookshop UI): tabs, continue card, shelf, desk, stats, sheets, back button ===== */
   var bk = { tab: "home", popping: false, skip: 0, sheet: false, sheetKey: "" };
-  var BK_TABS = ["home", "learn", "shelf", "desk", "stamps"];
-  var BK_SUB = { home: "오늘도 차 한 잔과 중국어 한 장", learn: "급수 길을 따라 한 칸씩", shelf: "표지를 골라 펼쳐 보세요", desk: "듣고 쓰고 말하는 연습 책상", stamps: "작은 성공을 도장으로 모아요" };
+  var BK_TABS = ["home", "learn", "shelf", "desk", "stats"];
+  var BK_SUB = { home: "오늘도 차 한 잔과 중국어 한 장", learn: "급수 길을 따라 한 칸씩", shelf: "표지를 골라 펼쳐 보세요", desk: "듣고 쓰고 말하는 연습 책상", stats: "나의 공부 기록을 한눈에" };
   var BK_COL = ["#f1c676", "#d5e3b9", "#cfe3ea", "#dea181", "#e8cfb0", "#c9d8c5", "#efd2c4", "#e4d9b5"];
   var BK_CAT_G = { "인사": "你", "일상 대화": "聊", "생활": "家", "식당": "食", "마트": "买", "쇼핑·흥정": "价", "교통·길 묻기": "路", "공항": "飞", "호텔": "住", "관광": "游", "병원": "医", "은행": "钱", "전화": "话", "긴급 상황": "急", "숫자와 시간": "时", "카페": "咖", "편의점": "店", "택시·지하철": "车", "약국": "药", "날씨": "天", "자기소개": "我", "직장": "工", "출장·비즈니스": "商", "학교": "学", "취미·여가": "玩", "감정 표현": "心", "사과·감사·부탁": "谢", "불만·문제": "难", "집·주거": "房", "택배·배달": "送", "가족": "亲", "친구·연애": "爱", "휴대폰·SNS": "网", "여행 계획": "旅", "미용실·세탁": "洗", "건강·운동": "动" };
   var BK_RESUME = { songs: "mode-songs", chat: "mode-chat", study: 1, quiz: "mode-quiz", arrange: "mode-arrange", auto: "mode-auto", autoplay: "mode-auto", write: "mode-write", patterns: "mode-patterns", speak: "mode-speak", video: "mode-video", hanja: "mode-hanja", themes: "mode-themes", explore: "mode-char", wrong: "mode-wrong", tone: "mode-tone", dict: "mode-dict", shadow: "mode-shadow", mock: "mode-mock", custom: "mode-custom" };
@@ -11662,7 +11743,7 @@ function cleanSpeechText(text, isKo) {
     });
     var sub = bkEl("bk-sub");
     if (sub) sub.textContent = BK_SUB[t] || "";
-    ({ home: bkRenderHome, learn: bkRenderLearn, shelf: bkRenderShelf, desk: bkRenderDesk, stamps: bkRenderStamps })[t]();
+    ({ home: bkRenderHome, learn: bkRenderLearn, shelf: bkRenderShelf, desk: bkRenderDesk, stats: bkStatsRender })[t]();
   }
   /* last activity for the continue card (kept in settings, additive).
      v47: every study mode saves its own label + position + where to resume. */
@@ -11990,33 +12071,8 @@ function cleanSpeechText(text, isKo) {
     var sl = countsFor(DATA.sents || []).learned;
     return { learned: learned, seen: seen, due: due, best: best, goalHit: goalHit, runs: runs, mbest: mbest, grads: grads, tone: tone, auto: auto, half: half, hsk1: lv1.total > 0 && lv1.learned === lv1.total, sents: sl, wrong: prWrongList().length, daily: dyDoneCount() };
   }
-  var BK_STAMPS = [
-    ["始", "첫 걸음", "카드 한 장 공부하기", function (m) { return m.seen >= 1; }],
-    ["三", "3일 연속", "사흘 이어서 공부", function (m) { return m.best >= 3; }],
-    ["七", "7일 연속", "일주일 이어서", function (m) { return m.best >= 7; }],
-    ["月", "30일 연속", "한 달 이어서", function (m) { return m.best >= 30; }],
-    ["标", "하루 목표", "하루 목표 채우기", function (m) { return m.goalHit; }],
-    ["百", "단어 100", "100개 외우기", function (m) { return m.learned >= 100; }],
-    ["千", "단어 500", "500개 외우기", function (m) { return m.learned >= 500; }],
-    ["半", "급수 절반", "한 급수 50% 외우기", function (m) { return m.half; }],
-    ["壹", "HSK 1 완주", "1급 단어 모두 외우기", function (m) { return m.hsk1; }],
-    ["句", "문장 50", "생활 문장 50개", function (m) { return m.sents >= 50; }],
-    ["考", "첫 모의고사", "모의고사 한 번 보기", function (m) { return m.runs >= 1; }],
-    ["优", "80점 돌파", "모의고사 80점 이상", function (m) { return m.mbest >= 80; }],
-    ["声", "성조 귀", "성조 20문제 80% 이상", function (m) { return m.tone.n >= 20 && m.tone.ok / m.tone.n >= 0.8; }],
-    ["听", "귀로 50", "자동학습으로 50개 듣기", function (m) { return m.auto >= 50; }],
-    ["改", "오답 졸업 10", "오답 노트에서 10개 졸업", function (m) { return m.grads >= 10; }],
-    ["日", "한 문장 7일", "오늘의 한 문장 7일 도장", function (m) { return m.daily >= 7; }],
-    ["恒", "한 문장 30일", "오늘의 한 문장 30일 도장", function (m) { return m.daily >= 30; }],
-    ["满", "100일 완주", "오늘의 한 문장 100일 완주", function (m) { return m.daily >= 100; }],
-    ["歌", "첫 노래", "노래로 배우기에서 한 곡 듣기", function () { return sgCount() >= 1; }],
-    ["聊", "첫 AI 대화", "AI 회화 한 장면 끝내기", function () { return ctChatCount() >= 1; }]
-  ];
   function bkSeal(ch, on) {
     return '<svg viewBox="0 0 64 64" class="bk-seal' + (on ? " on" : "") + '" aria-hidden="true"><rect x="5" y="5" width="54" height="54" rx="10" class="s1"/><rect x="10" y="10" width="44" height="44" rx="6" class="s2"/><text x="32" y="42" text-anchor="middle" class="s3">' + esc(ch) + "</text></svg>";
-  }
-  function bkStampList(m) {
-    return BK_STAMPS.map(function (s) { var on = false; try { on = !!s[3](m); } catch (e) {} return { g: s[0], name: s[1], desc: s[2], on: on }; });
   }
   function bkRing(pct, txt, cls) {
     var r = 26, c = 2 * Math.PI * r, off = c * (1 - Math.max(0, Math.min(1, pct)));
@@ -12051,6 +12107,69 @@ function cleanSpeechText(text, isKo) {
     var dl = deckList(), cur = curWordDeck();
     bkEl("bk-trail").innerHTML = dl.words.map(function (d, i) { return bkNodeHTML(d, cur, i); }).join("");
   }
+  /* v48: 학습 통계 — 도장 탭 자리. 기록된 데이터만 사용 (state.stats.daily/streak, state.cards, state.patterns.cards, 노래 진도, 오늘의 한 문장) */
+  function bkStatsDays(nDays) {
+    var daily = (state.stats && state.stats.daily) || {}, today = todayStr(), out = [];
+    for (var i = nDays - 1; i >= 0; i--) { var d = addDays(today, -i); out.push({ d: d, n: +daily[d] || 0 }); }
+    return out;
+  }
+  function bkStatsPat() {
+    var list = (window.PATTERN_DATA && window.PATTERN_DATA.patterns) || [];
+    var cards = (state.patterns && state.patterns.cards) || {}, seen = 0, learned = 0;
+    list.forEach(function (p) {
+      var r = cards["pat:" + p.id];
+      if (!r || !((r.reps || 0) > 0)) return;
+      seen++;
+      if ((r.ivl != null && r.ivl >= 14) || r.box >= LEARNED_BOX) learned++;
+    });
+    return { seen: seen, learned: learned, total: list.length };
+  }
+  function bkStatsSongs() {
+    var total = 0;
+    try { total = sgBuilt().length + sgOffList().length + (sgLocal().songs || []).length; } catch (e) { total = 0; }
+    var n = 0; try { n = sgCount(); } catch (e) { n = 0; }
+    return { n: Math.min(n, total || n), total: total };
+  }
+  function bkStatsRender() {
+    var box = bkEl("bk-stats-body"); if (!box) return;
+    var days = bkStatsDays(7), week = 0, max = 1, anyDay = false;
+    days.forEach(function (x) { week += x.n; if (x.n > max) max = x.n; });
+    var dailyAll = (state.stats && state.stats.daily) || {};
+    Object.keys(dailyAll).forEach(function (k) { if (+dailyAll[k] > 0) anyDay = true; });
+    var today = days[days.length - 1].n, streak = state.stats.streak || 0;
+    var WD = ["일", "월", "화", "수", "목", "금", "토"];
+    var lvSeenAll = 0, learnedAll = 0, lvRows = WORD_LEVELS.map(function (k) {
+      var items = DATA[k] || [], L = 0, S = 0;
+      items.forEach(function (w) { var r = state.cards[w.id]; if (r && (r.reps || 0) > 0) S++; if (isLearned(w.id)) L++; });
+      lvSeenAll += S; learnedAll += L;
+      var T = Math.max(1, items.length);
+      return '<div class="bst-lv"><b>HSK ' + k.slice(3) + '</b><div class="bst-bar"><i style="width:' + Math.round(S / T * 100) + '%"></i><em style="width:' + Math.round(L / T * 100) + '%"></em></div><small>' + L + ' / ' + items.length + '</small></div>';
+    }).join("");
+    var pat = bkStatsPat(), songs = bkStatsSongs(), dy = 0;
+    try { dy = dyDoneCount(); } catch (e) { dy = 0; }
+    var empty = !anyDay && !lvSeenAll && !pat.seen && !songs.n && !dy;
+    var html = "";
+    if (empty) {
+      html += '<div class="bst-empty"><span class="g" lang="zh-CN">学</span><b>아직 학습 기록이 없어요</b><p>단어 카드 한 장부터 시작해 보세요.<br>공부한 만큼 여기에 통계가 쌓여요.</p></div>';
+    } else {
+      html += '<div class="bst-kpis">' +
+        '<div class="bst-kpi"><b>' + streak + '</b><small>연속 학습일</small></div>' +
+        '<div class="bst-kpi"><b>' + today + '</b><small>오늘 학습</small></div>' +
+        '<div class="bst-kpi"><b>' + week + '</b><small>최근 7일</small></div></div>';
+      html += '<div class="bst-h"><span>최근 7일</span><small>하루 공부한 카드 수</small></div><div class="bst-days">' + days.map(function (x, i) {
+        var wd = WD[new Date(x.d + "T12:00:00").getDay()], h = x.n ? Math.max(8, Math.round(x.n / max * 50)) : 3;
+        return '<div class="bst-day' + (x.n ? "" : " zero") + (i === days.length - 1 ? " today" : "") + '" title="' + x.d + ' · ' + x.n + '개"><em>' + (x.n || "") + '</em><i style="height:' + h + 'px"></i><small>' + (i === days.length - 1 ? "오늘" : wd) + "</small></div>";
+      }).join("") + "</div>";
+      html += '<div class="bst-h"><span>급수별 단어</span><small>익힌 단어 ' + learnedAll + '개</small></div>' + lvRows +
+        '<p class="bst-note">진한 막대는 완전히 익힌 단어, 연한 막대는 한 번 이상 본 단어예요.</p>';
+      html += '<div class="bst-more">' +
+        '<span><b>' + pat.seen + '<small style="display:inline;font-size:11px"> / ' + pat.total + '</small></b><small>문형 학습</small></span>' +
+        '<span><b>' + songs.n + '<small style="display:inline;font-size:11px"> / ' + songs.total + '</small></b><small>노래</small></span>' +
+        '<span><b>' + dy + '<small style="display:inline;font-size:11px"> / ' + DY_TOTAL + '</small></b><small>오늘의 한 문장</small></span></div>';
+    }
+    html += '<span class="bst-go">학습 통계 자세히 보기 ›</span>';
+    box.innerHTML = html;
+  }
   function bkBook(cls, attr, g, title, sub, col) {
     return '<button type="button" class="bk-book' + cls + '" ' + attr + ' style="--c:' + col + '"><span class="bk-book-g" lang="zh-CN">' + esc(g) + "</span><b>" + esc(title) + "</b><small>" + esc(sub) + "</small></button>";
   }
@@ -12071,6 +12190,37 @@ function cleanSpeechText(text, isKo) {
     }).join("") + bkBook("", 'data-go="mode-chat"', "聊", "AI 회화 상황극", "12장면 · 무료", "#c9d4ea") + "</div></div>";
     try { bkShelfV44(dl); } catch (eV) { if (window.console) console.error("shelf v44", eV); }
     try { v32Shelf(); } catch (eSg) { if (window.console) console.error("song shelf", eSg); }
+    try { bpSpineFit(); } catch (eSp) { if (window.console) console.error("spine fit", eSp); }
+  }
+  /* v48: 책등에 세로로 쓴 제목이 두 줄로 넘어가지 않게 — 글자를 조금 줄이고, 그래도 길면 짧은 이름으로 */
+  var BP_SHORT = { "한국어와 비슷한 단어": "한자어 단어", "드라마·예능 장면": "드라마·예능", "브이로그·인터뷰": "브이로그", "사과·감사·부탁": "사과·부탁", "쇼핑·흥정": "쇼핑" };
+  function bpSpineFit() {
+    var pane = bkEl("bk-p-shelf"); if (!pane) return;
+    pane.querySelectorAll(".bk-book").forEach(function (bk) {
+      var t = bk.querySelector("b"); if (!t) return;
+      if (!t.hasAttribute("data-full")) t.setAttribute("data-full", t.textContent);
+      var full = t.getAttribute("data-full");
+      t.textContent = full; t.style.fontSize = "";
+      if (!bk.getAttribute("aria-label")) bk.setAttribute("aria-label", full + (bk.querySelector("small") ? " · " + bk.querySelector("small").textContent : ""));
+      var fits = function () {
+        var walker = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), xs = [], n;
+        while ((n = walker.nextNode())) {
+          for (var i = 0; i < n.length; i++) {
+            if (/\s/.test(n.data[i])) continue;
+            var rg = document.createRange(); rg.setStart(n, i); rg.setEnd(n, i + 1);
+            var r = rg.getBoundingClientRect(); xs.push(r.left + r.width / 2);
+          }
+        }
+        var cols = [];
+        xs.forEach(function (x) { if (!cols.some(function (c) { return Math.abs(c - x) < 5; })) cols.push(x); });
+        return cols.length <= 1;
+      };
+      if (fits()) return;
+      var fs = 13;
+      while (fs > 10.5 && !fits()) { fs -= 0.5; t.style.fontSize = fs + "px"; }
+      if (fits()) return;
+      if (BP_SHORT[full]) { t.textContent = BP_SHORT[full]; fs = 13; t.style.fontSize = ""; while (fs > 10.5 && !fits()) { fs -= 0.5; t.style.fontSize = fs + "px"; } }
+    });
   }
   /* v44: 책장에 급수별 단어책 · 영상 난이도/종류 책 */
   function bkShelfV44(dl) {
@@ -12112,7 +12262,7 @@ function cleanSpeechText(text, isKo) {
     bkEl("bk-rv-sub").textContent = "복습할 카드 " + m.due + "장 · 오답 노트 " + m.wrong + "개";
     bkEl("bk-wr-n").textContent = m.wrong ? String(m.wrong) : "";
     var next = [];
-    if (!dyToday()) next.push(["mode-daily", "句", "오늘의 한 문장 DAY " + dyCurrent(), "단어 · 문법 · 연습 · 도장", "#c9d4ea"]);
+    if (!dyToday()) next.push(["mode-daily", "句", "오늘의 한 문장 DAY " + dyCurrent(), "단어 · 문법 · 연습", "#c9d4ea"]);
     if (m.wrong) next.push(["mode-wrong", "错", "오답 노트 정리", m.wrong + "개가 기다려요", "#efd2c4"]);
     if (m.due) next.push(["mode-review", "复", "기한 된 카드 복습", m.due + "장", "#f1c676"]);
     if (m.tone.n < 20 || m.tone.ok / Math.max(1, m.tone.n) < 0.8) next.push(["mode-tone", "声", "성조 10문제", m.tone.n ? "정확도 " + Math.round(m.tone.ok / m.tone.n * 100) + "%" : "귀를 깨워요", "#cfe3ea"]);
@@ -12120,16 +12270,6 @@ function cleanSpeechText(text, isKo) {
     next.push(["mode-dict", "听", "받아쓰기 5개", "듣고 한자·병음 쓰기", "#e8cfb0"]);
     bkEl("bk-next").innerHTML = next.slice(0, 4).map(function (n) {
       return '<button type="button" class="bk-li" data-go="' + n[0] + '"><span class="bk-ico" style="--c:' + n[4] + '" lang="zh-CN">' + n[1] + "</span><span><b>" + esc(n[2]) + "</b><small>" + esc(n[3]) + "</small></span></button>";
-    }).join("");
-  }
-  function bkRenderStamps() {
-    var list = bkStampList(bkMetrics()), n = list.filter(function (s) { return s.on; }).length;
-    bkEl("bk-st-seal").innerHTML = bkSeal("印", n > 0);
-    bkEl("bk-st-n").textContent = "도장 " + n + " / " + list.length;
-    var nx = list.filter(function (s) { return !s.on; })[0];
-    bkEl("bk-st-next").textContent = nx ? "다음 도장: " + nx.name + " — " + nx.desc : "모든 도장을 모았어요!";
-    bkEl("bk-stamps").innerHTML = list.map(function (s) {
-      return '<div class="bk-stamp' + (s.on ? "" : " off") + '" data-stamp="' + esc(s.name) + '">' + bkSeal(s.g, s.on) + "<b>" + esc(s.name) + "</b><small>" + esc(s.desc) + "</small></div>";
     }).join("");
   }
   /* bottom sheet with deck actions */
@@ -12338,8 +12478,109 @@ function cleanSpeechText(text, isKo) {
     renderHome();
     showView("settings");
   }
+  /* v48: 책장 책 꺼내기 애니메이션 — 책등을 앞으로 빼서 표지로 돌리고 표지를 펼친 뒤 해당 화면으로.
+     오버레이는 pointer-events:none 이라 두 번째 탭·뒤로가기·탭 전환을 막지 않아요. 진행 중에 다시 누르면 바로 넘어가요. */
+  var bp = { on: false, ov: null, btn: null, timer: 0, reduce: false, bypass: null, replaying: false };
+  function bpReduce() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function bpCleanup() {
+    clearTimeout(bp.timer); bp.timer = 0;
+    if (bp.ov && bp.ov.parentNode) bp.ov.parentNode.removeChild(bp.ov);
+    if (bp.btn) bp.btn.classList.remove("bp-gone");
+    bp.ov = null; bp.btn = null; bp.on = false;
+  }
+  function bpFinish(skipReplay) {
+    if (!bp.on) return;
+    var btn = bp.btn, ov = bp.ov;
+    clearTimeout(bp.timer); bp.timer = 0;
+    bp.on = false; bp.ov = null; bp.btn = null;
+    if (!skipReplay && btn && document.contains(btn)) {
+      bp.bypass = btn;
+      bp.replaying = true;
+      try { btn.click(); } finally { bp.bypass = null; bp.replaying = false; }
+    }
+    if (btn) btn.classList.remove("bp-gone");
+    if (ov) { ov.classList.add("out"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 180); }
+  }
+  function bpCancel() { bpFinish(true); }
+  function bpStart(btn) {
+    var shelf = bkEl("bk-p-shelf");
+    if (!shelf || !shelf.contains(btn)) return false;
+    var r = btn.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var reduce = bpReduce();
+    var t = Math.round(r.width), H = Math.round(r.height);
+    var cw = Math.round(Math.min(H * 0.72, window.innerWidth * 0.62));
+    var col = getComputedStyle(btn).getPropertyValue("--c").trim() || "#e8cfb0";
+    var g = btn.querySelector(".bk-book-g"), b = btn.querySelector("b"), sm = btn.querySelector("small");
+    var gH = g ? g.outerHTML : "", bH = b ? b.outerHTML : "", smH = sm ? sm.outerHTML : "";
+    var ov = document.createElement("div");
+    ov.className = "bp-ov"; ov.setAttribute("aria-hidden", "true");
+    ov.style.cssText = "--t:" + t + "px;--cw:" + cw + "px;--c:" + col;
+    /* 가운데보다 살짝 오른쪽: 표지가 왼쪽으로 펼쳐질 자리를 남겨요 */
+    /* 표지가 왼쪽으로 펼쳐질 자리(약 0.62·cw)를 남기고, 세로는 원래 책 높이 근처 */
+    var leftRoom = Math.round(cw * 0.64) + 10;
+    var tx = Math.round(window.innerWidth / 2 - cw / 2 + cw * 0.3);
+    tx = Math.max(leftRoom, Math.min(tx, window.innerWidth - cw - 10));
+    var ty = Math.round(r.top - 14);
+    ty = Math.max(70, Math.min(ty, window.innerHeight - H - 90));
+    ov.style.setProperty("--dx", (tx - r.left) + "px");
+    ov.style.setProperty("--dy", (ty - r.top) + "px");
+    ov.innerHTML = '<div class="bp-dim"></div><div class="bp-stage" style="left:' + r.left + 'px;top:' + r.top + 'px;width:' + cw + 'px;height:' + H + 'px"><div class="bp-book">' +
+      '<div class="bp-f bp-pages"><span lang="zh-CN">' + (g ? esc(g.textContent) : "") + '</span></div>' +
+      '<div class="bp-f bp-cover"><div class="bp-back"></div><div class="bp-front">' + gH + bH + smH + '</div></div>' +
+      '<div class="bp-f bp-spine">' + gH + bH + '</div></div></div>';
+    document.body.appendChild(ov);
+    bp.ov = ov; bp.btn = btn; bp.on = true;
+    btn.classList.add("bp-gone");
+    if (reduce) {
+      requestAnimationFrame(function () { ov.classList.add("on"); });
+      bp.timer = setTimeout(function () { bpFinish(false); }, 240);
+      return true;
+    }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add("on", "pull"); }); });
+    setTimeout(function () { if (bp.ov === ov) ov.classList.add("open"); }, 370);
+    bp.timer = setTimeout(function () { bpFinish(false); }, 800);
+    return true;
+  }
+  function bpBind() {
+    /* 애니메이션 중 화면 어디든 누르면 바로 목적지: 책이면 그 책(다른 책이면 두 번째 책), 탭/뒤로 버튼이면 취소 */
+    /* 애니메이션 중 두 번째 탭: 애니메이션을 건너뛰고, 그 탭의 click 때 바로 목적지로.
+       (pointerdown 때 열면 같은 탭의 click 이 방금 열린 시트를 닫아 버려요) */
+    document.addEventListener("pointerdown", function (e) {
+      if (!bp.on || bp.replaying) return;
+      var btn = e.target.closest && e.target.closest("#bk-p-shelf .bk-book");
+      if (btn) {
+        var first = bp.btn, same = first === btn;
+        bpFinish(true);                       /* 오버레이만 치우고 아직 열지 않음 */
+        bp.pend = same ? first : btn;
+      } else if (e.target.closest && e.target.closest("#bk-tabs")) {
+        bpCancel();
+      }
+    }, true);
+    document.addEventListener("click", function (e) {
+      if (bp.replaying) return;
+      if (bp.pend) {
+        var d = bp.pend; bp.pend = null;
+        e.preventDefault(); e.stopPropagation();
+        bp.replaying = true;
+        try { d.click(); } finally { bp.replaying = false; }
+        return;
+      }
+      var btn = e.target.closest && e.target.closest("#bk-p-shelf .bk-book");
+      if (!btn) {
+        if (bp.on && !(e.target.closest && e.target.closest("#bk-sheet"))) bpCancel();
+        return;
+      }
+      if (bp.bypass === btn) return;
+      if (bp.on) { e.preventDefault(); e.stopPropagation(); bpFinish(false); return; }
+      e.preventDefault(); e.stopPropagation();
+      if (!bpStart(btn)) { bp.bypass = btn; try { btn.click(); } finally { bp.bypass = null; } }
+    }, true);
+    window.addEventListener("popstate", function () { if (bp.on) bpCancel(); }, true);
+  }
   function bkInit() {
     bkApply();
+    try { bpBind(); } catch (eBp) { if (window.console) console.error("book pull", eBp); }
     var panes = bkEl("bk-panes");
     if (panes) panes.addEventListener("click", function (e) {
       var t = e.target.closest("[data-go],[data-deck-sheet],[data-sh],[data-tab-go],[data-vd],#bk-continue");
@@ -12474,8 +12715,8 @@ function cleanSpeechText(text, isKo) {
   function dyCta() {
     var n = dy.n, box = dyEl("dy-cta"), ft = dyEl("dy-check");
     var can = dyCanCheck(n), done = dyDone(n);
-    var txt = done ? "DAY " + n + " 도장 완료 ✓" : can ? "오늘 도장 찍기" : dyToday() ? "오늘 도장은 이미 찍었어요 · 내일 DAY " + Math.min(DY_TOTAL, dyToday() + 1) : "DAY " + dyCurrent() + "부터 차례로 찍어요";
-    if (box) box.innerHTML = '<div class="dy-seal">' + (typeof bkSeal === "function" ? bkSeal("日", done) : "") + '</div><p>' + (done ? "잘했어요! 도장 탭에 기록됐어요." : "네 페이지를 다 봤다면 도장을 찍어요.") + "</p>";
+    var txt = done ? "DAY " + n + " 완료 ✓" : can ? "오늘 완료하기" : dyToday() ? "오늘은 이미 완료했어요 · 내일 DAY " + Math.min(DY_TOTAL, dyToday() + 1) : "DAY " + dyCurrent() + "부터 차례로 해요";
+    if (box) box.innerHTML = '<div class="dy-seal">' + (typeof bkSeal === "function" ? bkSeal("日", done) : "") + '</div><p>' + (done ? "잘했어요! 오늘의 한 문장을 마쳤어요." : "네 페이지를 다 봤다면 오늘 완료를 눌러요.") + "</p>";
     if (ft) { ft.textContent = txt; ft.disabled = !can; ft.classList.toggle("done", done); }
   }
   function dyCheckIn() {
@@ -12485,7 +12726,7 @@ function cleanSpeechText(text, isKo) {
     save();
     dyCta();
     dyEl("dy-sub").textContent = "DAY " + n + " / " + DY_TOTAL + " · " + dyDoneCount() + "일 완료";
-    toast("DAY " + n + " 도장 쾅! 🎉 " + dyDoneCount() + " / " + DY_TOTAL);
+    toast("DAY " + n + " 완료! 🎉 " + dyDoneCount() + " / " + DY_TOTAL);
     try { sync(); } catch (e) {}
     return true;
   }
@@ -13177,7 +13418,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     set("bd-day", "DAY " + dyPad(n));
     var z = dyEl("bd-zh"); if (z) z.innerHTML = dyHl(d.zh, d.x.hl);
     set("bd-kr", d.kr);
-    set("bd-ok", td ? "✓ 오늘 도장" : "오늘 도장 전");
+    set("bd-ok", td ? "✓ 오늘 완료" : "오늘 완료 전");
     var ok = dyEl("bd-ok"); if (ok) ok.classList.toggle("on", !!td);
     set("bd-meta", cnt + " / " + DY_TOTAL + "일 · 연속 " + dyStreak() + "일");
     var f = dyEl("bd-fill"); if (f) f.style.width = Math.round(cnt / DY_TOTAL * 100) + "%";
@@ -13245,7 +13486,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
   }
 
   window.__bkTest = {
-    on: bkOn, tab: function () { return bk.tab; }, setTab: bkTab, metrics: bkMetrics, stamps: function () { return bkStampList(bkMetrics()); },
+    on: bkOn, tab: function () { return bk.tab; }, setTab: bkTab, metrics: bkMetrics,
     last: bkLastInfo, cont: bkContinue, sheet: function () { return bk.sheet; }, openSheet: bkSheetOpen, setStyle: bkSetStyle, level: bkLevel,
     dy: { cur: dyCurrent, today: dyToday, done: dyDoneCount, day: dyDay, open: dyOpen, check: dyCheckIn, page: function () { return dy.page; }, go: dyGoto, list: dyListSheet, total: function () { return dyData().days.length; } },
     sd: { t: { state: function () { return state; }, show: function (id) { var it = null; DATA.sents.forEach(function (x) { if (x.id === id) it = x; }); state.session.queue[state.session.index] = it; renderCard(); }, setIdx: function (i) { state.session.index = i; renderCard(); }, flip: function () { flipCard(); }, view: showView, autoEx: autoExampleFor, exs: examplesFor, save: save }, model: sdModel, build: function (it) { var d = sdModel(it); var b = dyBuild(d, { study: true }); return { kind: d.kind, keys: b.keys, d: d }; }, stats: sdStats, rev: sdReveal, on: sdOn, page: function () { return sd.page; }, go: function (p) { pgGoto(sd, p, true); }, gloss: sdGloss, words: sdWordList, ok: sdxOk, eng: sdxEng },
