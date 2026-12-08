@@ -1,6 +1,6 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v44";
+const CACHE = "zhlearn-shell-v46";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./keepalive.wav"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -38,7 +38,14 @@ self.addEventListener("fetch", (e) => {
       e.respondWith(fetch(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(AUDIO_CACHE).then((c) => c.put(u.pathname, copy)); }
         return res;
-      }).catch(() => caches.open(AUDIO_CACHE).then((c) => c.match(u.pathname)).then((r) => r || new Response("", { status: 504 }))));
+      }).catch(() => caches.open(AUDIO_CACHE).then((c) => c.match(u.pathname)).then((r) => {
+        if (!r) return new Response("", { status: 504 });
+        /* v46: offline copy — mark it so the page does not delete old packs based on a possibly old index */
+        return r.arrayBuffer().then((b) => {
+          const h = new Headers(r.headers); h.set("X-Audio-Index", "cache");
+          return new Response(b, { status: r.status, statusText: r.statusText, headers: h });
+        });
+      })));
       return;
     }
     e.respondWith(caches.open(AUDIO_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
