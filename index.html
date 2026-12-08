@@ -1422,16 +1422,15 @@ html.bk[data-theme="dark"] .bk-book{background:linear-gradient(90deg,rgba(0,0,0,
 #bk-p-shelf .bk-shelf-wrap{padding-bottom:14px}
 #bk-p-shelf .bk-shelf-wrap::after{bottom:2px;height:13px;border-radius:2px 2px 3px 3px;background:linear-gradient(180deg,#c8956a 0,#a8744c 35%,#8b5e3c 100%);box-shadow:0 5px 8px rgba(80,50,25,.25)}
 html.bk[data-theme="dark"] #bk-p-shelf .bk-shelf-wrap::after{background:linear-gradient(180deg,#7a5638,#4a3220)}
-#bk-p-shelf .bk-book{width:var(--sw,40px);height:var(--sh,172px);padding:0;gap:0;display:block;text-align:center;border-radius:3px 3px 1px 1px;
+#bk-p-shelf .bk-book{width:var(--sw,40px);height:var(--sh,172px);padding:6px 0;gap:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;border-radius:3px 3px 1px 1px;
   background:linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(255,255,255,.16) 14%,rgba(255,255,255,.04) 38%,transparent 62%,rgba(0,0,0,.16) 100%),var(--c,var(--honey));
   box-shadow:inset 0 4px 0 -1px rgba(255,255,255,.28),inset 0 -5px 0 -2px rgba(0,0,0,.14),inset 0 -8px 0 -6px rgba(255,255,255,.22),1px 0 0 rgba(60,35,15,.18),-1px 0 0 rgba(255,255,255,.25);
   transition:transform .18s ease}
 #bk-p-shelf .bk-book:active{transform:translateY(-6px)}
 #bk-p-shelf .bk-book.bp-gone{opacity:0}
 html.bk[data-theme="dark"] #bk-p-shelf .bk-book{background:linear-gradient(90deg,rgba(0,0,0,.3) 0,rgba(255,255,255,.08) 16%,transparent 45%,rgba(0,0,0,.25) 100%),color-mix(in srgb,var(--c,var(--honey)) 55%,#2c241d)}
-#bk-p-shelf .bk-book .bk-book-g{position:absolute;top:9px;left:0;right:0;font-size:18px;text-align:center;opacity:.9}
-#bk-p-shelf .bk-book b{position:absolute;top:36px;bottom:8px;left:0;right:0;display:flex;justify-content:center;align-items:flex-start;
-  writing-mode:vertical-rl;text-orientation:upright;font-size:13px;line-height:1.12;letter-spacing:.5px;font-weight:800;word-break:keep-all;overflow:hidden;padding:0 2px;box-sizing:border-box}
+#bk-p-shelf .bk-book .bk-book-g{position:static;flex:none;font-size:18px;text-align:center;opacity:.9;line-height:1}
+#bk-p-shelf .bk-book b{position:static;flex:none;display:block;writing-mode:vertical-rl;text-orientation:upright;font-size:13px;line-height:1.12;letter-spacing:.5px;font-weight:800;word-break:keep-all;overflow:visible;padding:0;box-sizing:border-box;max-height:calc(100% - 44px)}
 #bk-p-shelf .bk-book small{display:none}
 #bk-p-shelf .bk-book.done::after{top:auto;bottom:5px;right:50%;transform:translateX(50%);width:16px;height:16px;font-size:10px}
 #bk-p-shelf .bk-book:nth-child(5n+1){--sw:44px;--sh:196px}
@@ -1439,39 +1438,84 @@ html.bk[data-theme="dark"] #bk-p-shelf .bk-book{background:linear-gradient(90deg
 #bk-p-shelf .bk-book:nth-child(5n+3){--sw:42px;--sh:188px}
 #bk-p-shelf .bk-book:nth-child(5n+4){--sw:48px;--sh:204px}
 #bk-p-shelf .bk-book:nth-child(5n+5){--sw:44px;--sh:192px}
-/* 책 꺼내기 → 표지 → 펼치기 오버레이 */
-.bp-ov{position:fixed;inset:0;z-index:80;pointer-events:none;perspective:1200px;perspective-origin:50% 42%}
-.bp-dim{position:absolute;inset:0;background:rgba(60,40,20,.28);opacity:0;transition:opacity .3s ease}
+/* v49: 책장 책 → 화면 앞으로 크게 다가옴 → 두 쪽으로 펼침 → 책 안 메뉴 */
+.bp-ov{position:fixed;inset:0;z-index:80;pointer-events:none;perspective:6000px;perspective-origin:50% 45%}
+.bp-dim{position:absolute;inset:0;background:rgba(52,34,16,.46);opacity:0;transition:opacity .45s ease}
 .bp-ov.on .bp-dim{opacity:1}
-.bp-stage{position:absolute;transform-style:preserve-3d;transition:transform .36s cubic-bezier(.3,.7,.25,1)}
-.bp-book{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:0 50%;transform:rotateY(90deg);transition:transform .36s cubic-bezier(.3,.7,.25,1)}
+.bp-stage{position:absolute;transform-style:preserve-3d;transform-origin:0 0;transform:translate3d(0,0,0) scale(var(--s0));
+  transition:transform .62s cubic-bezier(.3,.7,.2,1)}
+.bp-book{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:0 50%;transform:rotateY(90deg);
+  transition:transform .62s cubic-bezier(.3,.7,.2,1)}
 .bp-f{position:absolute;box-sizing:border-box;color:#3b2a1c}
 .bp-spine{left:0;top:0;width:var(--t);height:100%;transform-origin:0 50%;transform:rotateY(-90deg);border-radius:3px 3px 1px 1px;
   background:linear-gradient(90deg,rgba(0,0,0,.2) 0,rgba(255,255,255,.16) 14%,rgba(255,255,255,.04) 38%,transparent 62%,rgba(0,0,0,.16) 100%),var(--c)}
-.bp-spine .bk-book-g{position:absolute;top:9px;left:0;right:0;font-size:18px;text-align:center;opacity:.9;font-weight:800;font-family:"Noto Serif SC","Noto Serif CJK SC",serif}
-.bp-spine b{position:absolute;top:36px;bottom:10px;left:0;right:0;display:flex;justify-content:center;align-items:flex-start;writing-mode:vertical-rl;text-orientation:upright;font-size:13px;line-height:1.12;letter-spacing:.5px;font-weight:800;word-break:keep-all;overflow:hidden;padding:0 2px;box-sizing:border-box}
-.bp-pages{left:0;top:2px;width:calc(var(--cw) - 3px);height:calc(100% - 4px);transform:translateZ(calc(var(--t) - 2px));border-radius:1px 5px 5px 1px;
-  background:linear-gradient(90deg,#e6d8bf 0,#fffaf0 8%,#fffdf7 100%),#fffaf0;box-shadow:inset -3px 0 4px rgba(120,90,50,.12)}
-.bp-pages::after{content:"";position:absolute;inset:14px 12px 14px 16px;background:repeating-linear-gradient(180deg,transparent 0 13px,rgba(120,90,50,.16) 13px 14px)}
-.bp-pages span{position:absolute;left:0;right:0;top:42%;text-align:center;font-family:"Noto Serif SC","Noto Serif CJK SC",serif;font-size:46px;font-weight:800;color:rgba(120,80,40,.28)}
-.bp-cover{left:0;top:0;width:var(--cw);height:100%;transform-origin:0 50%;transform:translateZ(var(--t));border-radius:2px 7px 7px 2px;transform-style:preserve-3d;
-  background:linear-gradient(90deg,rgba(0,0,0,.16) 0 7px,rgba(255,255,255,.2) 7px 9px,transparent 9px),var(--c);transition:transform .3s cubic-bezier(.45,0,.25,1);
-  box-shadow:0 14px 30px rgba(60,35,15,.28)}
-.bp-cover .bk-book-g{position:absolute;top:18px;left:18px;font-size:40px;font-weight:800;opacity:.85;font-family:"Noto Serif SC","Noto Serif CJK SC",serif;line-height:1}
-.bp-cover b{position:absolute;left:14px;right:10px;bottom:30px;font-size:16px;line-height:1.25;font-weight:800;word-break:keep-all}
-.bp-cover small{position:absolute;left:14px;right:10px;bottom:12px;font-size:11px;font-weight:700;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bp-back{position:absolute;inset:0;transform:rotateY(180deg) translateZ(0.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:7px 2px 2px 7px;background:linear-gradient(270deg,rgba(0,0,0,.12) 0 6px,transparent 6px),color-mix(in srgb,var(--c) 88%,#fff)}
-.bp-cover .bp-front{position:absolute;inset:0;transform:translateZ(0.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.bp-ov.pull .bp-stage{transform:translate3d(var(--dx),var(--dy),0)}
-.bp-ov.pull .bp-book{transform:translateZ(150px) rotateY(0deg)}
-.bp-back::after{content:"";position:absolute;inset:10px;border:1.5px solid rgba(90,60,30,.18);border-radius:4px}
-.bp-ov.open .bp-cover{transform:translateZ(var(--t)) rotateY(-128deg)}
-.bp-ov.out{transition:opacity .16s ease;opacity:0}
+.bp-sp-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:6px 0;box-sizing:border-box;
+  transform:scale(var(--s0i,1));transition:transform .62s cubic-bezier(.3,.7,.2,1)}
+.bp-spine .bk-book-g{position:static;flex:none;font-size:18px;text-align:center;opacity:.9;line-height:1;font-weight:800;font-family:"Noto Serif SC","Noto Serif CJK SC",serif}
+.bp-spine b{position:static;flex:none;display:block;writing-mode:vertical-rl;text-orientation:upright;font-size:13px;line-height:1.12;letter-spacing:.5px;font-weight:800;word-break:keep-all;padding:0;box-sizing:border-box;max-height:calc(100% - 44px)}
+.bp-pages{left:0;top:0;width:100%;height:100%;transform:translateZ(calc(var(--t) - 2px));border-radius:1px 6px 6px 1px;
+  background:linear-gradient(90deg,#e6d8bf 0,#fffaf0 7%,#fffdf7 100%),#fffaf0;box-shadow:inset 10px 0 14px -8px rgba(90,60,30,.4),0 18px 40px rgba(40,22,8,.35);
+  opacity:0;transition:opacity .14s linear}
+.bp-cover{left:0;top:0;width:100%;height:100%;transform-origin:0 50%;transform:translateZ(var(--t));border-radius:2px 8px 8px 2px;transform-style:preserve-3d;
+  transition:transform .58s cubic-bezier(.45,0,.2,1),opacity .14s linear;opacity:0}
+.bp-front{position:absolute;inset:0;transform:translateZ(0.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:2px 8px 8px 2px;
+  background:linear-gradient(90deg,rgba(0,0,0,.18) 0 10px,rgba(255,255,255,.22) 10px 13px,transparent 13px),var(--c);
+  box-shadow:0 18px 40px rgba(40,22,8,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.bp-front::before{content:"";position:absolute;inset:14px;border:2px solid rgba(90,60,30,.22);border-radius:4px 8px 8px 4px;pointer-events:none}
+.bp-front .bk-book-g{position:static;font-size:96px;font-weight:800;opacity:.88;font-family:"Noto Serif SC","Noto Serif CJK SC",serif;line-height:1}
+.bp-front b{position:static;font-size:24px;line-height:1.3;font-weight:800;word-break:keep-all;writing-mode:horizontal-tb}
+.bp-front small{position:static;font-size:14px;font-weight:700;opacity:.75}
+.bp-back{position:absolute;inset:0;transform:rotateY(180deg) translateZ(0.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:6px 1px 1px 6px;
+  background:linear-gradient(270deg,#e6d8bf 0,#fffaf0 6%,#fffdf7 100%);box-shadow:inset -10px 0 14px -8px rgba(90,60,30,.4),0 18px 40px rgba(40,22,8,.3)}
+.bp-back::after{content:"";position:absolute;inset:12px;border:1.5px solid rgba(90,60,30,.16);border-radius:4px}
+.bp-ov.pull .bp-stage{transform:translate3d(var(--dx),var(--dy),0) scale(1)}
+.bp-ov.pull .bp-book{transform:rotateY(0deg)}
+.bp-ov.pull .bp-sp-in,.bp-ov.open .bp-sp-in{transform:scale(1)}
+.bp-ov.pull .bp-cover,.bp-ov.pull .bp-pages,.bp-ov.open .bp-cover,.bp-ov.open .bp-pages{opacity:1}
+.bp-ov.open .bp-stage{transform:translate3d(var(--ox),var(--dy),0) scale(1)}
+.bp-ov.open .bp-cover{transform:translateZ(var(--t)) rotateY(-180deg)}
+/* 책 안 메뉴: 펼친 두 쪽 위에 종이처럼 얹는 층 */
+.bp-menu{position:absolute;display:flex;opacity:0;transition:opacity .28s ease;color:#3b2a1c;font-family:inherit}
+.bp-ov.showmenu .bp-menu{opacity:1}
+.bp-ov.interactive{pointer-events:auto}
+.bp-leaf{flex:1 1 0;min-width:0;box-sizing:border-box;position:relative;display:flex;flex-direction:column}
+.bp-leaf-l{padding:26px 18px 18px 20px;align-items:center;justify-content:center;text-align:center;gap:12px}
+.bp-leaf-l .bp-lg{font-family:"Noto Serif SC","Noto Serif CJK SC",serif;font-size:76px;font-weight:800;line-height:1;color:color-mix(in srgb,var(--c) 55%,#5a3b22)}
+.bp-leaf-l .bp-lt{font-size:20px;font-weight:800;line-height:1.3;word-break:keep-all}
+.bp-leaf-l .bp-ls{font-size:12.5px;font-weight:700;color:#8a6a48}
+.bp-leaf-l .bp-rule{width:48px;height:2px;background:rgba(120,90,50,.3);border-radius:2px}
+.bp-leaf-r{padding:18px 16px 14px 18px;justify-content:center;gap:8px}
+.bp-mh{font-size:12px;font-weight:800;letter-spacing:.04em;color:#9a7a52;text-align:center;margin-bottom:2px}
+.bp-opts{display:flex;flex-direction:column;gap:8px}
+.bp-opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:54px;padding:7px 6px 6px;border-radius:12px;text-align:center;
+  border:1.5px solid rgba(120,90,50,.32);background:linear-gradient(180deg,#fffef9,#fbf3e2);box-shadow:0 2px 0 rgba(120,90,50,.18);
+  color:#3b2a1c;font:inherit;font-weight:800;font-size:15px;line-height:1.25;cursor:pointer;-webkit-tap-highlight-color:transparent;word-break:keep-all}
+.bp-opt:active{transform:translateY(1px);box-shadow:none;background:#f6ebd6}
+.bp-opt:focus-visible,.bp-close:focus-visible{outline:3px solid #c8893f;outline-offset:2px}
+.bp-oi{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--oc,#e8cfb0) 80%,#fff);
+  font-family:"Noto Serif SC","Noto Serif CJK SC",serif;font-size:16px;font-weight:800;color:#4a3320}
+.bp-ot{min-width:0;max-width:100%}
+.bp-ot small{display:block;font-size:11px;font-weight:600;color:#8a6a48;margin-top:1px;word-break:keep-all}
+.bp-close{position:absolute;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:99px;
+  border:1.5px solid rgba(255,255,255,.35);background:rgba(60,38,18,.78);color:#fff8ea;font:inherit;font-size:14px;font-weight:800;cursor:pointer;
+  opacity:0;transition:opacity .28s ease;box-shadow:0 6px 16px rgba(30,16,6,.3)}
+.bp-ov.showmenu .bp-close{opacity:1}
+.bp-ov.many .bp-opt{min-height:0;padding:5px 6px 5px;gap:2px}
+.bp-ov.many .bp-oi{width:26px;height:26px;font-size:14px;border-radius:8px}
+.bp-ov.many .bp-opts{gap:6px}
+.bp-leaf-l .bp-opts{width:100%;margin-top:6px}
+.bp-ov.short .bp-leaf-l .bp-lg{font-size:56px}
+.bp-ov.short .bp-leaf-l .bp-lt{font-size:17px}
+.bp-ov.short .bp-opt{min-height:44px;font-size:14px}
+.bp-ov.short .bp-ot small{font-size:11px}
+.bp-ov.out{transition:opacity .18s ease;opacity:0}
 @media (prefers-reduced-motion:reduce){
-  .bp-stage,.bp-book,.bp-cover{transition:none!important}
+  .bp-stage,.bp-book,.bp-cover,.bp-pages,.bp-sp-in,.bp-menu,.bp-close,.bp-dim{transition:none!important}
   .bp-ov .bp-book{transform:rotateY(0deg)}
-  .bp-ov .bp-stage{transform:translate3d(var(--dx),var(--dy),0)}
-  .bp-ov{opacity:0;transition:opacity .18s ease}
+  .bp-ov .bp-stage{transform:translate3d(var(--ox),var(--dy),0) scale(1)}
+  .bp-ov .bp-cover{transform:translateZ(var(--t)) rotateY(-180deg)}
+  .bp-ov .bp-cover,.bp-ov .bp-pages{opacity:1}
+  .bp-ov{opacity:0;transition:opacity .2s ease}
   .bp-ov.on{opacity:1}
   .bp-ov.out{opacity:0}
 }
@@ -2997,7 +3041,7 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v48 · 2026-12-08</p>
+    <p class="app-ver" id="app-ver">중문 암기 v49 · 2026-12-08</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -12478,105 +12522,192 @@ function cleanSpeechText(text, isKo) {
     renderHome();
     showView("settings");
   }
-  /* v48: 책장 책 꺼내기 애니메이션 — 책등을 앞으로 빼서 표지로 돌리고 표지를 펼친 뒤 해당 화면으로.
-     오버레이는 pointer-events:none 이라 두 번째 탭·뒤로가기·탭 전환을 막지 않아요. 진행 중에 다시 누르면 바로 넘어가요. */
-  var bp = { on: false, ov: null, btn: null, timer: 0, reduce: false, bypass: null, replaying: false };
+  /* v49: 책장 책 → 화면 앞으로 크게 다가옴(책등→표지) → 두 쪽으로 펼침 → 펼친 책 안에 그 책의 학습 메뉴.
+     닫기 버튼·바깥 누르기·뒤로가기(안드로이드) → 거꾸로 접혀서 책장에 다시 꽂혀요.
+     애니메이션 중 오버레이는 pointer-events:none 이라 두 번째 탭으로 건너뛸 수 있어요. 메뉴가 나오면 누를 수 있어요. */
+  var bp = { on: false, ov: null, btn: null, timers: [], bypass: null, replaying: false, pend: null, st: "", hist: false, reduce: false };
   function bpReduce() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
-  function bpCleanup() {
-    clearTimeout(bp.timer); bp.timer = 0;
+  function bpClearTimers() { bp.timers.forEach(function (t) { clearTimeout(t); }); bp.timers = []; }
+  function bpAfter(ms, fn) { var ov = bp.ov; bp.timers.push(setTimeout(function () { if (bp.ov === ov && ov) fn(); }, ms)); }
+  function bpRemove() {
+    bpClearTimers();
     if (bp.ov && bp.ov.parentNode) bp.ov.parentNode.removeChild(bp.ov);
     if (bp.btn) bp.btn.classList.remove("bp-gone");
-    bp.ov = null; bp.btn = null; bp.on = false;
+    bp.ov = null; bp.btn = null; bp.on = false; bp.st = ""; bp.hist = false;
   }
-  function bpFinish(skipReplay) {
-    if (!bp.on) return;
-    var btn = bp.btn, ov = bp.ov;
-    clearTimeout(bp.timer); bp.timer = 0;
-    bp.on = false; bp.ov = null; bp.btn = null;
-    if (!skipReplay && btn && document.contains(btn)) {
-      bp.bypass = btn;
-      bp.replaying = true;
-      try { btn.click(); } finally { bp.bypass = null; bp.replaying = false; }
+  /* 이 책의 메뉴 항목: 학습 방법 시트(bkDeckActions)가 있던 책은 그 항목 그대로, 바로 화면으로 가던 책은 "시작하기" 하나 */
+  function bpMenuItems(btn) {
+    if (btn.hasAttribute("data-deck-sheet")) {
+      var key = btn.getAttribute("data-deck-sheet");
+      return bkDeckActions(key).map(function (a) { return { act: a[0], key: key, g: a[1], label: a[2], sub: a[3] }; });
     }
-    if (btn) btn.classList.remove("bp-gone");
-    if (ov) { ov.classList.add("out"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 180); }
+    var sm = btn.querySelector("small"), sub = sm ? sm.textContent : "";
+    if (btn.hasAttribute("data-sg-shelf") && !btn.getAttribute("data-sg-shelf")) return [{ direct: true, g: "＋", label: "내 노래 추가", sub: sub || "가사 붙여넣기" }];
+    return [{ direct: true, g: "▶", label: "시작하기", sub: sub }];
   }
-  function bpCancel() { bpFinish(true); }
+  function bpOptHTML(it, i) {
+    var attr = it.direct ? 'data-bp-direct="1"' : 'data-bp-act="' + esc(it.act) + '" data-bp-key="' + esc(it.key) + '"';
+    return '<button type="button" class="bp-opt" ' + attr + '><span class="bp-oi" style="--oc:' + BK_COL[i % BK_COL.length] + '" lang="zh-CN">' + esc(it.g) + '</span><span class="bp-ot">' + esc(it.label) + (it.sub ? "<small>" + esc(it.sub) + "</small>" : "") + "</span></button>";
+  }
+  function bpMenuHTML(btn) {
+    var g = btn.querySelector(".bk-book-g"), b = btn.querySelector("b"), sm = btn.querySelector("small");
+    var items = bpMenuItems(btn);
+    /* 항목이 5개 이상이면 두 쪽에 나눠 담아요 (왼쪽 쪽 위에는 책 이름) */
+    var split = items.length >= 5, nL = split ? Math.ceil(items.length / 2) : 0;
+    var left = items.slice(0, nL).map(function (it, i) { return bpOptHTML(it, i); }).join("");
+    var right = items.slice(nL).map(function (it, i) { return bpOptHTML(it, nL + i); }).join("");
+    return '<div class="bp-leaf bp-leaf-l"><span class="bp-lg" lang="zh-CN">' + (g ? esc(g.textContent) : "") + '</span><span class="bp-rule"></span><span class="bp-lt">' + (b ? esc(b.getAttribute("data-full") || b.textContent) : "") + "</span>" +
+      (sm && sm.textContent ? '<span class="bp-ls">' + esc(sm.textContent) + "</span>" : "") + (left ? '<div class="bp-opts">' + left + "</div>" : "") + "</div>" +
+      '<div class="bp-leaf bp-leaf-r">' + (split ? "" : '<div class="bp-mh">무엇을 할까요?</div>') + '<div class="bp-opts">' + right + "</div></div>";
+  }
   function bpStart(btn) {
     var shelf = bkEl("bk-p-shelf");
     if (!shelf || !shelf.contains(btn)) return false;
     var r = btn.getBoundingClientRect();
     if (!r.width || !r.height) return false;
+    if (bp.ov) bpRemove();
     var reduce = bpReduce();
-    var t = Math.round(r.width), H = Math.round(r.height);
-    var cw = Math.round(Math.min(H * 0.72, window.innerWidth * 0.62));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var t = r.width, H = r.height;
+    var pw = Math.floor((vw - 20) / 2);
+    var topRoom = 12, botRoom = 70;          /* 아래쪽은 닫기 버튼 자리 */
+    var ph = Math.floor(Math.min(vh - topRoom - botRoom, pw * 2.9));
+    var s0 = H / ph;
     var col = getComputedStyle(btn).getPropertyValue("--c").trim() || "#e8cfb0";
     var g = btn.querySelector(".bk-book-g"), b = btn.querySelector("b"), sm = btn.querySelector("small");
     var gH = g ? g.outerHTML : "", bH = b ? b.outerHTML : "", smH = sm ? sm.outerHTML : "";
+    var cx = vw / 2, cy = topRoom + (vh - topRoom - botRoom) / 2;
     var ov = document.createElement("div");
-    ov.className = "bp-ov"; ov.setAttribute("aria-hidden", "true");
-    ov.style.cssText = "--t:" + t + "px;--cw:" + cw + "px;--c:" + col;
-    /* 가운데보다 살짝 오른쪽: 표지가 왼쪽으로 펼쳐질 자리를 남겨요 */
-    /* 표지가 왼쪽으로 펼쳐질 자리(약 0.62·cw)를 남기고, 세로는 원래 책 높이 근처 */
-    var leftRoom = Math.round(cw * 0.64) + 10;
-    var tx = Math.round(window.innerWidth / 2 - cw / 2 + cw * 0.3);
-    tx = Math.max(leftRoom, Math.min(tx, window.innerWidth - cw - 10));
-    var ty = Math.round(r.top - 14);
-    ty = Math.max(70, Math.min(ty, window.innerHeight - H - 90));
-    ov.style.setProperty("--dx", (tx - r.left) + "px");
-    ov.style.setProperty("--dy", (ty - r.top) + "px");
-    ov.innerHTML = '<div class="bp-dim"></div><div class="bp-stage" style="left:' + r.left + 'px;top:' + r.top + 'px;width:' + cw + 'px;height:' + H + 'px"><div class="bp-book">' +
-      '<div class="bp-f bp-pages"><span lang="zh-CN">' + (g ? esc(g.textContent) : "") + '</span></div>' +
+    ov.className = "bp-ov" + (ph < 470 ? " short" : "");
+    ov.style.cssText = "--t:" + (t / s0).toFixed(2) + "px;--c:" + col + ";--s0:" + s0.toFixed(5) + ";--s0i:" + (1 / s0).toFixed(4);
+    /* pull: 닫힌 표지(책등~오른쪽 끝 = 한 쪽 폭)를 화면 가운데로. open: 책등을 화면 가운데로 → 표지가 왼쪽으로 펼쳐짐 */
+    ov.style.setProperty("--dx", (cx - pw / 2 - r.left).toFixed(1) + "px");
+    ov.style.setProperty("--dy", (cy - ph / 2 - r.top).toFixed(1) + "px");
+    ov.style.setProperty("--ox", (cx - r.left).toFixed(1) + "px");
+    ov.innerHTML = '<div class="bp-dim"></div><div class="bp-stage" style="left:' + r.left + 'px;top:' + r.top + 'px;width:' + pw + 'px;height:' + ph + 'px"><div class="bp-book">' +
+      '<div class="bp-f bp-pages"></div>' +
       '<div class="bp-f bp-cover"><div class="bp-back"></div><div class="bp-front">' + gH + bH + smH + '</div></div>' +
-      '<div class="bp-f bp-spine">' + gH + bH + '</div></div></div>';
+      '<div class="bp-f bp-spine"><div class="bp-sp-in">' + gH + bH + '</div></div></div></div>' +
+      '<div class="bp-menu" role="dialog" aria-modal="true" aria-label="책 메뉴" style="left:' + (cx - pw) + 'px;top:' + (cy - ph / 2).toFixed(1) + 'px;width:' + (pw * 2) + 'px;height:' + ph + 'px">' + bpMenuHTML(btn) + "</div>" +
+      '<button type="button" class="bp-close" style="top:' + (cy + ph / 2 + 12).toFixed(1) + 'px">✕ 책장으로</button>';
+    if (ov.querySelectorAll(".bp-opt").length >= 5) ov.classList.add("many");
     document.body.appendChild(ov);
-    bp.ov = ov; bp.btn = btn; bp.on = true;
+    bp.ov = ov; bp.btn = btn; bp.on = true; bp.st = "anim"; bp.reduce = reduce;
     btn.classList.add("bp-gone");
+    bpPushHist();
     if (reduce) {
-      requestAnimationFrame(function () { ov.classList.add("on"); });
-      bp.timer = setTimeout(function () { bpFinish(false); }, 240);
+      ov.classList.add("open");
+      requestAnimationFrame(function () { if (bp.ov === ov) { ov.classList.add("on"); bpShowMenu(); } });
       return true;
     }
-    requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add("on", "pull"); }); });
-    setTimeout(function () { if (bp.ov === ov) ov.classList.add("open"); }, 370);
-    bp.timer = setTimeout(function () { bpFinish(false); }, 800);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { if (bp.ov === ov) ov.classList.add("on", "pull"); }); });
+    bpAfter(640, function () { ov.classList.add("open"); });
+    bpAfter(1240, bpShowMenu);
     return true;
   }
+  function bpPushHist() {
+    try {
+      if (!window.history || !history.pushState) return;
+      var hs = history.state, stk = (hs && Array.isArray(hs.stk)) ? hs.stk : [(hs && hs.zh) || 0];
+      history.pushState({ zh: bkLevel(), v: state.view, book: 1, stk: stk.concat(bkLevel()) }, "");
+      bp.hist = true;
+    } catch (e) {}
+  }
+  function bpShowMenu() {
+    if (!bp.on || !bp.ov || bp.st === "closing") return;
+    bpClearTimers();
+    bp.st = "menu";
+    bp.ov.classList.add("on", "pull", "open", "showmenu", "interactive");
+  }
+  /* 거꾸로: 메뉴 사라짐 → 책 덮기 → 작아지며 책장으로 → 사라짐 */
+  function bpClose(instant) {
+    if (!bp.on || !bp.ov) return;
+    if (bp.st === "closing") { if (instant) bpRemove(); return; }
+    bpClearTimers();
+    var ov = bp.ov, btn = bp.btn;
+    bp.st = "closing";
+    ov.classList.remove("showmenu", "interactive");
+    if (instant || bp.reduce) {
+      ov.classList.add("out");
+      setTimeout(function () { if (bp.ov === ov) bpRemove(); else { if (ov.parentNode) ov.parentNode.removeChild(ov); if (btn) btn.classList.remove("bp-gone"); } }, bp.reduce ? 220 : 0);
+      return;
+    }
+    bpAfter(200, function () { ov.classList.remove("open"); });
+    bpAfter(700, function () { ov.classList.remove("pull"); ov.classList.remove("on"); });
+    bpAfter(1340, function () { bpRemove(); });
+  }
+  /* 닫기 버튼·바깥·뒤로가기: 기록(history)에 넣은 책 항목이 있으면 뒤로 가서 지워요 */
+  function bpRequestClose() {
+    if (!bp.on) return;
+    if (bp.hist && history.state && history.state.book) { try { history.back(); return; } catch (e) {} }
+    bpClose(false);
+  }
+  /* 메뉴 항목 → 해당 학습으로. 책 기록 항목은 지워서, 학습 화면에서 뒤로 가면 바로 책장 */
+  function bpChoose(opt) {
+    if (!bp.on || bp.st === "closing") return;
+    var btn = bp.btn, ov = bp.ov;
+    if (bp.hist && history.state && history.state.book) {
+      try { var st = {}, hs = history.state; for (var k in hs) if (k !== "book") st[k] = hs[k]; history.replaceState(st, ""); } catch (e) {}
+    }
+    bpClearTimers();
+    bp.ov = null; bp.btn = null; bp.on = false; bp.st = ""; bp.hist = false;
+    if (btn) btn.classList.remove("bp-gone");
+    if (ov) { ov.classList.remove("interactive"); ov.classList.add("out"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); }
+    if (opt.hasAttribute("data-bp-direct")) {
+      if (btn && document.contains(btn)) { bp.bypass = btn; bp.replaying = true; try { btn.click(); } finally { bp.bypass = null; bp.replaying = false; } }
+      return;
+    }
+    bpDeckAct(opt.getAttribute("data-bp-key"), opt.getAttribute("data-bp-act"));
+  }
+  function bpDeckAct(key, act) {
+    if (act === "auto") { state.settings.autoDeck = key; save(); bkGo("mode-auto"); return; }
+    if (act === "sl" && WORD_LEVELS.indexOf(key) >= 0) { selectDeck("sl:" + key.slice(3)); save(); bkGo("mode-sents"); return; }
+    if (act === "mode-speak" && WORD_LEVELS.indexOf(key) >= 0) { SP.src = "word"; SP.level = key; }
+    selectDeck(key);
+    save();
+    bkGo(act);
+  }
   function bpBind() {
-    /* 애니메이션 중 화면 어디든 누르면 바로 목적지: 책이면 그 책(다른 책이면 두 번째 책), 탭/뒤로 버튼이면 취소 */
-    /* 애니메이션 중 두 번째 탭: 애니메이션을 건너뛰고, 그 탭의 click 때 바로 목적지로.
-       (pointerdown 때 열면 같은 탭의 click 이 방금 열린 시트를 닫아 버려요) */
     document.addEventListener("pointerdown", function (e) {
       if (!bp.on || bp.replaying) return;
-      var btn = e.target.closest && e.target.closest("#bk-p-shelf .bk-book");
-      if (btn) {
-        var first = bp.btn, same = first === btn;
-        bpFinish(true);                       /* 오버레이만 치우고 아직 열지 않음 */
-        bp.pend = same ? first : btn;
-      } else if (e.target.closest && e.target.closest("#bk-tabs")) {
-        bpCancel();
-      }
+      if (bp.st === "menu" || bp.st === "closing") return;
+      /* 애니메이션 중 두 번째 탭: 바로 펼친 책 메뉴로. (pointerdown 에서 메뉴를 띄우면 같은 탭의 click 이 메뉴를 누를 수 있어 click 까지 삼켜요) */
+      bp.pend = "skip";
+      bpShowMenu();
     }, true);
     document.addEventListener("click", function (e) {
       if (bp.replaying) return;
-      if (bp.pend) {
-        var d = bp.pend; bp.pend = null;
-        e.preventDefault(); e.stopPropagation();
-        bp.replaying = true;
-        try { d.click(); } finally { bp.replaying = false; }
-        return;
+      if (bp.pend) { bp.pend = null; e.preventDefault(); e.stopPropagation(); return; }
+      if (bp.on && bp.ov) {
+        var inOv = bp.ov.contains(e.target);
+        if (inOv) {
+          var opt = e.target.closest(".bp-opt");
+          if (opt && bp.st === "menu") { e.preventDefault(); e.stopPropagation(); bpChoose(opt); return; }
+          if (bp.st === "menu" && (e.target.closest(".bp-close") || e.target.classList.contains("bp-dim"))) { e.preventDefault(); e.stopPropagation(); bpRequestClose(); return; }
+          e.preventDefault(); e.stopPropagation();
+          return;
+        }
+        if (bp.st === "menu") {
+          /* 메뉴가 떠 있을 때 바깥(아래 탭 등)을 누르면 책을 덮고 책장으로 */
+          var other = e.target.closest && e.target.closest("#bk-p-shelf .bk-book");
+          e.preventDefault(); e.stopPropagation();
+          bpRequestClose();
+          return;
+        }
       }
       var btn = e.target.closest && e.target.closest("#bk-p-shelf .bk-book");
-      if (!btn) {
-        if (bp.on && !(e.target.closest && e.target.closest("#bk-sheet"))) bpCancel();
-        return;
-      }
+      if (!btn) return;
       if (bp.bypass === btn) return;
-      if (bp.on) { e.preventDefault(); e.stopPropagation(); bpFinish(false); return; }
       e.preventDefault(); e.stopPropagation();
       if (!bpStart(btn)) { bp.bypass = btn; try { btn.click(); } finally { bp.bypass = null; } }
     }, true);
-    window.addEventListener("popstate", function () { if (bp.on) bpCancel(); }, true);
+    window.addEventListener("popstate", function (e) {
+      if (!bp.on) return;
+      e.stopImmediatePropagation();
+      bp.hist = false;
+      bpClose(false);
+    }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bp.on && bp.st === "menu") bpRequestClose(); });
   }
   function bkInit() {
     bkApply();
