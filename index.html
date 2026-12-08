@@ -1767,6 +1767,35 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
 .ct-mic.on{background:#d0605a}
 .ct-send{flex:none;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:800;padding:0 16px;height:46px}
 .bk-quick2{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px}
+
+/* ===== v41: 자동학습 듣기 내용 (연계 한자 · 비슷한 발음 · 문형) ===== */
+.src-opts{flex-wrap:nowrap;gap:6px}
+.src-opts .opt{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;text-align:center;white-space:nowrap;font-size:.95rem}
+.src-only{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--brand-soft);color:var(--ink);font-weight:700}
+.src-only[hidden]{display:none!important}
+.src-only b{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:1.15rem}
+.src-only button{flex-shrink:0;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:.88rem}
+.ap-grp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 10px;margin:6px 0 2px;padding:8px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);box-shadow:var(--shadow)}
+.ap-grp[hidden]{display:none!important}
+.ap-grp-tag{font-size:.78rem;font-weight:800;color:#fff;background:var(--brand);border-radius:99px;padding:2px 10px}
+.ap-grp-key{font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:1.5rem;color:var(--ink);line-height:1.2}
+.ap-grp-sub{font-size:.98rem;font-weight:700;color:var(--muted)}
+.ap-grp-pos{font-size:.85rem;font-weight:800;color:var(--brand2);background:var(--brand-soft);border-radius:99px;padding:2px 9px}
+.ap-note{width:100%;max-width:560px;margin-top:14px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 14px;font-size:1.02rem;line-height:1.55;color:var(--ink);font-weight:600}
+.ap-note[hidden]{display:none!important}
+.auto-now.as-head .hanzi{color:var(--brand2)}
+.auto-now.as-head.snd .hanzi{font-size:clamp(40px,12vw,72px)}
+.auto-now.as-head.pat .hanzi{font-size:clamp(30px,8.5vw,50px);line-height:1.3}
+.ex-auto-all{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0 0 12px;border-radius:14px;border:0;background:var(--brand);color:#fff;font-weight:800;font-size:1rem}
+.group-row{display:flex;align-items:stretch;gap:8px;margin-bottom:8px}
+.group-row .group-card{flex:1 1 auto;min-width:0;margin:0}
+.group-row .g-auto{flex:0 0 auto;min-width:62px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--brand2);font-weight:800;font-size:.86rem;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 8px}
+.group-row .g-auto span{font-size:1.05rem;line-height:1}
+.pat-auto-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:46px;margin:8px 0 4px;border-radius:14px;border:1.5px solid var(--brand);background:var(--brand-soft);color:var(--brand2);font-weight:800;font-size:1rem}
+.auto-now.speak-note .ap-note{border-color:var(--brand);background:var(--brand-soft)}
+.auto-now.speak-note .hanzi,.auto-now.speak-note .pinyin{opacity:.55}
+.auto-now.as-head.pat .pinyin{font-size:1.15rem;color:var(--muted);margin-top:8px}
+.auto-now .hanzi .pat-hit{color:var(--brand)}
 </style>
 </head>
 <body>
@@ -2289,6 +2318,22 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
       </div>
     </div>
     <div class="auto-block">
+      <h2>무엇을 들을까요</h2>
+      <div class="opts src-opts" id="auto-src">
+        <button type="button" class="opt on" data-auto-src="word">단어</button>
+        <button type="button" class="opt" data-auto-src="char">연계 한자</button>
+        <button type="button" class="opt" data-auto-src="sound">비슷한 발음</button>
+        <button type="button" class="opt" data-auto-src="pat">문형</button>
+      </div>
+    </div>
+    <div class="auto-block" id="auto-src-block" hidden>
+      <h2 id="auto-src-title">연계 한자</h2>
+      <div class="auto-sub" id="auto-src-lv-label">급수</div>
+      <div class="opts" id="auto-src-levels"></div>
+      <div id="auto-src-only" class="src-only" hidden></div>
+      <p class="note" id="auto-src-info" style="margin:8px 2px 0"></p>
+    </div>
+    <div class="auto-block" id="auto-deck-block">
       <h2>덱</h2>
       <div id="auto-decks"></div>
     </div>
@@ -2500,11 +2545,18 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
       </div>
     </div>
     <p class="auto-prog" id="ap-count">1 / 150</p>
+    <div class="ap-grp" id="ap-grp" hidden>
+      <span class="ap-grp-tag" id="ap-grp-tag"></span>
+      <b class="ap-grp-key" id="ap-grp-key"></b>
+      <span class="ap-grp-sub" id="ap-grp-sub"></span>
+      <span class="ap-grp-pos" id="ap-grp-pos"></span>
+    </div>
     <div class="auto-now">
       <div class="pic" id="ap-pic" hidden></div>
       <div class="hanzi" id="ap-zh"></div>
       <div class="pinyin" id="ap-py"></div>
       <div class="meaning" id="ap-kr"></div>
+      <div class="ap-note" id="ap-note" hidden></div>
       <div class="ap-ex" id="ap-ex" hidden>
         <span class="ap-ex-tag">예문</span>
         <div class="ap-ex-zh" id="ap-ex-zh"></div>
@@ -2531,6 +2583,7 @@ html[data-theme="dark"] .dy-mis{background:#3d3220;color:#f0dcae}
       </div>
     </div>
     <input class="ex-search" id="ex-search" type="search" placeholder="한자, 병음, 뜻으로 찾기" autocomplete="off">
+    <button type="button" class="ex-auto-all" id="ex-auto-all">▶ 전체 자동 재생</button>
     <div id="ex-list"></div>
   </section>
 
@@ -3445,6 +3498,22 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
       box.innerHTML = '<p class="pat-empty">조건에 맞는 문형이 없어요.</p>';
       return;
     }
+    /* v41: 문형 자동 재생 (자동학습 플레이어) */
+    var autoB = document.createElement("button");
+    autoB.type = "button";
+    autoB.className = "pat-auto-btn";
+    autoB.id = "pat-auto-list";
+    autoB.textContent = "▶ 자동 재생 (" + list.length + "개 문형)";
+    autoB.addEventListener("click", function () {
+      if (typeof window.__startAutoSource !== "function") return;
+      var lv = Pat.state.level || "all";
+      if (Pat.state.q || (Pat.state.category && Pat.state.category !== "all")) {
+        toast("검색·분류 조건 없이 급수 전체 문형을 자동 재생해요");
+      }
+      window.__setAutoSrcLevel("pat", lv);
+      window.__startAutoSource("pat", null);
+    });
+    box.appendChild(autoB);
     list.forEach(function (p) {
       var btn = document.createElement("button");
       btn.type = "button";
@@ -3495,6 +3564,7 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
         '<button type="button" class="btn-ghost" data-mode="arrange">단어 배열</button>' +
         '<button type="button" class="btn-ghost" data-mode="sub">바꿔 말하기</button>' +
         '<button type="button" class="btn-primary wide" id="pat-study-all">이 조건으로 학습 시작</button>' +
+        '<button type="button" class="pat-auto-btn wide" id="pat-auto-one" style="grid-column:1/-1">▶ 이 문형 자동 재생</button>' +
       "</div>";
     el.querySelectorAll(".pat-speak").forEach(function (b) {
       b.addEventListener("click", function (e) { e.stopPropagation(); speak(b.getAttribute("data-zh")); });
@@ -3504,7 +3574,13 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
     });
     var all = $("pat-study-all");
     if (all) all.addEventListener("click", function () { startSession("flash", filtered()); });
+    var one = $("pat-auto-one");
+    if (one) one.addEventListener("click", function () {
+      if (typeof window.__startAutoSource !== "function") return;
+      window.__startAutoSource("pat", { src: "pat", key: p.id, label: p.pattern });
+    });
   }
+
 
   function openDetail(id) {
     var p = byId(id);
@@ -4680,7 +4756,11 @@ function cleanSpeechText(text, isKo) {
     if (!box) return;
     box.classList.remove("speak-zh", "speak-ko", "speak-pause", "speak-exzh", "speak-exko");
     if (!step) return;
-    if (step.part === "ex") box.classList.add(step.lang === "ko" ? "speak-exko" : "speak-exzh");
+    var curIt = auto.queue && auto.queue[auto.index];
+    var exIsMain = !!(curIt && curIt._role === "ex");
+    box.classList.remove("speak-note");
+    if (step.part === "note") box.classList.add("speak-note");
+    else if (step.part === "ex" && !exIsMain) box.classList.add(step.lang === "ko" ? "speak-exko" : "speak-exzh");
     else if (step.lang === "ko") box.classList.add("speak-ko");
     else if (step.lang === "zh") box.classList.add("speak-zh");
     else box.classList.add("speak-pause");
@@ -5106,7 +5186,19 @@ function cleanSpeechText(text, isKo) {
     return (its.length ? its : DATA.hsk1).slice();
   }
   function buildAutoQueue(fromSaved) {
-    if (fromSaved && state.autoPos && state.autoPos.queue && state.autoPos.deck === state.settings.autoDeck) {
+    var srcNow = autoSource();
+    if (srcNow !== "word") {
+      var sq = buildSourceQueue(srcNow);
+      if (fromSaved && state.autoPos && state.autoPos.queue && state.autoPos.srcKey === autoSrcKey(srcNow)) {
+        var smap = {};
+        sq.forEach(function (it) { smap[autoKeyOf(it)] = it; });
+        var sq2 = [];
+        state.autoPos.queue.forEach(function (k) { if (smap[k]) sq2.push(smap[k]); });
+        if (sq2.length) return sq2;
+      }
+      return sq;
+    }
+    if (fromSaved && state.autoPos && !state.autoPos.srcKey && state.autoPos && state.autoPos.queue && state.autoPos.deck === state.settings.autoDeck) {
       var map = {};
       itemsForAutoDeck(state.settings.autoDeck).forEach(function (it) { map[it.id] = it; });
       var q = [];
@@ -5119,14 +5211,16 @@ function cleanSpeechText(text, isKo) {
   }
   function persistAutoPos() {
     if (!auto.queue.length) return;
+    var srcP = autoSource();
     state.autoPos = {
+      srcKey: srcP === "word" ? "" : autoSrcKey(srcP),
       deck: state.settings.autoDeck,
       order: state.settings.autoOrder,
       pattern: state.settings.autoPattern,
       repeats: state.settings.autoRepeats,
       loop: state.settings.autoLoop,
       speed: state.settings.autoSpeed,
-      queue: auto.queue.map(function (it) { return it.id; }),
+      queue: auto.queue.map(function (it) { return autoKeyOf(it); }),
       index: auto.index
     };
     save();
@@ -5191,6 +5285,306 @@ function cleanSpeechText(text, isKo) {
     }
     return steps;
   }
+  /* ===== v41 자동학습 듣기 내용: 연계 한자 · 비슷한 발음 · 문형 =====
+     The same player engine (queue, steps, generation token, waits, recorded
+     clips, background playback, phone-call pause, Media Session) plays three
+     more sources. Each group becomes a "head" card followed by its members:
+       char : 한자 card (한자 → 뜻) then each related word
+       sound: 발음 card (silent look at the pinyin) then each same-pinyin word
+       pat  : 문형 card (문형 뜻 → 설명, Korean) then each example sentence
+     Nothing here writes SRS cards or today's count. */
+  var AUTO_SRC_NAME = { word: "단어", char: "연계 한자", sound: "비슷한 발음", pat: "문형" };
+  function autoSource() {
+    var s = state.settings.autoSource;
+    return (s === "char" || s === "sound" || s === "pat") ? s : "word";
+  }
+  function autoSrcLevel(src) {
+    var lv = (state.settings.autoSrcLevel || {})[src];
+    var ok = src === "pat" ? ["all", "hsk1", "hsk2", "hsk3", "hsk4"] : ["all", "hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6"];
+    if (ok.indexOf(lv) >= 0) return lv;
+    return src === "pat" ? "all" : "hsk4";
+  }
+  function autoSrcOnly(src) {
+    var o = state.settings.autoSrcOnly;
+    return (o && o.src === src && o.key != null) ? o : null;
+  }
+  function autoSrcKey(src) {
+    var o = autoSrcOnly(src);
+    return src + "|" + (o ? "only:" + o.key : autoSrcLevel(src));
+  }
+  function wordLevelNum(w) {
+    var m = /^h([1-6])-/.exec((w && w.id) || "");
+    return m ? +m[1] : 0;
+  }
+  function levelWords(lv, list) {
+    if (lv === "all") return list;
+    var n = +String(lv).slice(3);
+    return list.filter(function (w) { var l = wordLevelNum(w); return l >= 1 && l <= n; });
+  }
+  /* same grouping as the 연계 한자 / 비슷한 발음 screens, members limited to one HSK level */
+  function autoSrcGroups(src, lv) {
+    var base = src === "char" ? charGroups() : soundGroups(), out = [], i, g, its;
+    for (i = 0; i < base.length; i++) {
+      g = base[i];
+      its = levelWords(lv, g.items);
+      if (its.length >= 2) out.push({ key: g.key, label: g.label, meaning: g.meaning || "", items: its, n: its.length, type: src });
+    }
+    return out;
+  }
+  function autoSrcPatterns(lv) {
+    var ps = (window.PATTERN_DATA && window.PATTERN_DATA.patterns) || [];
+    ps = ps.slice().sort(function (a, b) { return String(a.level).localeCompare(String(b.level)); });
+    if (lv && lv !== "all") ps = ps.filter(function (p) { return p.level === lv; });
+    return ps;
+  }
+  function autoLevelName(lv) { return lv === "all" ? "전체" : "HSK " + String(lv).slice(3); }
+  function autoSrcLevelName(src, lv) {
+    if (lv === "all") return "전체";
+    return src === "pat" ? autoLevelName(lv) : "HSK " + String(lv).slice(3) + "까지";
+  }
+  function autoSrcLabel(src) {
+    var o = autoSrcOnly(src);
+    if (o) return AUTO_SRC_NAME[src] + " · " + (o.label || o.key);
+    return AUTO_SRC_NAME[src] + " · " + autoSrcLevelName(src, autoSrcLevel(src));
+  }
+  function koKrShort(kr) { return String(kr || "").replace(/[~∼〜～]/g, "무엇").replace(/\s+/g, " ").trim(); }
+  function buildSourceQueue(src) {
+    var out = [], groups, gi, g, j, w, only = autoSrcOnly(src), lv = autoSrcLevel(src);
+    if (src === "pat") {
+      var ps = only ? autoSrcPatterns("all").filter(function (p) { return p.id === only.key; }) : autoSrcPatterns(lv);
+      ps.forEach(function (p, pi) {
+        var exs = p.examples || [];
+        var ginfo = { src: "pat", key: p.id, title: p.pattern, sub: p.kr || "", size: exs.length, gi: pi + 1, gn: ps.length };
+        out.push({ id: "pat:" + p.id + ":head", _k: "pat:" + p.id + ":head", _src: "pat", _role: "head", _g: ginfo,
+          zh: p.pattern, py: "", kr: p.kr || "", formula: p.formula || "", explain: p.explain || "", level: p.level });
+        exs.forEach(function (e, ei) {
+          out.push({ id: "pat:" + p.id + ":ex" + ei, _k: "pat:" + p.id + ":ex" + ei, _src: "pat", _role: "ex", _g: ginfo,
+            zh: e.zh, py: e.py || "", kr: e.kr || "", mark: e.mark || "", _ei: ei + 1 });
+        });
+      });
+      if (state.settings.autoOrder === "rand") out = shuffleGroups(out);
+      return out;
+    }
+    groups = autoSrcGroups(src, only ? "all" : lv);
+    if (only) groups = groups.filter(function (x) { return x.key === only.key; });
+    for (gi = 0; gi < groups.length; gi++) {
+      g = groups[gi];
+      var title = src === "char" ? g.key : g.label;
+      var ginfo2 = { src: src, key: g.key, title: title, sub: src === "char" ? (g.meaning || "") : "", size: g.items.length, gi: gi + 1, gn: groups.length };
+      var single = null;
+      for (j = 0; j < g.items.length; j++) if (g.items[j].zh === g.key) { single = g.items[j]; break; }
+      var head = { id: src + ":" + g.key + ":head", _k: src + ":" + g.key + ":head", _src: src, _role: "head", _g: ginfo2,
+        zh: title, py: "", kr: "" };
+      if (src === "char") {
+        head.kr = g.meaning || (single ? firstKr(single.kr) : "");
+        head.py = single ? (single.py || "") : "";
+        if (single) head._picId = single.id;
+      } else {
+        head.py = g.label;
+      }
+      out.push(head);
+      for (j = 0; j < g.items.length; j++) {
+        w = g.items[j];
+        var c = {};
+        for (var kk in w) if (w.hasOwnProperty(kk)) c[kk] = w[kk];
+        c._k = src + ":" + g.key + ":" + w.id;
+        c._src = src; c._role = "word"; c._g = ginfo2; c._wi = j + 1;
+        out.push(c);
+      }
+    }
+    if (state.settings.autoOrder === "rand") out = shuffleGroups(out);
+    return out;
+  }
+  function renumberGroups(q) {
+    var n = 0, total = q.filter(function (it) { return it._role === "head"; }).length, cur = 0;
+    q.forEach(function (it) {
+      if (it._role === "head") cur = ++n;
+      if (it._g) { it._g.gi = cur; it._g.gn = total; }
+    });
+    return q;
+  }
+  /* shuffle groups, keep the order inside each group (head first) */
+  function shuffleGroups(q) {
+    var gs = [], cur = null;
+    q.forEach(function (it) {
+      if (!cur || it._role === "head") { cur = []; gs.push(cur); }
+      cur.push(it);
+    });
+    gs = shuffle(gs);
+    var out = [];
+    gs.forEach(function (g) { out = out.concat(g); });
+    return renumberGroups(out);
+  }
+  function autoKeyOf(it) { return it._k || it.id; }
+  function autoItemRepeats(item) {
+    if (item && item._role === "head") return 1;
+    if (item && item._role === "ex") return autoExRep();
+    return state.settings.autoRepeats || 1;
+  }
+  function srcHeadSteps(item) {
+    var steps = [];
+    if (item._src === "char") {
+      steps.push({ lang: "zh", text: item.zh, label: "연계 한자" });
+      if (item.kr) { steps.push({ pause: "gap", label: "" }); steps.push({ lang: "ko", text: item.kr, label: "한자 뜻" }); }
+    } else if (item._src === "sound") {
+      steps.push({ pause: "look", label: "발음 " + (item.py || item.zh) + " 묶음" });
+    } else if (item._src === "pat") {
+      var kr = koKrShort(item.kr);
+      if (kr) steps.push({ lang: "ko", part: "head", text: "문형. " + kr, label: "문형 뜻" });
+      if (item.explain) { if (steps.length) steps.push({ pause: "gap", label: "" }); steps.push({ lang: "ko", part: "note", text: item.explain, label: "문형 설명" }); }
+    }
+    return steps;
+  }
+  function srcExSteps(item) {
+    var p = state.settings.autoPattern || "zh-kr-zh";
+    var zh = { lang: "zh", part: "ex", text: item.zh, label: "예문" };
+    var kr = { lang: "ko", part: "ex", text: item.kr, label: "예문 해석" };
+    if (p === "zh-only") return [zh];
+    if (p === "kr-zh") return [kr, { pause: "recall", label: "떠올려 보세요" }, zh];
+    var st = [zh];
+    if (state.settings.autoExKr !== false && item.kr) st.push({ pause: "gap", label: "" }, kr);
+    st.push({ pause: "gap", label: "" }, { lang: "zh", part: "ex", text: item.zh, label: "예문" });
+    return st;
+  }
+  function autoStepsFor(item) {
+    if (item && item._role === "head") return srcHeadSteps(item);
+    if (item && item._role === "ex") return srcExSteps(item);
+    return autoPatternSteps(item);
+  }
+  function renderAutoGroup(item) {
+    var box = document.getElementById("ap-grp");
+    if (!box) return;
+    var g = item && item._g;
+    box.hidden = !g;
+    var now = document.querySelector("#view-autoplay .auto-now");
+    if (now) {
+      now.classList.toggle("as-head", !!(item && item._role === "head"));
+      now.classList.toggle("snd", !!(item && item._role === "head" && item._src === "sound"));
+      now.classList.toggle("pat", !!(item && item._role === "head" && item._src === "pat"));
+    }
+    if (!g) return;
+    document.getElementById("ap-grp-tag").textContent = AUTO_SRC_NAME[g.src];
+    document.getElementById("ap-grp-key").textContent = g.title;
+    document.getElementById("ap-grp-sub").textContent = g.sub || "";
+    var pos = "";
+    if (item._role === "head") pos = "묶음 " + g.gi + "/" + g.gn;
+    else if (item._role === "ex") pos = "예문 " + item._ei + "/" + g.size;
+    else pos = "단어 " + item._wi + "/" + g.size;
+    document.getElementById("ap-grp-pos").textContent = pos;
+  }
+  function renderAutoSourceCard(item) {
+    var zh = document.getElementById("ap-zh"), py = document.getElementById("ap-py"), kr = document.getElementById("ap-kr");
+    var note = document.getElementById("ap-note"), exBox = document.getElementById("ap-ex"), pic = document.getElementById("ap-pic");
+    var now = document.querySelector("#view-autoplay .auto-now");
+    if (note) note.hidden = true;
+    if (item._src === "pat" && item._role === "head") {
+      zh.textContent = item.zh;
+      zh.classList.add("sent");
+      setPinyin(py, item.formula && item.formula !== item.zh ? item.formula : "");
+      kr.textContent = item.kr || "";
+      if (note && item.explain) { note.textContent = item.explain; note.hidden = false; }
+      if (exBox) exBox.hidden = true;
+      if (now) now.classList.remove("has-ex");
+      if (pic) { pic.hidden = true; pic.innerHTML = ""; }
+      return true;
+    }
+    if (item._src === "sound" && item._role === "head") {
+      zh.textContent = item.py || item.zh;
+      zh.classList.add("sent");
+      setPinyin(py, "");
+      kr.textContent = "발음이 같거나 비슷한 단어 " + item._g.size + "개";
+      if (exBox) exBox.hidden = true;
+      if (now) now.classList.remove("has-ex");
+      if (pic) { pic.hidden = true; pic.innerHTML = ""; }
+      return true;
+    }
+    if (item._src === "char" && item._role === "head") {
+      zh.textContent = item.zh;
+      zh.classList.remove("sent");
+      setPinyin(py, item.py || "");
+      kr.textContent = item.kr || ("‘" + item.zh + "’ 자가 들어간 단어 " + item._g.size + "개");
+      if (exBox) exBox.hidden = true;
+      if (now) now.classList.remove("has-ex");
+      renderPic(pic, item._picId ? { id: item._picId, zh: item.zh } : { zh: item.zh }, "word");
+      return true;
+    }
+    if (item._src === "pat" && item._role === "ex") {
+      zh.innerHTML = item.mark ? highlightMarkSafe(item.mark, item.zh) : esc(item.zh);
+      zh.classList.add("sent");
+      setPinyin(py, item.py || "");
+      kr.textContent = item.kr || "";
+      if (exBox) exBox.hidden = true;
+      if (now) now.classList.remove("has-ex");
+      if (pic) { pic.hidden = true; pic.innerHTML = ""; }
+      return true;
+    }
+    return false;
+  }
+  function highlightMarkSafe(mark, zh) {
+    try { if (window.PatternStudy && PatternStudy.highlightMark) return PatternStudy.highlightMark(mark); } catch (e) {}
+    var m = String(mark || "");
+    return esc(m.replace(/[【】]/g, ""));
+  }
+  /* setup screen: source selector + level / single-group choice */
+  function renderAutoSourceSetup() {
+    var src = autoSource();
+    document.querySelectorAll("[data-auto-src]").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-auto-src") === src);
+    });
+    var deckBlock = document.getElementById("auto-deck-block"), sb = document.getElementById("auto-src-block");
+    if (deckBlock) deckBlock.hidden = src !== "word";
+    if (sb) sb.hidden = src === "word";
+    if (src === "word") return;
+    document.getElementById("auto-src-title").textContent = AUTO_SRC_NAME[src];
+    var only = autoSrcOnly(src), lv = autoSrcLevel(src);
+    var lvBox = document.getElementById("auto-src-levels");
+    var lvs = src === "pat" ? ["all", "hsk1", "hsk2", "hsk3", "hsk4"] : ["hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6", "all"];
+    lvBox.innerHTML = "";
+    lvs.forEach(function (l) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "opt sm" + (!only && l === lv ? " on" : "");
+      b.setAttribute("data-auto-srclv", l); b.textContent = autoSrcLevelName(src, l);
+      lvBox.appendChild(b);
+    });
+    var ob = document.getElementById("auto-src-only");
+    ob.hidden = !only;
+    if (only) ob.innerHTML = '<span>고른 묶음: <b>' + esc(only.label || only.key) + "</b></span>" +
+      '<button type="button" id="auto-src-only-clear">급수 전체로</button>';
+    var q = buildSourceQueue(src), heads = q.filter(function (it) { return it._role === "head"; }).length;
+    var members = q.length - heads;
+    var info = document.getElementById("auto-src-info");
+    if (src === "pat") info.textContent = "문형 " + heads + "개 · 예문 " + members + "개 — 문형 뜻·설명을 읽고 예문을 중국어 → 해석 순서로 읽어요";
+    else if (src === "char") info.textContent = "한자 묶음 " + heads + "개 · 단어 " + members + "개 — 한자를 먼저 읽고 그 한자가 들어간 단어를 이어서 읽어요";
+    else info.textContent = "발음 묶음 " + heads + "개 · 단어 " + members + "개 — 같은 발음의 단어를 연달아 읽어 차이를 들어요";
+  }
+  function setAutoSource(src, only) {
+    state.settings.autoSource = src;
+    if (only) state.settings.autoSrcOnly = only; else if (state.settings.autoSrcOnly && state.settings.autoSrcOnly.src === src) state.settings.autoSrcOnly = null;
+    save();
+  }
+  /* start auto-study of one source right away (from 연계 한자 / 비슷한 발음 / 문형 screens) */
+  function startAutoSource(src, only) {
+    setAutoSource(src, only || null);
+    startAuto(false);
+  }
+  window.__startAutoSource = startAutoSource;
+  window.__setAutoSrcLevel = function (src, lv) {
+    if (!state.settings.autoSrcLevel) state.settings.autoSrcLevel = {};
+    state.settings.autoSrcLevel[src] = lv;
+    save();
+  };
+  /* wait before the next queue item: short after a group head, otherwise the 다음 단어 대기 시간 setting */
+  function autoItemWaitSec(item, next) {
+    if (item && item._role === "head" && next) return Math.max(1, Math.round(autoSpeed().between / 1000 * 1.5));
+    return autoNextWaitSec();
+  }
+  function autoNextLabel(item, next) {
+    if (!next) return state.settings.autoLoop ? "처음부터까지" : "끝까지";
+    if (next._role === "head") return "다음 묶음까지";
+    if (next._role === "ex") return "다음 예문까지";
+    return "다음 단어까지";
+  }
+
   function clearAutoTimers() {
     if (auto.timer) { clearTimeout(auto.timer); auto.timer = null; }
   }
@@ -5484,7 +5878,8 @@ function cleanSpeechText(text, isKo) {
      Example Korean: title = the translation, artist = the Chinese sentence, album += " · 예문 해석".
      Artwork stays the word picture. Fields change on utterance onstart (first chunk only). */
   function mediaAlbum(tag) {
-    var base = autoDeckLabel(state.settings.autoDeck) + " " + (auto.index + 1) + "/" + auto.queue.length;
+    var curIt = auto.queue && auto.queue[auto.index];
+    var base = (curIt && curIt._src ? autoSrcLabel(curIt._src) : autoDeckLabel(state.settings.autoDeck)) + " " + (auto.index + 1) + "/" + auto.queue.length;
     return tag ? base + " · " + tag : base;
   }
   function mediaSessionFields(item, step) {
@@ -5710,8 +6105,11 @@ function cleanSpeechText(text, isKo) {
     document.querySelectorAll("[data-auto-wait]").forEach(function (b) {
       b.classList.toggle("on", +b.getAttribute("data-auto-wait") === nextWait);
     });
+    var srcR = autoSource();
     var canResume = !!(state.autoPos && state.autoPos.queue && state.autoPos.queue.length &&
-      state.autoPos.deck === s.autoDeck && state.autoPos.index < state.autoPos.queue.length);
+      (srcR === "word" ? (!state.autoPos.srcKey && state.autoPos.deck === s.autoDeck) : state.autoPos.srcKey === autoSrcKey(srcR)) &&
+      state.autoPos.index < state.autoPos.queue.length);
+    renderAutoSourceSetup();
     document.getElementById("auto-resume").classList.toggle("hidden", !canResume);
     updateAutoVoiceNote();
   }
@@ -5779,6 +6177,11 @@ function cleanSpeechText(text, isKo) {
     }).catch(function () { return null; });
   }
   function bgItemTexts(item) {
+    if (item && item._role === "head") {
+      var ho = [];
+      srcHeadSteps(item).forEach(function (st) { if (st.lang && st.text) ho.push([st.lang === "ko" ? "ko" : "zh", st.text]); });
+      return ho;
+    }
     var out = [["zh", item.zh], ["ko", item.kr]];
     if (state.settings.autoEx !== false && !isSentItem(item) && item.zh && item.zh.length <= 6) {
       var ex = null;
@@ -5878,19 +6281,23 @@ function cleanSpeechText(text, isKo) {
     if (!el) return;
     bgLoadIndex().then(function (idx) {
       if (!idx) { el.textContent = /^https?:/.test(location.protocol) ? "녹음 음성 파일이 아직 없어요 · 기기 음성으로 읽어요" : "앱 주소로 열면 녹음 음성을 쓸 수 있어요"; return; }
-      var items = itemsForAutoDeck(state.settings.autoDeck), have = 0, all = 0;
-      items.forEach(function (it) { bgItemTexts(it).forEach(function (t) { all++; if (idx.clips[bgKey(t[0], t[1])]) have++; }); });
-      el.textContent = "이 덱 녹음 음성 " + have + " / " + all + "개" + (have < all ? " · 나머지는 기기 음성" : "") + " · 받기를 누르면 폰에 저장돼요";
+      var items = bgDeckItems(), have = 0, all = 0, seenT = {};
+      items.forEach(function (it) { bgItemTexts(it).forEach(function (t) { var k = bgKey(t[0], t[1]); if (seenT[k]) return; seenT[k] = 1; all++; if (idx.clips[k]) have++; }); });
+      el.textContent = (autoSource() === "word" ? "이 덱" : AUTO_SRC_NAME[autoSource()]) + " 녹음 음성 " + have + " / " + all + "개" + (have < all ? " · 나머지는 기기 음성" : "") + " · 받기를 누르면 폰에 저장돼요";
     });
+  }
+  function bgDeckItems() {
+    var src = autoSource();
+    return src === "word" ? itemsForAutoDeck(state.settings.autoDeck) : buildSourceQueue(src);
   }
   function bgDownloadDeck() {
     var el = document.getElementById("auto-pack-st"), btn = document.getElementById("auto-pack-dl");
     bgLoadIndex().then(function (idx) {
       if (!idx) { toast("녹음 음성 파일이 없어요"); return; }
       var want = {};
-      itemsForAutoDeck(state.settings.autoDeck).forEach(function (it) { bgItemTexts(it).forEach(function (t) { var c = idx.clips[bgKey(t[0], t[1])]; if (c) want[c[0]] = 1; }); });
+      bgDeckItems().forEach(function (it) { bgItemTexts(it).forEach(function (t) { var c = idx.clips[bgKey(t[0], t[1])]; if (c) want[c[0]] = 1; }); });
       var list = Object.keys(want).map(Number), done = 0;
-      if (!list.length) { toast("이 덱은 녹음 음성이 없어요"); return; }
+      if (!list.length) { toast("녹음 음성이 없어요"); return; }
       btn.disabled = true;
       var next = function () {
         if (!list.length) { btn.disabled = false; if (el) el.textContent = "저장 완료 · 데이터 없이도 녹음 음성으로 들어요"; toast("녹음 음성을 저장했어요"); return; }
@@ -5973,7 +6380,8 @@ function cleanSpeechText(text, isKo) {
     auto.index = 0;
     auto.counted = {};
     auto.gen += 1;
-    if (resume && state.autoPos && state.autoPos.deck === state.settings.autoDeck) {
+    var srcS = autoSource();
+    if (resume && state.autoPos && (srcS === "word" ? (!state.autoPos.srcKey && state.autoPos.deck === state.settings.autoDeck) : state.autoPos.srcKey === autoSrcKey(srcS))) {
       auto.index = Math.min(state.autoPos.index || 0, queue.length - 1);
     }
     showView("autoplay");
@@ -5996,9 +6404,9 @@ function cleanSpeechText(text, isKo) {
     auto._msStep = null;
     var total = auto.queue.length;
     var n = auto.index + 1;
-    var reps = state.settings.autoRepeats || 1;
+    var reps = autoItemRepeats(item);
     document.getElementById("ap-title").textContent = "자동학습";
-    document.getElementById("ap-sub").textContent = autoDeckLabel(state.settings.autoDeck) + " · " + n + " / " + total;
+    document.getElementById("ap-sub").textContent = (item._src ? autoSrcLabel(item._src) : autoDeckLabel(state.settings.autoDeck)) + " · " + n + " / " + total;
     document.getElementById("ap-count").textContent = n + " / " + total + "  ·  " + Math.min(auto.repeat + 1, reps) + "회째 / " + reps + "회";
     document.getElementById("ap-fill").style.width = Math.round((auto.index / Math.max(1, total)) * 100) + "%";
     var zh = document.getElementById("ap-zh");
@@ -6021,6 +6429,9 @@ function cleanSpeechText(text, isKo) {
       if (now) now.classList.toggle("has-ex", !!ex);
     }
     renderPic(document.getElementById("ap-pic"), item, (item.words && item.words.length) ? "sent" : "word");
+    renderAutoGroup(item);
+    if (item._src) renderAutoSourceCard(item);
+    else { var nb = document.getElementById("ap-note"); if (nb) nb.hidden = true; }
     document.getElementById("auto-toggle").textContent = auto.paused ? "재생" : "일시정지";
     hwUpdateAutoBtn();
     updateMediaSession(item, auto.running && !auto.paused);
@@ -6040,7 +6451,7 @@ function cleanSpeechText(text, isKo) {
       auto.repeat = 0;
       auto.step = 0;
     }
-    auto.steps = autoPatternSteps(item);
+    auto.steps = autoStepsFor(item);
     persistAutoPos();
     renderAutoItem();
     if (auto.paused) { setPhase("일시정지"); return; }
@@ -6058,16 +6469,16 @@ function cleanSpeechText(text, isKo) {
     bgv.beat = Date.now();
     if (auto.step >= auto.steps.length) {
       auto.repeat += 1;
-      if (auto.repeat >= (state.settings.autoRepeats || 1)) {
+      if (auto.repeat >= autoItemRepeats(item)) {
         markAutoStudied(item.id);
-        var left = autoNextWaitSec();
+        var left = autoItemWaitSec(item, auto.queue[auto.index + 1]);
         highlightAutoStep({ pause: "next" });
         clearAutoTimers();
         var tick = function () {
           if (!auto.running || auto.paused || gen !== auto.gen) return;
           bgv.beat = Date.now();
           if (left <= 0) { autoAdvance(1, false); return; }
-          setPhase("다음 단어까지 " + left + "초");
+          setPhase(autoNextLabel(item, auto.queue[auto.index + 1]) + " " + left + "초");
           if (bgOn() && bgHidden()) {
             /* one silent clip for the whole countdown: no per-second timers in the background */
             var all = left; left = 0;
@@ -6081,7 +6492,7 @@ function cleanSpeechText(text, isKo) {
         return;
       }
       auto.step = 0;
-      auto.steps = autoPatternSteps(item);
+      auto.steps = autoStepsFor(item);
       var wait = autoSpeed().between;
       setPhase("다시 한번");
       autoWait(wait, function () { runAutoStep(gen); });
@@ -6090,7 +6501,7 @@ function cleanSpeechText(text, isKo) {
     }
     var step = auto.steps[auto.step];
     if (step.pause) {
-      var ms = step.pause === "recall" ? autoSpeed().recall : autoSpeed().gap;
+      var ms = step.pause === "recall" ? autoSpeed().recall : (step.pause === "look" ? Math.max(1800, autoSpeed().recall) : autoSpeed().gap);
       highlightAutoStep(step);
       setPhase(step.label || "");
       autoWait(ms, function () {
@@ -8564,11 +8975,12 @@ function cleanSpeechText(text, isKo) {
         if (!hit) continue;
       }
       preview = g.items.slice(0, 6).map(function (w) { return w.zh; }).join(" · ");
-      html += '<button type="button" class="group-card" data-group="' + i + '">' +
+      html += '<div class="group-row"><button type="button" class="group-card" data-group="' + i + '">' +
         '<span class="g-left"><b class="g-key">' + esc(explore.mode === "char" ? g.key : g.label) + "</b>" +
         (g.meaning ? '<i class="g-mean">' + esc(g.meaning) + "</i>" : "") +
         '<i class="g-prev">' + esc(preview) + (g.n > 6 ? "…" : "") + "</i></span>" +
-        '<span class="g-n">' + g.n + "</span></button>";
+        '<span class="g-n">' + g.n + "</span></button>" +
+        '<button type="button" class="g-auto" data-group-auto="' + i + '" aria-label="이 묶음 자동 재생"><span>▶</span>자동</button></div>';
       shown++;
     }
     if (!html) html = '<p class="aid-empty">해당하는 묶음이 없어요. 검색어를 바꿔 보세요.</p>';
@@ -8580,6 +8992,12 @@ function cleanSpeechText(text, isKo) {
     if (!g) return;
     var label = explore.mode === "char" ? ("한자 " + g.key) : ("발음 " + g.label);
     startQueueStudy(g.items, "word", label);
+  }
+  function startExploreGroupAuto(idx) {
+    var g = (explore.groups || [])[idx];
+    if (!g) return;
+    var src = explore.mode === "char" ? "char" : "sound";
+    startAutoSource(src, { src: src, key: g.key, label: src === "char" ? g.key : g.label });
   }
   function enhanceHome() {
     var due = dueWordItemsAll().length;
@@ -9393,9 +9811,18 @@ function cleanSpeechText(text, isKo) {
       renderExplore();
     });
     if (list) list.addEventListener("click", function (e) {
+      var a = e.target.closest("[data-group-auto]");
+      if (a) { startExploreGroupAuto(Number(a.getAttribute("data-group-auto"))); return; }
       var b = e.target.closest("[data-group]");
       if (!b) return;
       startExploreGroup(Number(b.getAttribute("data-group")));
+    });
+    var exAutoAll = document.getElementById("ex-auto-all");
+    if (exAutoAll) exAutoAll.addEventListener("click", function () {
+      var src = explore.mode === "char" ? "char" : "sound";
+      if (!state.settings.autoSrcLevel) state.settings.autoSrcLevel = {};
+      state.settings.autoSrcLevel[src] = "all";
+      startAutoSource(src, null);
     });
     if (aids) aids.addEventListener("click", function (e) {
       var sp = e.target.closest("[data-speak]");
@@ -9609,6 +10036,32 @@ function cleanSpeechText(text, isKo) {
     });
     document.getElementById("auto-exkr-btn").addEventListener("click", function () {
       state.settings.autoExKr = state.settings.autoExKr === false;
+      save();
+      renderAutoSetup();
+    });
+    var srcSel = document.getElementById("auto-src");
+    if (srcSel) srcSel.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-auto-src]");
+      if (!b) return;
+      state.settings.autoSource = b.getAttribute("data-auto-src");
+      save();
+      renderAutoSetup();
+    });
+    var srcLv = document.getElementById("auto-src-levels");
+    if (srcLv) srcLv.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-auto-srclv]");
+      if (!b) return;
+      var src = autoSource();
+      if (!state.settings.autoSrcLevel) state.settings.autoSrcLevel = {};
+      state.settings.autoSrcLevel[src] = b.getAttribute("data-auto-srclv");
+      if (state.settings.autoSrcOnly && state.settings.autoSrcOnly.src === src) state.settings.autoSrcOnly = null;
+      save();
+      renderAutoSetup();
+    });
+    var srcOnly = document.getElementById("auto-src-only");
+    if (srcOnly) srcOnly.addEventListener("click", function (e) {
+      if (!e.target.closest("#auto-src-only-clear")) return;
+      state.settings.autoSrcOnly = null;
       save();
       renderAutoSetup();
     });
