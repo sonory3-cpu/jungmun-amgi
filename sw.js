@@ -1,6 +1,6 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v54";
+const CACHE = "zhlearn-shell-v55";
 /* v54: the page (index.html) is one big file; keep ONE copy of it for every in-scope navigation
    (start_url ./?source=pwa, ./, ./index.html ...) under this key. */
 const PAGE_KEY = new URL("./index.html", self.location).href;
@@ -28,7 +28,9 @@ self.addEventListener("message", (e) => {
   else if (d.op === "put" && d.url && d.buf) ART_MEM.set(d.url, { buf: d.buf, type: d.mime || "image/png" });
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== ART_CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  /* v55: only OLD APP-SHELL caches are ever deleted here. The recorded-voice cache (zhlearn-audio-*) and the
+     artwork cache (zhlearn-art-*) are never touched, whatever their names or versions. */
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^zhlearn-shell-/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -47,8 +49,8 @@ self.addEventListener("fetch", (e) => {
   if (u.origin === self.location.origin && /\/audio\/[^/]+$/.test(u.pathname) && req.method === "GET") {
     if (/\/audio\/index\.json$/.test(u.pathname)) {
       /* the index is small: network first so a new pack is seen, cache for offline */
-      e.respondWith(fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(AUDIO_CACHE).then((c) => c.put(u.pathname, copy)); }
+      e.respondWith(fetchRetry(req, 1).then((res) => {
+        if (res.ok) { const copy = res.clone(); caches.open(AUDIO_CACHE).then((c) => c.put(u.pathname, copy)).catch(() => {}); }
         return res;
       }).catch(() => caches.open(AUDIO_CACHE).then((c) => c.match(u.pathname)).then((r) => {
         if (!r) return new Response("", { status: 504 });
@@ -60,8 +62,9 @@ self.addEventListener("fetch", (e) => {
       })));
       return;
     }
-    e.respondWith(caches.open(AUDIO_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok) c.put(req, res.clone());
+    e.respondWith(caches.open(AUDIO_CACHE).then((c) => c.match(req).then((hit) => hit ? rangeOf(req, hit) : fetchRetry(req, 2).then((res) => {
+      /* only a whole 200 is stored; a failed store (storage full) never breaks playback */
+      if (res.ok && res.status === 200) c.put(req, res.clone()).catch(() => {});
       return res;
     }))));
     return;
@@ -83,13 +86,50 @@ self.addEventListener("fetch", (e) => {
       .then((r) => r || new Response("", { status: 504, statusText: "Offline" }))
   );
 });
+/* v55: a short network hiccup (radio waking up right after the app opens) is retried instead of surfacing as
+   a failed clip, which the page would answer with the phone's device voice */
+async function fetchRetry(req, tries) {
+  let last;
+  for (let i = 0; i <= tries; i++) {
+    try {
+      const res = await fetch(req.clone());
+      if (res.status < 500 || i === tries) return res;
+      last = res;
+    } catch (err) { if (i === tries) throw err; }
+    await new Promise((ok) => setTimeout(ok, 400 * Math.pow(2, i)));
+  }
+  return last;
+}
+/* a saved clip answers a Range request correctly (206) instead of the whole file with 200 */
+async function rangeOf(req, hit) {
+  const rg = req.headers.get("range");
+  const m = rg && /^bytes=(\d*)-(\d*)$/.exec(rg);
+  if (!m || hit.status !== 200) return hit;
+  const buf = await hit.arrayBuffer();
+  const total = buf.byteLength;
+  let start = m[1] === "" ? Math.max(0, total - Number(m[2])) : Number(m[1]);
+  let end = m[1] === "" || m[2] === "" ? total - 1 : Math.min(Number(m[2]), total - 1);
+  if (start > end || start >= total) return new Response("", { status: 416, headers: { "Content-Range": "bytes */" + total } });
+  const h = new Headers(hit.headers);
+  h.set("Content-Range", "bytes " + start + "-" + end + "/" + total);
+  h.set("Content-Length", String(end - start + 1));
+  if (!h.get("Content-Type")) h.set("Content-Type", "application/octet-stream");
+  return new Response(buf.slice(start, end + 1), { status: 206, statusText: "Partial Content", headers: h });
+}
 const NAV_WAIT_MS = 4000;
+/* the saved page is only rewritten when the server's copy really changed (the page is ~23 MB) */
+function sameVersion(a, b) {
+  const ea = a.headers.get("etag"), eb = b.headers.get("etag");
+  if (ea && eb) return ea === eb;
+  const la = a.headers.get("last-modified"), lb = b.headers.get("last-modified");
+  return !!(la && lb && la === lb);
+}
 async function navigate(e, req) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(PAGE_KEY);
   const net = fetch(req).then((res) => {
     /* only a plain 200 page is kept (never a redirect copy); update the single saved page */
-    if (res.ok && !res.redirected && res.type === "basic") {
+    if (res.ok && !res.redirected && res.type === "basic" && !(saved && sameVersion(saved, res))) {
       const copy = res.clone();
       e.waitUntil(cache.put(PAGE_KEY, copy).catch(() => {}));
     }

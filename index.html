@@ -24,7 +24,7 @@
     var web = /^https?:/.test(location.protocol);
     if (web && window.isSecureContext && navigator.serviceWorker) {
       /* register as soon as the page is parsed (the page is large, "load" can be late); update() so a changed sw.js reaches installed apps on the next open */
-      var reg = function () { navigator.serviceWorker.register("sw.js").then(function (r) { try { r.update(); } catch (e) {} }).catch(function () {}); };
+      var reg = function () { navigator.serviceWorker.register("sw.js").then(function (r) { try { r.update().catch(function () {}); } catch (e) {} }).catch(function () {}); };
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reg); else reg();
     }
     window.__zhInstall = { prompt: null, installed: false };
@@ -2715,6 +2715,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       </div>
       <p class="note" id="auto-media-hint" style="margin:8px 0 0">블루투스가 연결될 때 자동으로 시작되지는 않아요. 앱에서 자동학습을 한 번 시작해 주세요.</p>
       <p class="note" id="auto-media-diag" style="margin:4px 0 0;font-size:.8rem"></p>
+      <p class="note" id="auto-voice-diag" style="margin:4px 0 0;font-size:.8rem"></p>
     </div>
     <div class="auto-block">
       <h2>속도</h2>
@@ -2863,6 +2864,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
         <div class="prog"><i id="ap-fill"></i></div>
       </div>
     </div>
+    <p class="auto-prog" id="ap-hq" hidden style="font-size:.76rem;color:var(--muted);margin:0 0 4px"></p>
     <p class="auto-prog" id="ap-count">1 / 150</p>
     <div class="ap-grp" id="ap-grp" hidden>
       <span class="ap-grp-tag" id="ap-grp-tag"></span>
@@ -3170,7 +3172,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v54 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v55 · 2026-12-09</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -6577,26 +6579,75 @@ function cleanSpeechText(text, isKo) {
     return (ko ? "k|" : "z|") + cleanSpeechText(String(text || "").replace(/\s+/g, " ").trim(), ko);
   }
   function bgUrl(p) { try { return new URL(p, location.href).href; } catch (e) { return p; } }
+  /* v55: a flaky moment (radio waking up, app just opened) must not turn into device-voice reading:
+     try a network error / 5xx a few times before giving up */
+  function bgFetch(url, opt, tries) {
+    var left = tries == null ? 3 : tries, n = 0;
+    var go = function () {
+      return fetch(url, opt).then(function (r) {
+        if (r.status >= 500 && left > 0) { left--; return new Promise(function (ok) { setTimeout(ok, 500 * Math.pow(2, n++)); }).then(go); }
+        return r;
+      }, function (err) {
+        if (left <= 0) throw err;
+        left--; return new Promise(function (ok) { setTimeout(ok, 500 * Math.pow(2, n++)); }).then(go);
+      });
+    };
+    return go();
+  }
   function bgLoadIndex(force) {
     if (bgv.idx && !force) return Promise.resolve(bgv.idx);
     if (bgv.idxP) return bgv.idxP;
     if (!/^https?:/.test(location.protocol) && !window.__bgAllowFile) return Promise.resolve(null);
     bgv.idxTried = true;
     var net = false, seq = bgv.idxSeq = (bgv.idxSeq || 0) + 1;
-    bgv.idxP = fetch(bgUrl("audio/index.json"), { cache: "no-cache" }).then(function (r) {
+    bgv.idxP = bgFetch(bgUrl("audio/index.json"), { cache: "no-cache" }, 2).then(function (r) {
       net = r.ok && r.headers.get("X-Audio-Index") !== "cache";   /* sw.js marks its offline copy */
       return r.ok ? r.json() : null;
     }).then(function (j) {
       if (seq !== bgv.idxSeq) return bgv.idx;
       bgv.idxP = null;
       var idx = j && j.clips && j.files ? j : null;
-      if (idx && net) { bgv.idx = idx; setTimeout(function () { bgCleanOldPacks(idx); }, 1500); }
+      if (idx && net) { bgv.idx = idx; bgv.idxErr = null; setTimeout(function () { bgCleanOldPacks(idx); bgKeepStorage(); }, 1500); }
       else if (!bgv.idx || (idx && idx !== bgv.idx && !bgv.idxFromNet)) bgv.idx = idx;
       if (idx && net) bgv.idxFromNet = true;
       if (force && idx && !net && bgv.idxFromNet) return bgv.idx;   /* keep the newer index we already had */
       return bgv.idx;
-    }, function () { if (seq === bgv.idxSeq) bgv.idxP = null; return bgv.idx; });
+    }, function (err) { if (seq === bgv.idxSeq) bgv.idxP = null; bgv.idxErr = String(err && err.message || err); return bgv.idx; });
     return bgv.idxP;
+  }
+  /* v55: ask Chrome to keep this site's storage (the saved voice packs are ~200 MB) when it will; never blocks or prompts */
+  function bgKeepStorage() {
+    try {
+      if (bgv.persistAsked || !navigator.storage || !navigator.storage.persist) return;
+      bgv.persistAsked = true;
+      navigator.storage.persisted().then(function (p) { if (!p) return navigator.storage.persist(); return true; }).then(function (p) { bgv.persisted = !!p; }, function () {});
+    } catch (e) {}
+  }
+  /* v55: one line that says why recorded voice is (not) used; shown in the console and in the auto-study screens */
+  function bgSelfCheck(why) {
+    var o = {
+      why: why || "check", proto: location.protocol, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+      idx: !!bgv.idx, idxNet: !!bgv.idxFromNet, clips: bgv.idx ? Object.keys(bgv.idx.clips).length : 0, idxErr: bgv.idxErr || null,
+      packOn: bgPackOn(), clipN: bgv.clipN, ttsN: bgv.ttsN, last: bgv.lastFallback ? bgv.lastFallback.reason : null, persisted: bgv.persisted
+    };
+    var done = function () { bgv.diag = o; try { console.info("[v55] 녹음 음성 점검 " + JSON.stringify(o)); } catch (e) {} bgShowDiag(); return o; };
+    try {
+      if (window.caches && caches.open) {
+        return caches.open("zhlearn-audio-v1").then(function (c) { return c.keys(); }).then(function (k) { o.packsSaved = k.filter(function (q) { return /\/audio\/p-/.test(q.url); }).length; })
+          .catch(function () {}).then(function () {
+            if (navigator.storage && navigator.storage.estimate) return navigator.storage.estimate().then(function (e) { o.usedMB = Math.round((e.usage || 0) / 1048576); o.quotaMB = Math.round((e.quota || 0) / 1048576); }, function () {});
+          }).then(done);
+      }
+    } catch (e) {}
+    return Promise.resolve(done());
+  }
+  function bgShowDiag() {
+    var t = "녹음 음성 " + bgv.clipN + "번 · 기기 음성 " + bgv.ttsN + "번";
+    var why = bgv.ttsN && bgv.lastFallback ? " · 마지막 이유: " + bgv.lastFallback.reason : "";
+    var a = document.getElementById("ap-hq");
+    if (a) { a.textContent = t + why; a.hidden = !bgv.ttsN; }
+    var b = document.getElementById("auto-voice-diag");
+    if (b) b.textContent = t + why + (bgv.diag ? " · 저장된 팩 " + (bgv.diag.packsSaved == null ? "?" : bgv.diag.packsSaved) + "개" + (bgv.diag.usedMB != null ? " · 저장공간 " + bgv.diag.usedMB + "MB" : "") : "");
   }
   /* v46: drop recorded-voice packs that the current index no longer lists (old lower-quality recordings).
      Only runs with an index that was loaded from the network and lists packs; never touches listed packs,
@@ -6651,7 +6702,7 @@ function cleanSpeechText(text, isKo) {
     var idx = bgv.idx;
     if (!idx || !idx.files[fi]) return Promise.resolve(null);
     if (!bgv.bufs["p" + fi]) {
-      bgv.bufs["p" + fi] = fetch(bgUrl("audio/" + idx.files[fi])).then(function (r) {
+      bgv.bufs["p" + fi] = bgFetch(bgUrl("audio/" + idx.files[fi]), undefined, 3).then(function (r) {
         return r.ok ? r.arrayBuffer() : (r.status === 404 || r.status === 410 ? "missing" : null);
       }).then(function (b) {
         delete bgv.bufs["p" + fi];
@@ -6703,6 +6754,7 @@ function cleanSpeechText(text, isKo) {
   function bgPrefetch(from, n) {
     if (!bgPackOn()) return;
     bgLoadIndex().then(function (idx) {
+      if (!bgv.chk0) { bgv.chk0 = 1; bgSelfCheck(idx ? "start" : "start-no-index"); }
       if (!idx || !auto.queue.length) return;
       var want = {};
       for (var i = from; i < Math.min(auto.queue.length, from + (n || 12)); i++) {
@@ -6784,6 +6836,7 @@ function cleanSpeechText(text, isKo) {
   function bgLogFallback(reason, lang, text) {
     bgv.ttsN++;
     bgv.lastFallback = { reason: reason, lang: lang, text: text, at: Date.now() };
+    if (!bgv.chkAt || Date.now() - bgv.chkAt > 30000) { bgv.chkAt = Date.now(); bgSelfCheck("fallback"); } else bgShowDiag();
     try { console.info("[v47] auto-study: 기기 음성(TTS)으로 읽어요 · 이유: " + reason + " · " + lang + " · " + String(text).slice(0, 30)); } catch (e) {}
   }
   function bgSpeakStep(step, text, gen, onStart, done, fallback) {
@@ -6819,6 +6872,7 @@ function cleanSpeechText(text, isKo) {
     var el = document.getElementById("auto-pack-st");
     if (!el) return;
     bgLoadIndex().then(function (idx) {
+      bgSelfCheck("status");
       if (!idx) { el.textContent = /^https?:/.test(location.protocol) ? "녹음 음성 파일이 아직 없어요 · 기기 음성으로 읽어요" : "앱 주소로 열면 녹음 음성을 쓸 수 있어요"; return; }
       var items = bgDeckItems(), have = 0, all = 0, seenT = {};
       items.forEach(function (it) { bgItemTexts(it).forEach(function (t) { var k = bgKey(t[0], t[1]); if (seenT[k]) return; seenT[k] = 1; all++; if (idx.clips[k]) have++; }); });
