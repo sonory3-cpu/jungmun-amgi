@@ -164,6 +164,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .seg{display:flex;background:var(--bg2);border-radius:12px;padding:3px;gap:2px}
 .seg button{min-width:44px;min-height:36px;padding:0 10px;border-radius:10px;font-size:12px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+#card-note{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 74px);transform:translateX(-50%);max-width:86vw;padding:5px 12px;border-radius:14px;background:rgba(60,45,30,.78);color:#fff;font-size:.72rem;font-weight:600;line-height:1.3;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60}
+#card-note.show{opacity:.92}
 .step{display:flex;align-items:center;gap:8px}
 .step button{width:40px;height:40px;border-radius:12px;background:var(--bg2);font-size:20px;font-weight:700}
 .sync-box{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
@@ -2350,6 +2352,13 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
           <button type="button" id="palm-off">끄기</button>
         </div>
       </div>
+      <div class="row" id="row-cardvoice">
+        <label>카드 🔊 음성<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">단어·문장 카드, 퀴즈, 연습의 🔊 버튼 소리예요. 녹음 음성이 없는 항목(직접 추가한 단어 등)은 휴대폰 음성으로 읽어요. 자동학습 설정의 “녹음 음성 허용”을 끄면 항상 휴대폰 음성이에요.</small><small id="card-vs-diag" style="display:block;font-size:.76rem;color:var(--muted);margin-top:4px"></small></label>
+        <div class="seg" id="card-vsrc">
+          <button type="button" data-card-vsrc="clip" class="on">녹음 음성</button>
+          <button type="button" data-card-vsrc="phone">휴대폰 음성</button>
+        </div>
+      </div>
       <div class="row" id="row-autoplay">
         <label>뒤집으면 발음 재생</label>
         <button type="button" class="icon-btn" id="autoplay-btn" aria-pressed="false" style="width:auto;padding:0 14px;font-size:13px;font-weight:700">꺼짐</button>
@@ -3180,7 +3189,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v58 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v59 · 2026-12-09</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -4923,11 +4932,14 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
     try { return !!(window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending)); } catch (e) { return false; }
   }
   function cancelSpeech() {
+    var hadUtt = !!_spk.utt;
     _spk.token += 1;
     clearSpeakTimer();
     _spk.utt = null;
     try { if (typeof bgStopVoice === "function") bgStopVoice(); } catch (eBg) {}
-    if (window.speechSynthesis) {
+    /* v59: speechSynthesis.cancel() on an idle engine can still wake the phone's TTS service (audio focus / route change on Android),
+       so it is only called when we spoke something or the engine reports speaking/pending */
+    if (window.speechSynthesis && (hadUtt || synthBusy())) {
       try { speechSynthesis.cancel(); } catch (e) {}
     }
   }
@@ -5191,8 +5203,12 @@ function cleanSpeechText(text, isKo) {
     else box.classList.add("speak-pause");
   }
 
-  function speak(text) {
+  function speakPhone(text) {
     speakText(text, { lang: "zh-CN", rate: 0.85, voice: state._voice }, null);
+  }
+  /* v59: card / quiz / sentence / 문형 🔊 → recorded clip (same index, gen and kbps checks as 자동학습), else the phone voice */
+  function speak(text) {
+    recSpeak(text, false, null, cardClipWanted(), function (t, sl, dn) { speakPhone(t); if (dn) dn(); }, "zh");
   }
 
   /* Render home */
@@ -5218,6 +5234,8 @@ function cleanSpeechText(text, isKo) {
     document.getElementById("goal-val").textContent = String(state.settings.dailyGoal);
     document.getElementById("autoplay-btn").setAttribute("aria-pressed", state.settings.autoPlay ? "true" : "false");
     document.getElementById("autoplay-btn").textContent = state.settings.autoPlay ? "켜짐" : "꺼짐";
+    document.querySelectorAll("[data-card-vsrc]").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-card-vsrc") === cardVoiceSrc()); });
+    cardDiagShow();
     if (typeof applyWideMemo === "function") applyWideMemo();
     applyTheme();
     if (typeof enhanceHome === 'function') enhanceHome();
@@ -5236,6 +5254,7 @@ function cleanSpeechText(text, isKo) {
     ["home", "study", "quiz", "arrange", "done", "auto", "autoplay", "custom", "explore", "write", "patterns", "speak", "hanja", "video", "themes", "wrong", "tone", "dict", "shadow", "mock", "stats", "settings", "daily", "songs", "chat"].forEach(function (v) {
       document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
     });
+    cardPrefetchDom();
     if (typeof vdOnView === "function") vdOnView(name);
     if (typeof prOnView === "function") { try { prOnView(name); } catch (ePr) {} }
     document.getElementById("home-header").classList.toggle("hidden", name !== "home");
@@ -5307,6 +5326,7 @@ function cleanSpeechText(text, isKo) {
     }
     cancelSpeech();
     showView("study");
+    try { var qn = state.session.queue, qi = state.session.index; cardPrefetchDom([item.zh].concat(qn.slice(qi + 1, qi + 4).map(function (x) { return x && x.zh; }))); } catch (ePf) {}
     state.session.flipped = false;
     var s = state.session;
     var total = s.queue.length;
@@ -5441,6 +5461,7 @@ function cleanSpeechText(text, isKo) {
       b.addEventListener("click", function () { pickQuiz(b, o.id === item.id, item); });
       box.appendChild(b);
     });
+    try { cardPrefetchDom([item.zh]); } catch (ePq) {}
     if (state.settings.autoPlay) speak(item.zh);
   }
   function pickQuiz(btn, ok, item) {
@@ -6068,9 +6089,9 @@ function cleanSpeechText(text, isKo) {
      playing, not muted, volume > 0, duration >= 5s, and not treated as silent.
      speechSynthesis and a 1s zero-amplitude loop do not count. Keep a long,
      very-quiet (but non-zero) looping WAV running during auto-study. */
-  var KEEPALIVE_SEC = 20;
+  var KEEPALIVE_SEC = 8;   /* v59: 8 s at 48 kHz (was 20 s at 8 kHz) so the page never has a narrow-band audio element running beside the recorded clips */
   function makeKeepaliveBlob() {
-    var sr = 8000, n = sr * KEEPALIVE_SEC, freq = 24, amp = 800;
+    var sr = 48000, n = sr * KEEPALIVE_SEC, freq = 24, amp = 800;
     var buf = new ArrayBuffer(44 + n * 2);
     var v = new DataView(buf);
     function ws(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
@@ -6586,6 +6607,8 @@ function cleanSpeechText(text, isKo) {
      step instead of a throttled timer. Anything without a clip falls back to
      speechSynthesis exactly as before. */
   var bgv = { idx: null, idxP: null, idxTried: false, bufs: {}, bufOrder: [], urls: {}, urlOrder: [], sil: {}, fin: null, timer: null, beat: 0, clipN: 0, ttsN: 0, src: null, idxAt: 0 };
+  /* v59: playback-path state shown on the grey line: the rate the voice element really had, how often it was recreated */
+  bgv.voiceN = 1; bgv.voiceAt = 0; bgv.voiceWhy = "처음"; bgv.rate = null; bgv.needPrime = false;
   var BG_GEN = 2;   /* v58: audio/index.json "gen" of the current (re-recorded, ~41 kbps) packs; an index without it is never used */
   function bgOn() { return state.settings.autoBg !== false; }
   function bgPackOn() { return state.settings.autoVoicePack !== false; }
@@ -6593,6 +6616,10 @@ function cleanSpeechText(text, isKo) {
      With "card", a hidden page (screen off) still uses recorded clips because the phone's speech engine stops there. */
   /* v57: recorded voice is the default (v56 stored a value only when the user tapped an option; "no value" = default = recorded) */
   function autoVoiceSrc() { return state.settings.autoVoiceSrc === "card" ? "card" : "clip"; }
+  /* v59: the 🔊 buttons of cards / quiz / practice (one item per tap): recorded clip by default, phone voice if chosen.
+     Stored value "phone" = explicit choice; anything else (including no value) = recorded. */
+  function cardVoiceSrc() { return state.settings.cardVoiceSrc === "phone" ? "phone" : "clip"; }
+  function cardClipWanted() { return bgPackOn() && cardVoiceSrc() === "clip" && (/^https?:/.test(location.protocol) || !!window.__bgAllowFile); }
   function autoClipWanted() {
     if (!bgPackOn()) return false;
     if (autoVoiceSrc() === "clip") return true;
@@ -6705,7 +6732,7 @@ function cleanSpeechText(text, isKo) {
       : sr.kind === "clip" ? "녹음 " + sr.kbps + "kbps · 팩 " + String(sr.pack || "").slice(2, 8)
       : sr.kind === "hold" ? "멈춤 · " + sr.why
       : "폰 음성 · " + sr.why;
-    var line = (vm ? vm[0] + " · " : "") + "녹음 세대 " + gen + " · 마지막 소리: " + st;
+    var line = (vm ? vm[0] + " · " : "") + "녹음 세대 " + gen + " · 마지막 소리: " + st + bgPlayFlags();
     var t = "음성: " + (autoVoiceSrc() === "clip" ? "녹음" : "카드와 같은 음성") + " · 녹음 " + bgv.clipN + "번 · 기기 " + bgv.ttsN + "번";
     var why = bgv.ttsN && bgv.lastFallback ? " · 마지막 이유: " + bgv.lastFallback.reason : "";
     var a = document.getElementById("ap-hq");
@@ -6848,7 +6875,78 @@ function cleanSpeechText(text, isKo) {
       Object.keys(want).forEach(function (fi) { bgChunk(+fi); });
     });
   }
+  /* ===== v59: the voice <audio> is rebuilt for every start / resume, and no microphone / recognizer / AudioContext may outlive a screen =====
+     Android routes sound differently when something holds the microphone (Bluetooth then drops to the narrow "call" profile) or when an
+     element/stream was opened earlier with other settings. A resume must look exactly like a fresh start to the audio system. */
+  function bgBindVoice(vo) {
+    if (!vo) return;
+    vo._zPause = function () {
+      if (vo.ended || bgv.fin === null || Date.now() - (bgv.ownAt || 0) < 400) return;
+      if (auto.running && !auto.paused && (document.visibilityState === "visible" || bgOn())) autoSystemPause("audio");
+    };
+    vo._zPlay = function () { bgElPlay(vo); };
+    vo.addEventListener("pause", vo._zPause);
+    vo.addEventListener("play", vo._zPlay);
+  }
+  /* throw the old element away (src released) and put a brand-new, default-configured one in its place; same id/attributes as the HTML one */
+  function bgFreshVoice(why, force) {
+    var old = document.getElementById("auto-voice");
+    if (!old || !old.parentNode) return null;
+    if (!force && bgv.voiceAt && Date.now() - bgv.voiceAt < 1500) return old;   /* already rebuilt for this very resume */
+    if (bgv.timer) { clearTimeout(bgv.timer); bgv.timer = null; }
+    bgv.fin = null;
+    bgv.ownAt = Date.now();
+    try { recStop(); } catch (eR) {}
+    try { old.onended = old.onerror = null; old.removeEventListener("pause", old._zPause); old.removeEventListener("play", old._zPlay); } catch (e1) {}
+    try { old.pause(); } catch (e2) {}
+    try { old.removeAttribute("src"); old.load(); } catch (e3) {}
+    var nu = document.createElement("audio");
+    nu.id = "auto-voice"; nu.setAttribute("playsinline", ""); nu.preload = "auto"; nu.style.display = "none";
+    old.parentNode.replaceChild(nu, old);
+    bgBindVoice(nu);
+    bgv.voiceN += 1; bgv.voiceAt = Date.now(); bgv.voiceWhy = why || "";
+    return nu;
+  }
+  /* microphone / recognizers: stop every one that is alive (말하기 연습, 회화 마이크, any getUserMedia stream) */
+  var micS = { streams: [], killedAt: 0 };
+  function micActive() {
+    var a = false;
+    try { if (SP.rec || SP.listening || SP.finishing) a = true; } catch (e) {}
+    try { if (ct && ct.rec) a = true; } catch (e) {}
+    micS.streams = micS.streams.filter(function (st) { try { return st.getTracks().some(function (t) { return t.readyState === "live"; }); } catch (e) { return false; } });
+    return a || micS.streams.length > 0;
+  }
+  function micKill(why) {
+    micS.killedAt = Date.now();
+    try { if (SP.rec || SP.listening || SP.finishing) { SP.gen++; spAbort(); } } catch (e) {}
+    try { if (ct && ct.rec) ctStopMic(); } catch (e) {}
+    micS.streams.forEach(function (st) { try { spStopTracks(st); } catch (e) {} });
+    micS.streams = [];
+    bgShowDiagSoon();
+  }
+  /* AudioContext: this app never creates one; the page-level constructor is wrapped only to be able to say so on the grey line */
+  var acList = [];
+  (function () {
+    try {
+      ["AudioContext", "webkitAudioContext"].forEach(function (nm) {
+        var C = window[nm];
+        if (!C || C._zWrapped) return;
+        var W = new Proxy(C, { construct: function (t, a, nt) { var o = Reflect.construct(t, a, nt === W ? t : nt); acList.push(o); return o; } });
+        W._zWrapped = true;
+        window[nm] = W;
+      });
+    } catch (e) {}
+  })();
+  function acActive() { return acList.filter(function (c) { try { return c.state !== "closed"; } catch (e) { return false; } }).length; }
+  function bgPlayFlags() {
+    var r = bgv.rate;
+    return " · 속도 " + (r ? r.rate.toFixed(2) + (Math.abs(r.rate - r.def) > 0.001 ? "(기본 " + r.def.toFixed(2) + ")" : "") + (r.pp ? "" : " 음높이유지꺼짐") : "—") +
+      " · 마이크 " + (micActive() ? "켜짐" : "꺼짐") + " · AudioContext " + (acActive() ? acActive() + "개" : "없음") + " · 음성요소 #" + bgv.voiceN + (bgv.voiceWhy ? "(" + bgv.voiceWhy + ")" : "");
+  }
+  var _bgDiagT = null;
+  function bgShowDiagSoon() { if (_bgDiagT) return; _bgDiagT = setTimeout(function () { _bgDiagT = null; try { bgShowDiag(); } catch (e) {} }, 60); }
   function bgStopVoice() {
+    try { recStop(); } catch (eRec) {}   /* v59: the card / practice clip player never overlaps 자동학습's */
     if (bgv.timer) { clearTimeout(bgv.timer); bgv.timer = null; }
     bgv.fin = null;
     bgv.ownAt = Date.now();
@@ -6886,8 +6984,11 @@ function cleanSpeechText(text, isKo) {
       el.defaultPlaybackRate = el.playbackRate = rate || 1;
       bgKeepPitch(el);
       var p = el.play();
+      bgv.rate = { rate: el.playbackRate, def: el.defaultPlaybackRate, pp: el.preservesPitch !== false };
+      bgShowDiagSoon();
       if (p && p.catch) p.catch(function (err) {
         var name = (err && err.name) || "play-rejected";
+        if (name === "NotAllowedError") bgv.needPrime = true;   /* only then a resume primes the element inside the tap */
         /* AbortError = this play() was cut off because we ourselves changed/paused the element */
         if (name === "AbortError" && bgv.fin !== fin) return;
         fin(false, name);
@@ -7056,6 +7157,9 @@ function cleanSpeechText(text, isKo) {
   function bgPrime() {
     var el = document.getElementById("auto-voice");
     if (!el || !bgOn()) return;
+    /* v59: a resume must reproduce a fresh start exactly. A fresh start plays no priming clip, so none is played unless the browser is iOS
+       (per-element unlock) or a play() was already refused (NotAllowedError) in this session. */
+    if (!_spkIOS && !bgv.needPrime) return;
     try {
       bgv.ownAt = Date.now();
       el.onended = el.onerror = null; bgv.fin = null;
@@ -7070,6 +7174,7 @@ function cleanSpeechText(text, isKo) {
     if (!auto.running || auto.paused) return;
     if (!force && bgv.beat && Date.now() - bgv.beat < 40000) return;
     cancelSpeech();
+    bgFreshVoice("멈춤 복구");
     auto.gen += 1;
     var g = auto.gen;
     bgv.beat = Date.now();
@@ -7110,6 +7215,8 @@ function cleanSpeechText(text, isKo) {
   }
   function startAuto(resume) {
     refreshVoice();
+    micKill("start");
+    bgFreshVoice("시작", true);
     var queue = buildAutoQueue(resume);
     if (!queue.length) {
       toast(state.settings.autoDeck === "review" ? "복습할 카드가 없어요. 먼저 단어나 문장을 학습해 주세요." : "들을 항목이 없어요");
@@ -7495,14 +7602,7 @@ function cleanSpeechText(text, isKo) {
       });
       el.addEventListener("play", function () { bgElPlay(el); });
     }
-    var vo = document.getElementById("auto-voice");
-    if (vo) {
-      vo.addEventListener("pause", function () {
-        if (vo.ended || bgv.fin === null || Date.now() - (bgv.ownAt || 0) < 400) return;
-        if (auto.running && !auto.paused && (document.visibilityState === "visible" || bgOn())) autoSystemPause("audio");
-      });
-      vo.addEventListener("play", function () { bgElPlay(vo); });
-    }
+    bgBindVoice(document.getElementById("auto-voice"));
   }
 
   /* notification / headset / in-app buttons all end up here, so the app state
@@ -7529,6 +7629,8 @@ function cleanSpeechText(text, isKo) {
     if (!auto.queue || !auto.queue.length) return;
     if (state.view !== "autoplay") return;
     startSilentAudio();
+    micKill("resume");
+    bgFreshVoice("재개");
     bgPrime();
     if (!auto.running || auto.paused) { autoResume(); return; }
     /* already "playing" in the app but the sound stalled: restart the current step */
@@ -7557,6 +7659,8 @@ function cleanSpeechText(text, isKo) {
         auto.running = true;
         auto.paused = false;
         startSilentAudio();
+        micKill("resume");
+        bgFreshVoice("재개");
         bgPrime();
         requestWake();
         startKeepalive();
@@ -7573,6 +7677,8 @@ function cleanSpeechText(text, isKo) {
     if (btn) btn.textContent = "일시정지";
     hwUpdateAutoBtn();
     startSilentAudio();
+    micKill("resume");
+    bgFreshVoice("재개");
     bgPrime();
     updateMediaSession(auto.queue[auto.index], true);
     requestWake();
@@ -8244,6 +8350,7 @@ function cleanSpeechText(text, isKo) {
       try { p = md.getUserMedia({ audio: true }); } catch (e) { return; }
       if (!p || typeof p.then !== "function") return;
       p.then(function (stream) {
+        micS.streams.push(stream);
         spStopTracks(stream);                 /* release the mic right away */
         if (gen === SP.gen) SP.gumErr = "";
       }).catch(function (err) {
@@ -9226,12 +9333,17 @@ function cleanSpeechText(text, isKo) {
   /* v57: once per launch (online, idle) read the current audio/index.json so recordings that are not in it any more
      (the old lower-quality ones) are removed from this phone even if 자동학습 is not opened */
   setTimeout(function () { try { if (bgPackOn() && /^https?:/.test(location.protocol) && navigator.onLine !== false) bgLoadIndex(); } catch (eBoot) {} }, 5000);
+  /* v59: whatever the screen state, nothing may keep the microphone / a recognizer open in the background or on return */
+  document.addEventListener("visibilitychange", function () { micKill(document.visibilityState === "hidden" ? "hidden" : "visible"); });
+  window.addEventListener("pagehide", function () { micKill("pagehide"); });
+  document.addEventListener("freeze", function () { micKill("freeze"); });
   window.__bgTest = {
+    fresh: bgFreshVoice, micKill: micKill, micActive: micActive, acActive: acActive, flags: bgPlayFlags,
     clean: cleanSpeechText, ko: normalizeKoSpeech, speak: speakText,
     key: function (l, t) { return bgKey(l, t); }, texts: function (it) { return bgItemTexts(it); },
     v: function () { return bgv; }, auto: function () { return auto; }, wait: function (ms, fn) { autoWait(ms, fn); },
     loadIndex: function () { return bgLoadIndex(); }, clip: function (l, t) { return bgClip(l, t); }, status: function () { bgPackStatus(); },
-    mediaPlay: autoMediaPlay, mediaPause: autoMediaPause, kick: bgKick
+    cardSpeak: speak, prSpeak: prSpeak, v2Speak: v2Speak, mediaPlay: autoMediaPlay, mediaPause: autoMediaPause, kick: bgKick
   };
   window.__examplesTest = {
     standalone: exampleStandalone,
@@ -10675,6 +10787,15 @@ function cleanSpeechText(text, isKo) {
         applyTextSize();
       });
     });
+    document.querySelectorAll("[data-card-vsrc]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.settings.cardVoiceSrc = b.getAttribute("data-card-vsrc") === "phone" ? "phone" : "clip";
+        save();
+        recStop();
+        renderHome();
+        if (cardVoiceSrc() === "clip") cardPrefetchDom();
+      });
+    });
     document.getElementById("autoplay-btn").addEventListener("click", function () {
       state.settings.autoPlay = !state.settings.autoPlay;
       save();
@@ -11117,8 +11238,11 @@ function cleanSpeechText(text, isKo) {
     });
     return p;
   }
-  function prSpeak(text, slow, onDone) {
+  function prSpeakPhone(text, slow, onDone) {
     return speakText(text, { lang: "zh-CN", rate: slow ? 0.6 : 0.85, voice: state._voice }, onDone || null);
+  }
+  function prSpeak(text, slow, onDone) {
+    recSpeak(text, slow, onDone || null, cardClipWanted(), prSpeakPhone, "zh");
   }
   function prKindOf(item) {
     if (item.k) return item.k;
@@ -15285,29 +15409,93 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     if (v2a.el) { v2a.el.onended = v2a.el.onerror = null; try { v2a.el.pause(); } catch (e) {} }
   }
   function v2Speak(text, slow, onDone) {
+    recSpeak(text, slow, onDone, cardClipWanted(), prSpeakPhone, "zh");
+  }
+  /* v59: one-item recorded player shared by card 🔊, quiz, practice, songs, chat. A clip that is not ready within 1.5 s
+     (pack still downloading) is skipped for THIS tap (phone voice, small note); the pack keeps loading so the next tap is instant. */
+  function recStop() { v2Stop(); }
+  var REC_WAIT_MS = 1500;
+  function recSpeak(text, slow, onDone, wantClip, phone, lang) {
     v2Stop();
     try { cancelSpeech(); } catch (e0) {}
-    var tok = v2a.tok, fin = false;
+    var tok = v2a.tok, fin = false, settled = false, timer = null;
     var done = function () { if (fin || tok !== v2a.tok) return; fin = true; if (onDone) onDone(); };
-    var tts = function () { if (fin || tok !== v2a.tok) return; prSpeak(text, slow, done); };
-    if (!bgPackOn() || autoVoiceSrc() !== "clip" || (!/^https?:/.test(location.protocol) && !window.__bgAllowFile)) { tts(); return; }
-    bgClip("zh", text).then(function (c) {
-      if (tok !== v2a.tok) return;
-      if (!c) { tts(); return; }
+    var fall = function (why, loud) {
+      if (fin || tok !== v2a.tok) return;
+      bgv.cardSrc = { kind: "phone", why: why || "휴대폰 음성 설정", at: Date.now() };
+      if (loud) cardNote(why);
+      cardDiagShow();
+      phone(text, slow, done);
+    };
+    if (!wantClip) { fall(bgPackOn() ? "휴대폰 음성 설정" : "녹음 음성 허용 꺼짐", false); return; }
+    timer = setTimeout(function () { if (settled) return; settled = true; fall("녹음 음성을 받는 중이라 이번에는 휴대폰 음성", true); }, REC_WAIT_MS);
+    bgClip(lang || "zh", text).then(function (c) {
+      if (settled) return;   /* timed out: the clip stays cached for the next tap */
+      settled = true; clearTimeout(timer);
+      if (fin || tok !== v2a.tok) return;
+      if (!c) {
+        var w = bgv.clipWhy;
+        if (!bgv.idx) { fall(bgv.idxStale ? "옛 녹음 목록이라 휴대폰 음성" : "녹음 목록을 불러오지 못해 휴대폰 음성", true); return; }
+        if (w === "oldclip") { fall("옛 녹음이라 휴대폰 음성", true); return; }
+        if (w === "pack") { fall("녹음 파일을 받지 못해 휴대폰 음성 (인터넷 확인)", true); return; }
+        fall("녹음 음성 없음 (직접 추가한 항목 등)", false); return;
+      }
       var el = v2a.el || (v2a.el = new Audio());
       el.onended = function () { done(); };
-      el.onerror = function () { tts(); };
+      el.onerror = function () { fall("녹음 재생 오류라 휴대폰 음성", true); };
       try {
+        el.muted = false; el.volume = 1;
         el.src = c.url;
         bgKeepPitch(el);
         el.defaultPlaybackRate = el.playbackRate = slow ? 0.72 : 1;
         bgKeepPitch(el);
+        bgv.cardSrc = { kind: "clip", pack: c.pack, kbps: c.kbps, at: Date.now() };
+        cardDiagShow();
         var pr = el.play();
-        if (pr && pr.catch) pr.catch(function () { tts(); });
-      } catch (e2) { tts(); }
-    }, function () { tts(); });
+        if (pr && pr.catch) pr.catch(function () { fall("재생이 막혀 휴대폰 음성", true); });
+      } catch (e2) { fall("재생 오류라 휴대폰 음성", true); }
+    }, function () { if (settled) return; settled = true; clearTimeout(timer); fall("녹음을 불러오지 못해 휴대폰 음성", true); });
   }
-
+  /* small, unobtrusive note (bottom, fades out) + one line in the settings row */
+  function cardNote(msg) {
+    try {
+      var n = document.getElementById("card-note");
+      if (!n) { n = document.createElement("div"); n.id = "card-note"; n.setAttribute("aria-live", "polite"); document.body.appendChild(n); }
+      n.textContent = msg; n.classList.add("show");
+      clearTimeout(cardNote._t); cardNote._t = setTimeout(function () { n.classList.remove("show"); }, 2600);
+    } catch (e) {}
+  }
+  function cardDiagShow() {
+    var el = document.getElementById("card-vs-diag");
+    if (!el) return;
+    var sr = bgv.cardSrc;
+    el.textContent = !sr ? "" : "마지막 🔊: " + (sr.kind === "clip" ? "녹음 " + sr.kbps + "kbps · 팩 " + String(sr.pack || "").slice(2, 8) : "휴대폰 음성 · " + sr.why);
+  }
+  /* prefetch: the packs behind the 🔊 buttons that are on screen (+ the next few cards), at most 5 packs, so later taps are instant */
+  var _cpT = null;
+  function cardPrefetchDom(extra) {
+    if (_cpT) clearTimeout(_cpT);
+    _cpT = setTimeout(function () {
+      _cpT = null;
+      try {
+        if (!cardClipWanted() || bgHidden()) return;
+        var texts = [], seen = {};
+        var add = function (t) { t = String(t || "").trim(); if (t && !seen[t] && texts.length < 40) { seen[t] = 1; texts.push(t); } };
+        (extra || []).forEach(add);
+        document.querySelectorAll("[data-speak],[data-zh],[data-dy-speak],[data-dy-slow],[data-sh-play]").forEach(function (el) {
+          if (!el.offsetParent) return;
+          add(el.getAttribute("data-speak") || el.getAttribute("data-zh") || el.getAttribute("data-dy-speak") || el.getAttribute("data-dy-slow"));
+        });
+        if (!texts.length) return;
+        bgLoadIndex().then(function (idx) {
+          if (!idx) return;
+          var want = {}, n = 0;
+          texts.forEach(function (t) { var c = idx.clips[bgKey("zh", t)]; if (c && !bgv.bufs[idx.files[c[0]]] && !want[c[0]] && n < 5) { want[c[0]] = 1; n++; } });
+          Object.keys(want).forEach(function (fi) { bgChunk(+fi); });
+        });
+      } catch (e) {}
+    }, 450);
+  }
   /* ---------- 노래로 배우기 ---------- */
   var SG_LS = "zhlearn-mysongs-v1";   /* this phone only — never part of the sync payload */
   var sg = { cur: null, tab: "", py: true, kr: true, loop: -1, gen: 0, q: null, add: false, pre: null };
