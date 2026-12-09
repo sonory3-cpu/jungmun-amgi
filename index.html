@@ -3180,7 +3180,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v57 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v58 · 2026-12-09</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -6585,7 +6585,8 @@ function cleanSpeechText(text, isKo) {
      wait is a short near-silent clip whose 'ended' event drives the next
      step instead of a throttled timer. Anything without a clip falls back to
      speechSynthesis exactly as before. */
-  var bgv = { idx: null, idxP: null, idxTried: false, bufs: {}, bufOrder: [], urls: {}, urlOrder: [], sil: {}, fin: null, timer: null, beat: 0, clipN: 0, ttsN: 0 };
+  var bgv = { idx: null, idxP: null, idxTried: false, bufs: {}, bufOrder: [], urls: {}, urlOrder: [], sil: {}, fin: null, timer: null, beat: 0, clipN: 0, ttsN: 0, src: null, idxAt: 0 };
+  var BG_GEN = 2;   /* v58: audio/index.json "gen" of the current (re-recorded, ~41 kbps) packs; an index without it is never used */
   function bgOn() { return state.settings.autoBg !== false; }
   function bgPackOn() { return state.settings.autoVoicePack !== false; }
   /* v56/v57: which voice 자동학습 uses. "clip" (default since v57) = recorded packs; "card" = the same device voice as the 🔊 card buttons.
@@ -6618,6 +6619,25 @@ function cleanSpeechText(text, isKo) {
     };
     return go();
   }
+  /* v58: whenever the index in use is replaced, every decoded pack / clip URL made from the old one is dropped
+     (they were keyed by position / text only, so an old pack could be sliced with a new index) */
+  function bgSig(idx) {
+    if (!idx) return "";
+    if (idx._sig) return idx._sig;
+    var n = 0, t = 0;
+    for (var k in idx.clips) { var c = idx.clips[k]; n++; t = (t + c[0] * 131 + c[1] * 31 + c[2] * 7 + (c[3] || 0)) % 1000000007; }
+    return (idx._sig = [idx.gen, idx.files.length, idx.files[0], idx.files[idx.files.length - 1], n, t].join("|"));
+  }
+  function bgSetIdx(idx) {
+    if (bgv.idx === idx) return;
+    if (bgv.idx && idx && bgSig(bgv.idx) === bgSig(idx)) { bgv.idx = idx; return; }   /* same content: keep what is decoded */
+    if (bgv.idx) {
+      Object.keys(bgv.urls).forEach(function (k) { try { URL.revokeObjectURL(bgv.urls[k]); } catch (e) {} });
+      bgv.urls = {}; bgv.urlOrder = []; bgv.bufs = {}; bgv.bufOrder = [];
+    }
+    bgv.idx = idx;
+  }
+  function bgIdxCurrent(j) { return !!(j && j.clips && j.files && Array.isArray(j.files) && j.gen >= BG_GEN); }
   function bgLoadIndex(force) {
     if (bgv.idx && !force) return Promise.resolve(bgv.idx);
     if (bgv.idxP) return bgv.idxP;
@@ -6631,8 +6651,15 @@ function cleanSpeechText(text, isKo) {
       if (seq !== bgv.idxSeq) return bgv.idx;
       bgv.idxP = null;
       var idx = j && j.clips && j.files ? j : null;
-      if (idx && net) { bgv.idx = idx; bgv.idxErr = null; setTimeout(function () { bgCleanOldPacks(idx); bgKeepStorage(); }, 1500); }
-      else if (!bgv.idx || (idx && idx !== bgv.idx && !bgv.idxFromNet)) bgv.idx = idx;
+      /* v58: an index that is not the current generation (an old saved copy) is never used and its saved copy is removed */
+      if (idx && !bgIdxCurrent(idx)) {
+        bgv.idxStale = (net ? "network" : "saved") + " index without gen";
+        try { if (window.caches) caches.open("zhlearn-audio-v1").then(function (c) { return c.delete(new URL("audio/index.json", location.href).pathname); }).catch(function () {}); } catch (eDel) {}
+        idx = null;
+        if (net) { bgv.idxErr = "audio/index.json is not the current generation"; }
+      }
+      if (idx && net) { bgSetIdx(idx); bgv.idxAt = Date.now(); bgv.idxErr = null; bgv.idxStale = null; setTimeout(function () { bgCleanOldPacks(idx); bgKeepStorage(); }, 1500); }
+      else if (!bgv.idx || (idx && idx !== bgv.idx && !bgv.idxFromNet)) bgSetIdx(idx);
       if (idx && net) bgv.idxFromNet = true;
       if (force && idx && !net && bgv.idxFromNet) return bgv.idx;   /* keep the newer index we already had */
       return bgv.idx;
@@ -6672,42 +6699,67 @@ function cleanSpeechText(text, isKo) {
     return Promise.resolve(done());
   }
   function bgShowDiag() {
+    var vm = /v\d+/.exec((document.getElementById("app-ver") || {}).textContent || "");
+    var gen = bgv.idx && bgv.idx.gen ? bgv.idx.gen : (bgv.idxStale ? "옛 목록 거부" : "?");
+    var sr = bgv.src, st = !sr ? "아직 재생 전"
+      : sr.kind === "clip" ? "녹음 " + sr.kbps + "kbps · 팩 " + String(sr.pack || "").slice(2, 8)
+      : sr.kind === "hold" ? "멈춤 · " + sr.why
+      : "폰 음성 · " + sr.why;
+    var line = (vm ? vm[0] + " · " : "") + "녹음 세대 " + gen + " · 마지막 소리: " + st;
     var t = "음성: " + (autoVoiceSrc() === "clip" ? "녹음" : "카드와 같은 음성") + " · 녹음 " + bgv.clipN + "번 · 기기 " + bgv.ttsN + "번";
     var why = bgv.ttsN && bgv.lastFallback ? " · 마지막 이유: " + bgv.lastFallback.reason : "";
     var a = document.getElementById("ap-hq");
-    if (a) { a.textContent = t + why; a.hidden = !(bgv.ttsN && autoVoiceSrc() === "clip"); }
+    if (a) { a.textContent = line; a.hidden = false; }
     var b = document.getElementById("auto-voice-diag");
-    if (b) b.textContent = t + why + (bgv.diag ? " · 저장된 최신 팩 " + (bgv.diag.packsSaved == null ? "?" : bgv.diag.packsSaved) + (bgv.diag.packsTotal ? "/" + bgv.diag.packsTotal : "") + "개" + (bgv.diag.packsOld ? " · 옛 녹음 " + bgv.diag.packsOld + "개(곧 지워져요)" : "") + (bgv.diag.usedMB != null ? " · 저장공간 " + bgv.diag.usedMB + "MB" : "") : "");
+    if (b) b.textContent = line + " · " + t + why + (bgv.diag ? " · 저장된 최신 팩 " + (bgv.diag.packsSaved == null ? "?" : bgv.diag.packsSaved) + (bgv.diag.packsTotal ? "/" + bgv.diag.packsTotal : "") + "개" + (bgv.diag.packsOld ? " · 옛 녹음 " + bgv.diag.packsOld + "개(곧 지워져요)" : "") + (bgv.diag.usedMB != null ? " · 저장공간 " + bgv.diag.usedMB + "MB" : "") : "");
   }
-  /* v46: drop recorded-voice packs that the current index no longer lists (old lower-quality recordings).
-     Only runs with an index that was loaded from the network and lists packs; never touches listed packs,
-     audio/index.json, or other caches. Runs in idle time so the screen is not held up. */
+  /* v46/v58: purge every legacy recorded-voice store. Only runs with an index that was loaded from the network and is the
+     current generation. Removes, in idle time and in small batches:
+       - any /audio/ entry in a zhlearn-audio-* cache that the current index does not list (old packs of any name, stray files),
+         except audio/index.json itself;
+       - whole zhlearn-audio-* caches other than zhlearn-audio-v1, and zhlearn-art-* caches other than the current art cache
+         (the current art cache is not touched);
+       - /audio/ entries that an old service worker may have left in an app-shell cache (zhlearn-shell-*);
+       - IndexedDB databases whose name mentions audio/clip/voice/tts (this app never created any: always empty here).
+     Listed packs, the index and zhlearn-art-v40 are never touched. */
   function bgCleanOldPacks(idx) {
     try {
-      if (!window.caches || !idx || idx !== bgv.idx || !bgv.idxFromNet) return;
-      if (!Array.isArray(idx.files) || !idx.files.length || !idx.files.every(function (f) { return typeof f === "string" && /^p-[0-9a-f]+\.bin$/.test(f); })) return;
-      var keep = {};
+      if (!window.caches || !idx || idx !== bgv.idx || !bgv.idxFromNet || !bgIdxCurrent(idx)) return;
+      if (!idx.files.length || !idx.files.every(function (f) { return typeof f === "string" && /^p-[0-9a-f]+\.bin$/.test(f); })) return;
+      var keep = {}, idxPath = new URL("audio/index.json", location.href).pathname;
       idx.files.forEach(function (f) { keep[new URL("audio/" + f, location.href).pathname] = 1; });
-      var idle = window.requestIdleCallback ? function (fn) { requestIdleCallback(fn, { timeout: 5000 }); } : function (fn) { setTimeout(fn, 50); };
-      caches.keys().then(function (names) {
-        names.filter(function (n) { return /^zhlearn-audio/.test(n); }).forEach(function (n) {
-          caches.open(n).then(function (c) {
-            return c.keys().then(function (reqs) {
-              var del = reqs.filter(function (q) {
-                var pth = new URL(q.url).pathname;
-                return /\/audio\/p-[^/]+\.bin$/.test(pth) && !keep[pth];
-              });
-              var i = 0, removed = 0;
-              var step = function () {
-                if (i >= del.length) { if (removed) console.info("[v46] old recorded-voice packs removed: " + removed); return; }
-                var batch = del.slice(i, i + 20); i += 20;
-                Promise.all(batch.map(function (q) { return c.delete(q).then(function (d) { if (d) removed++; }, function () {}); })).then(function () { idle(step); });
-              };
-              idle(step);
-            });
+      var idle = window.requestIdleCallback ? function (fn) { requestIdleCallback(fn, { timeout: 3000 }); } : function (fn) { setTimeout(fn, 50); };
+      var sweep = function (c, pred, tag) {
+        return c.keys().then(function (reqs) {
+          var del = reqs.filter(function (q) { return pred(new URL(q.url).pathname); });
+          var i = 0, removed = 0;
+          return new Promise(function (ok) {
+            var step = function () {
+              if (i >= del.length) { if (removed) { bgv.purged = (bgv.purged || 0) + removed; console.info("[v58] legacy recorded-voice entries removed (" + tag + "): " + removed); } ok(); return; }
+              var batch = del.slice(i, i + 20); i += 20;
+              Promise.all(batch.map(function (q) { return c.delete(q).then(function (d) { if (d) removed++; }, function () {}); })).then(function () { idle(step); });
+            };
+            idle(step);
           });
         });
+      };
+      caches.keys().then(function (names) {
+        names.forEach(function (n) {
+          if (/^zhlearn-audio-/.test(n)) {
+            if (n !== "zhlearn-audio-v1") { caches.delete(n).then(function (d) { if (d) { bgv.purged = (bgv.purged || 0) + 1; console.info("[v58] legacy cache removed: " + n); } }, function () {}); return; }
+            caches.open(n).then(function (c) { return sweep(c, function (p) { return /\/audio\//.test(p) && p !== idxPath && !keep[p]; }, n); });
+          } else if (/^zhlearn-art-/.test(n) && n !== ART_CACHE) {
+            caches.delete(n).then(function (d) { if (d) console.info("[v58] legacy cache removed: " + n); }, function () {});
+          } else if (/^zhlearn-shell-/.test(n)) {
+            caches.open(n).then(function (c) { return sweep(c, function (p) { return /\/audio\//.test(p); }, n); });
+          }
+        });
       }).catch(function () {});
+      try {
+        if (window.indexedDB && indexedDB.databases) indexedDB.databases().then(function (dbs) {
+          (dbs || []).forEach(function (d) { if (d && d.name && /audio|clip|voice|tts/i.test(d.name)) { try { indexedDB.deleteDatabase(d.name); console.info("[v58] legacy IndexedDB removed: " + d.name); } catch (e) {} } });
+        }, function () {});
+      } catch (eIdb) {}
     } catch (e) {}
   }
   /* re-read audio/index.json (a pack was missing: this session may still hold an older index) */
@@ -6719,30 +6771,28 @@ function cleanSpeechText(text, isKo) {
     bgv.idxP = null;
     bgv.reloadP = bgLoadIndex(true).then(function (idx) {
       bgv.reloadP = null;
-      if (idx && idx !== old) {
-        Object.keys(bgv.urls).forEach(function (k) { try { URL.revokeObjectURL(bgv.urls[k]); } catch (e) {} });
-        bgv.urls = {}; bgv.urlOrder = []; bgv.bufs = {}; bgv.bufOrder = [];
-      }
       return idx;
     }, function () { bgv.reloadP = null; return bgv.idx; });
     return bgv.reloadP;
   }
   function bgChunk(fi) {
-    if (bgv.bufs[fi]) return Promise.resolve(bgv.bufs[fi]);
     var idx = bgv.idx;
     if (!idx || !idx.files[fi]) return Promise.resolve(null);
-    if (!bgv.bufs["p" + fi]) {
-      bgv.bufs["p" + fi] = bgFetch(bgUrl("audio/" + idx.files[fi]), undefined, 3).then(function (r) {
+    var nm = idx.files[fi];   /* v58: keyed by pack name, never by position */
+    if (bgv.bufs[nm]) return Promise.resolve(bgv.bufs[nm]);
+    if (!bgv.bufs["p:" + nm]) {
+      bgv.bufs["p:" + nm] = bgFetch(bgUrl("audio/" + nm), undefined, 3).then(function (r) {
         return r.ok ? r.arrayBuffer() : (r.status === 404 || r.status === 410 ? "missing" : null);
       }).then(function (b) {
-        delete bgv.bufs["p" + fi];
+        delete bgv.bufs["p:" + nm];
         if (!b || b === "missing") return b;
-        bgv.bufs[fi] = b; bgv.bufOrder.push(fi);
+        if (bgv.idx !== idx) return null;   /* the index was replaced while this pack was loading */
+        bgv.bufs[nm] = b; bgv.bufOrder.push(nm);
         while (bgv.bufOrder.length > 24) { var old = bgv.bufOrder.shift(); delete bgv.bufs[old]; }
         return b;
-      }, function () { delete bgv.bufs["p" + fi]; return null; });
+      }, function () { delete bgv.bufs["p:" + nm]; return null; });
     }
-    return bgv.bufs["p" + fi];
+    return bgv.bufs["p:" + nm];
   }
   function bgHasClip(lang, text) { return !!(bgPackOn() && bgv.idx && bgv.idx.clips[bgKey(lang, text)]); }
   function bgClip(lang, text, retried) {
@@ -6750,8 +6800,12 @@ function cleanSpeechText(text, isKo) {
     return bgLoadIndex().then(function (idx) {
       if (!idx) return null;
       var k = bgKey(lang, text), c = idx.clips[k];
-      if (!c) return null;
-      if (bgv.urls[k]) return { url: bgv.urls[k], ms: c[3] || 0 };
+      bgv.clipWhy = null;
+      if (!c) { bgv.clipWhy = "nokey"; return null; }
+      var kbps = c[3] ? Math.round(c[2] * 8 / c[3] * 10) / 10 : 0, pk = idx.files[c[0]] || "";
+      /* v58: the old (pre-v45) recordings were 16–24 kbps, the current ones 33.6–48.3 kbps: a clip below 29 kbps is never played */
+      if (c[3] && kbps < 29) { bgv.clipWhy = "oldclip"; bgv.oldClipN = (bgv.oldClipN || 0) + 1; return null; }
+      if (bgv.urls[k]) return { url: bgv.urls[k], ms: c[3] || 0, pack: pk, kbps: kbps, key: k };
       return bgChunk(c[0]).then(function (buf) {
         if (buf === "missing" && !retried) {
           return bgReloadIndex().then(function (nidx) {
@@ -6759,11 +6813,12 @@ function cleanSpeechText(text, isKo) {
             return bgClip(lang, text, true);
           });
         }
-        if (!buf || buf === "missing") return null;
+        if (!buf || buf === "missing") { bgv.clipWhy = "pack"; return null; }
+        if (bgv.idx !== idx) return bgClip(lang, text, retried);   /* index replaced meanwhile: start over with the current one */
         var u = URL.createObjectURL(new Blob([buf.slice(c[1], c[1] + c[2])], { type: idx.type || "audio/mpeg" }));
         bgv.urls[k] = u; bgv.urlOrder.push(k);
         while (bgv.urlOrder.length > 400) { var o = bgv.urlOrder.shift(); try { URL.revokeObjectURL(bgv.urls[o]); } catch (e) {} delete bgv.urls[o]; }
-        return { url: u, ms: c[3] || 0 };
+        return { url: u, ms: c[3] || 0, pack: pk, kbps: kbps, key: k };
       });
     }).catch(function () { return null; });
   }
@@ -6844,7 +6899,7 @@ function cleanSpeechText(text, isKo) {
   function bgSilenceUrl(ms) {
     var k = Math.max(1, Math.round(ms / 100));
     if (bgv.sil[k]) return bgv.sil[k];
-    var sr = 8000, n = Math.round(sr * k / 10), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    var sr = 48000, n = Math.round(sr * k / 10), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);   /* v58: 48 kHz like the recorded clips (was 8 kHz) */
     var ws = function (o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
     ws(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); ws(8, "WAVE"); ws(12, "fmt ");
     v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -6873,6 +6928,7 @@ function cleanSpeechText(text, isKo) {
   function bgLogFallback(reason, lang, text) {
     bgv.ttsN++;
     bgv.lastFallback = { reason: reason, lang: lang, text: text, at: Date.now() };
+    bgv.src = { kind: "tts", why: reason, at: Date.now() };
     if (!bgv.chkAt || Date.now() - bgv.chkAt > 30000) { bgv.chkAt = Date.now(); bgSelfCheck("fallback"); } else bgShowDiag();
     try { console.info("[v47] auto-study: 기기 음성(TTS)으로 읽어요 · 이유: " + reason + " · " + lang + " · " + String(text).slice(0, 30)); } catch (e) {}
   }
@@ -6885,12 +6941,32 @@ function cleanSpeechText(text, isKo) {
       if (!alive()) return;
       bgPlay(c.url, bgRate(), c.ms / bgRate(), function (ok, why) {
         if (!alive()) return;
-        if (ok) { done(); return; }
+        if (ok) { bgv.heldKey = null; bgv.heldN = 0; done(); return; }
         if (tries < BG_PLAY_RETRY_MS.length) {
           var wait = BG_PLAY_RETRY_MS[tries++];
           bgv.retryN = (bgv.retryN || 0) + 1;
           try { console.info("[v47] auto-study: 녹음 음성 재생이 막혀 다시 시도해요 (" + tries + "/" + BG_PLAY_RETRY_MS.length + ", " + (why || "") + ")"); } catch (e) {}
+          if (/^media-error/.test(why || "") && c.key) {
+            /* v58: the clip URL itself is bad: drop it and rebuild the clip from its pack */
+            try { URL.revokeObjectURL(bgv.urls[c.key]); } catch (e1) {}
+            delete bgv.urls[c.key];
+            bgClip(lang, text).then(function (c2) { setTimeout(function () { attempt(c2 || c); }, wait); });
+            return;
+          }
           setTimeout(function () { attempt(c); }, wait);
+          return;
+        }
+        /* v58: with the screen on and 녹음 음성 chosen, a clip that exists but would not play is NOT replaced by the phone's
+           voice. The session stops with the reason; the resume tap (a user gesture) tries the same clip again.
+           Only if that second try fails as well is the phone's voice used (and shown). */
+        if (!bgHidden() && autoVoiceSrc() === "clip" && !(bgv.heldKey === text && bgv.heldN >= 1)) {
+          bgv.heldKey = text; bgv.heldN = 1;
+          bgv.src = { kind: "hold", why: "재생이 막힘 (" + (why || "unknown") + ")", at: Date.now() };
+          bgv.holdN = (bgv.holdN || 0) + 1;
+          autoPause();
+          setPhase("녹음 음성을 재생하지 못했어요 · 재생을 누르면 다시 시도해요");
+          bgShowDiag();
+          try { console.info("[v58] auto-study: 녹음 음성 재생이 막혀 멈췄어요 · 재생을 누르면 다시 시도해요 · " + (why || "")); } catch (e2) {}
           return;
         }
         bgLogFallback("녹음 음성은 있지만 재생하지 못함 (" + (why || "unknown") + ")", lang, text);
@@ -6899,9 +6975,19 @@ function cleanSpeechText(text, isKo) {
     };
     bgClip(lang, text).then(function (c) {
       if (!alive()) return;
-      if (!c) { bgLogFallback(bgv.idx ? "이 문장의 녹음 음성이 없음" : "녹음 음성 목록(audio/index.json)을 불러오지 못함", lang, text); fallback(); return; }
+      if (!c) {
+        var why = bgv.clipWhy === "oldclip" ? "옛(저화질) 녹음이라 쓰지 않음"
+          : bgv.clipWhy === "pack" ? "녹음 음성 파일을 받지 못함 (인터넷 확인)"
+          : bgv.idx ? "이 문장의 녹음 음성이 없음"
+          : bgv.idxStale ? "저장된 녹음 목록이 옛 버전이라 쓰지 않음 (" + bgv.idxStale + ")"
+          : "녹음 음성 목록(audio/index.json)을 불러오지 못함";
+        if (bgv.clipWhy === "oldclip") { try { bgReloadIndex(); } catch (eR) {} }
+        bgLogFallback(why, lang, text); fallback(); return;
+      }
       onStart();
       bgv.clipN++;
+      bgv.src = { kind: "clip", pack: c.pack, kbps: c.kbps, at: Date.now() };
+      bgShowDiag();
       attempt(c);
     });
   }
@@ -7000,7 +7086,17 @@ function cleanSpeechText(text, isKo) {
     }, 6000);
   }
   /* coming back to the screen: re-take the wake lock and un-stick a stalled step */
+  /* v58: back from another app (visible / pageshow / resume): re-read the current audio/index.json (at most every 30 s,
+     online only). If the index in use differs, every pack and clip URL made from the old one is dropped (bgSetIdx). */
+  function bgOnReturn() {
+    try {
+      if (!bgPackOn() || !/^https?:/.test(location.protocol) || navigator.onLine === false) return;
+      if (bgv.idxAt && Date.now() - bgv.idxAt < 30000) return;
+      if (!bgv.idxP) bgLoadIndex(true);
+    } catch (e) {}
+  }
   function bgOnVisible() {
+    bgOnReturn();
     if (!auto.running || auto.paused || state.view !== "autoplay") return;
     requestWake();
     var el = document.getElementById("auto-silence");
@@ -7184,6 +7280,7 @@ function cleanSpeechText(text, isKo) {
       });
       return;
     }
+    if (!step._tts) { bgv.src = { kind: "tts", why: bgPackOn() ? "카드와 같은 음성 설정" : "녹음 음성 허용 꺼짐", at: Date.now() }; bgShowDiag(); }
     speakText(text, {
       lang: lang,
       rate: rate,
@@ -7370,7 +7467,7 @@ function cleanSpeechText(text, isKo) {
       else { autoSystemResumeSoon(); bgOnVisible(); }
     });
     window.addEventListener("pagehide", hide("hidden"));
-    window.addEventListener("pageshow", function () { autoSystemResumeSoon(); });
+    window.addEventListener("pageshow", function () { autoSystemResumeSoon(); bgOnReturn(); });
     document.addEventListener("freeze", hide("hidden"));
     document.addEventListener("resume", function () { autoSystemResumeSoon(); bgOnVisible(); });
     window.addEventListener("blur", function () {

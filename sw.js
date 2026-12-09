@@ -1,6 +1,6 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v57";
+const CACHE = "zhlearn-shell-v58";
 /* v54: the page (index.html) is one big file; keep ONE copy of it for every in-scope navigation
    (start_url ./?source=pwa, ./, ./index.html ...) under this key. */
 const PAGE_KEY = new URL("./index.html", self.location).href;
@@ -28,9 +28,10 @@ self.addEventListener("message", (e) => {
   else if (d.op === "put" && d.url && d.buf) ART_MEM.set(d.url, { buf: d.buf, type: d.mime || "image/png" });
 });
 self.addEventListener("activate", (e) => {
-  /* v55: only OLD APP-SHELL caches are ever deleted here. The recorded-voice cache (zhlearn-audio-*) and the
-     artwork cache (zhlearn-art-*) are never touched, whatever their names or versions. */
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^zhlearn-shell-/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  /* v58: every zhlearn cache that is not one of the three current names is a leftover and is deleted:
+     old app shells, old artwork caches (zhlearn-art-v19…v39) and any other recorded-voice cache name.
+     The current zhlearn-art-v40 and zhlearn-audio-v1 are never touched here (the saved packs stay). */
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^zhlearn-(shell|art|audio)-/.test(k) && k !== CACHE && k !== ART_CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
