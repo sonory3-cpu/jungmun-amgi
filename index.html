@@ -2682,13 +2682,21 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       </div>
     </div>
     <div class="auto-block">
+      <h2>자동학습 음성</h2>
+      <div class="opts" id="auto-vsrc">
+        <button type="button" class="opt wide on" data-auto-vsrc="card">카드와 같은 음성<small>카드의 🔊 버튼과 같은 폰 음성으로 읽어요 (기본)</small></button>
+        <button type="button" class="opt wide" data-auto-vsrc="clip">녹음 음성<small>미리 녹음한 음성 파일로 읽어요 (인터넷·저장 공간 사용)</small></button>
+      </div>
+      <p class="note" id="auto-vsrc-hint" style="margin:8px 0 0;font-size:.8rem"></p>
+    </div>
+    <div class="auto-block">
       <h2>화면 꺼짐·백그라운드</h2>
       <div class="row" style="padding:0;border:0">
         <label>화면 꺼져도 계속 듣기<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">화면을 끄거나 다른 앱으로 가도 계속 읽어요. 전화가 오면 멈췄다가 끝나면 이어서 들어요.</small></label>
         <button type="button" class="icon-btn" id="auto-bg-btn" aria-pressed="true" style="width:auto;padding:0 14px;font-size:13px;font-weight:700">켜짐</button>
       </div>
       <div class="row" style="padding:0;border:0">
-        <label>녹음 음성 사용<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">미리 녹음한 음성 파일로 읽어 화면이 꺼져도 끊기지 않아요. 녹음이 없는 항목은 기기 음성으로 읽어요.</small></label>
+        <label>녹음 음성 허용<small style="display:block;font-size:.8rem;color:var(--muted);font-weight:600">끄면 녹음 음성을 전혀 쓰지 않아요. 켜 두면 화면이 꺼졌을 때 (또는 위에서 “녹음 음성”을 고르면) 녹음 파일로 읽어 끊기지 않아요. 녹음이 없는 항목은 기기 음성으로 읽어요.</small></label>
         <button type="button" class="icon-btn" id="auto-pack-btn" aria-pressed="true" style="width:auto;padding:0 14px;font-size:13px;font-weight:700">켜짐</button>
       </div>
       <div class="row" style="padding:0;border:0">
@@ -3172,7 +3180,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v55 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v56 · 2026-12-09</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -6540,6 +6548,13 @@ function cleanSpeechText(text, isKo) {
       var b = document.getElementById(a[0]);
       if (b) { b.setAttribute("aria-pressed", a[1] ? "true" : "false"); b.textContent = a[1] ? "켜짐" : "꺼짐"; }
     });
+    document.querySelectorAll("[data-auto-vsrc]").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-auto-vsrc") === autoVoiceSrc());
+    });
+    var vh = document.getElementById("auto-vsrc-hint");
+    if (vh) vh.textContent = autoVoiceSrc() === "clip"
+      ? "녹음 음성으로 읽어요. 처음 듣는 항목은 인터넷으로 받아 와요."
+      : "카드의 🔊와 같은 폰 음성으로 읽어요." + (s.autoBg !== false && s.autoVoicePack !== false ? " 화면이 꺼지면 끊기지 않도록 녹음 음성으로 바뀌어요." : "");
     bgPackStatus();
     var exOn = s.autoEx !== false, exKrOn = s.autoExKr !== false;
     var exb = document.getElementById("auto-ex-btn"), exkb = document.getElementById("auto-exkr-btn");
@@ -6573,6 +6588,14 @@ function cleanSpeechText(text, isKo) {
   var bgv = { idx: null, idxP: null, idxTried: false, bufs: {}, bufOrder: [], urls: {}, urlOrder: [], sil: {}, fin: null, timer: null, beat: 0, clipN: 0, ttsN: 0 };
   function bgOn() { return state.settings.autoBg !== false; }
   function bgPackOn() { return state.settings.autoVoicePack !== false; }
+  /* v56: which voice 자동학습 uses. "card" (default) = the same device voice as the 🔊 card buttons; "clip" = recorded packs.
+     With "card", a hidden page (screen off) still uses recorded clips because the phone's speech engine stops there. */
+  function autoVoiceSrc() { return state.settings.autoVoiceSrc === "clip" ? "clip" : "card"; }
+  function autoClipWanted() {
+    if (!bgPackOn()) return false;
+    if (autoVoiceSrc() === "clip") return true;
+    return bgOn() && bgHidden();
+  }
   function bgHidden() { return document.visibilityState === "hidden"; }
   function bgKey(lang, text) {
     var ko = /^ko/i.test(lang || "");
@@ -6628,7 +6651,7 @@ function cleanSpeechText(text, isKo) {
     var o = {
       why: why || "check", proto: location.protocol, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
       idx: !!bgv.idx, idxNet: !!bgv.idxFromNet, clips: bgv.idx ? Object.keys(bgv.idx.clips).length : 0, idxErr: bgv.idxErr || null,
-      packOn: bgPackOn(), clipN: bgv.clipN, ttsN: bgv.ttsN, last: bgv.lastFallback ? bgv.lastFallback.reason : null, persisted: bgv.persisted
+      packOn: bgPackOn(), voiceSrc: autoVoiceSrc(), clipN: bgv.clipN, ttsN: bgv.ttsN, last: bgv.lastFallback ? bgv.lastFallback.reason : null, persisted: bgv.persisted
     };
     var done = function () { bgv.diag = o; try { console.info("[v55] 녹음 음성 점검 " + JSON.stringify(o)); } catch (e) {} bgShowDiag(); return o; };
     try {
@@ -6642,10 +6665,10 @@ function cleanSpeechText(text, isKo) {
     return Promise.resolve(done());
   }
   function bgShowDiag() {
-    var t = "녹음 음성 " + bgv.clipN + "번 · 기기 음성 " + bgv.ttsN + "번";
+    var t = "음성: " + (autoVoiceSrc() === "clip" ? "녹음" : "카드와 같은 음성") + " · 녹음 " + bgv.clipN + "번 · 기기 " + bgv.ttsN + "번";
     var why = bgv.ttsN && bgv.lastFallback ? " · 마지막 이유: " + bgv.lastFallback.reason : "";
     var a = document.getElementById("ap-hq");
-    if (a) { a.textContent = t + why; a.hidden = !bgv.ttsN; }
+    if (a) { a.textContent = t + why; a.hidden = !(bgv.ttsN && autoVoiceSrc() === "clip"); }
     var b = document.getElementById("auto-voice-diag");
     if (b) b.textContent = t + why + (bgv.diag ? " · 저장된 팩 " + (bgv.diag.packsSaved == null ? "?" : bgv.diag.packsSaved) + "개" + (bgv.diag.usedMB != null ? " · 저장공간 " + bgv.diag.usedMB + "MB" : "") : "");
   }
@@ -6752,7 +6775,7 @@ function cleanSpeechText(text, isKo) {
     return out;
   }
   function bgPrefetch(from, n) {
-    if (!bgPackOn()) return;
+    if (!bgPackOn() || autoVoiceSrc() !== "clip") return;
     bgLoadIndex().then(function (idx) {
       if (!bgv.chk0) { bgv.chk0 = 1; bgSelfCheck(idx ? "start" : "start-no-index"); }
       if (!idx || !auto.queue.length) return;
@@ -7138,7 +7161,7 @@ function cleanSpeechText(text, isKo) {
     if (!text) { done(); return; }
     var lang = step.lang === "ko" ? "ko-KR" : "zh-CN";
     var rate = autoSpeed().rate;
-    if (bgPackOn() && !step._tts) {
+    if (autoClipWanted() && !step._tts) {
       bgSpeakStep(step, text, gen, function () { applyMediaStep(auto.queue[auto.index], step, true); }, function () {
         auto.intr = 0;
         done();
@@ -10605,6 +10628,13 @@ function cleanSpeechText(text, isKo) {
     document.querySelectorAll("[data-auto-wait]").forEach(function (b) {
       b.addEventListener("click", function () {
         state.settings.autoNextWait = +b.getAttribute("data-auto-wait");
+        save();
+        renderAutoSetup();
+      });
+    });
+    document.querySelectorAll("[data-auto-vsrc]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.settings.autoVoiceSrc = b.getAttribute("data-auto-vsrc");
         save();
         renderAutoSetup();
       });
@@ -15146,7 +15176,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     var tok = v2a.tok, fin = false;
     var done = function () { if (fin || tok !== v2a.tok) return; fin = true; if (onDone) onDone(); };
     var tts = function () { if (fin || tok !== v2a.tok) return; prSpeak(text, slow, done); };
-    if (!bgPackOn() || (!/^https?:/.test(location.protocol) && !window.__bgAllowFile)) { tts(); return; }
+    if (!bgPackOn() || autoVoiceSrc() !== "clip" || (!/^https?:/.test(location.protocol) && !window.__bgAllowFile)) { tts(); return; }
     bgClip("zh", text).then(function (c) {
       if (tok !== v2a.tok) return;
       if (!c) { tts(); return; }
