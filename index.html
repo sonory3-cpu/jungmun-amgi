@@ -3196,7 +3196,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v52 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v53 · 2026-12-09</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -3441,7 +3441,68 @@ var ZHSync = (function () {
     }
     return JSON.stringify(sortObj(p));
   }
-  return { newerEntry: newerEntry, merge: merge, norm: norm, canon: canon, prune: prune, newerCard: newerCard, streakFrom: streakFrom, seoulDate: seoulDate };
+  /* ===== v53: 이어하기 기록 동기화 =====
+     resume = { man:{key:rec}, aut:{key:rec}, last:rec|null }. 기록마다 t(고친 시각). 지운 기록은 무덤 { del:1, t }.
+     같은 key 는 t 가 늦은 쪽, 같으면 무덤이 이겨요. 진도 모두 지우기(resetAt)보다 오래된 기록은 버려요.
+     예전 앱이 올린 자료에는 resume 이 없어요 → 빈 것으로 보고 합쳐요 (이쪽 기록은 그대로). */
+  function rsNormMap(m) {
+    m = obj(m);
+    var out = {};
+    Object.keys(m).forEach(function (k) { var e = m[k]; if (e && typeof e === "object" && !Array.isArray(e)) out[k] = e; });
+    return out;
+  }
+  function rsNormRec(x) {
+    x = obj(x);
+    var last = x.last && typeof x.last === "object" && !Array.isArray(x.last) ? x.last : null;
+    return { man: rsNormMap(x.man), aut: rsNormMap(x.aut), last: last };
+  }
+  function rsHas(x) { return !!(x && (Object.keys(x.man).length || Object.keys(x.aut).length || x.last)); }
+  function rsPick(x, y) {
+    if (!x) return y;
+    if (!y) return x;
+    var tx = +x.t || 0, ty = +y.t || 0;
+    if (tx !== ty) return tx > ty ? x : y;
+    if (!!x.del !== !!y.del) return x.del ? x : y;
+    if (!!x.qdrop !== !!y.qdrop) return x.qdrop ? y : x;   /* 섞은 순서를 줄여 보낸 쪽보다 순서가 있는 쪽 */
+    return JSON.stringify(x) >= JSON.stringify(y) ? x : y;
+  }
+  function rsMergeMap(a, b, R) {
+    var out = {}, keys = {};
+    Object.keys(a).forEach(function (k) { keys[k] = 1; });
+    Object.keys(b).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var w = rsPick(a[k], b[k]);
+      if (!w) return;
+      if (R && !w.del && (+w.t || 0) < R) return;
+      out[k] = w;
+    });
+    return out;
+  }
+  function rsMerge(a, b, R) {
+    a = rsNormRec(a); b = rsNormRec(b);
+    var last = rsPick(a.last, b.last);
+    if (last && R && !last.del && (+last.t || 0) < R) last = null;
+    return { man: rsMergeMap(a.man, b.man, R), aut: rsMergeMap(a.aut, b.aut, R), last: last };
+  }
+  var _merge = merge;
+  merge = function (a, b) {
+    var out = _merge(a, b);
+    var rs = rsMerge(obj(a).resume, obj(b).resume, out.resetAt || 0);
+    if (rsHas(rs)) out.resume = rs;
+    return out;
+  };
+  var _canon = canon;
+  canon = function (p) {
+    var c = _canon(p), r = rsNormRec(obj(p).resume);
+    if (!rsHas(r)) return c;
+    function so(o) {
+      if (Array.isArray(o)) return o.map(so);   /* 섞은 순서는 순서까지 비교해요 */
+      if (o && typeof o === "object") { var x = {}; Object.keys(o).sort().forEach(function (k) { x[k] = so(o[k]); }); return x; }
+      return o;
+    }
+    return c + "|rs:" + JSON.stringify(so(r));
+  };
+  return { newerEntry: newerEntry, merge: merge, norm: norm, canon: canon, prune: prune, newerCard: newerCard, streakFrom: streakFrom, seoulDate: seoulDate, resumeMerge: rsMerge };
 })();
 if (typeof module !== "undefined") module.exports = ZHSync;
 </script>
@@ -5602,7 +5663,8 @@ function cleanSpeechText(text, isKo) {
       loop: state.settings.autoLoop,
       speed: state.settings.autoSpeed,
       queue: auto.queue.map(function (it) { return autoKeyOf(it); }),
-      index: auto.index
+      index: auto.index,
+      t: Date.now()
     };
     try { rsRecAuto(state.autoPos, auto.queue[auto.index]); } catch (eRs) { if (window.console) console.error("rs auto", eRs); }
     save();
@@ -5615,11 +5677,14 @@ function cleanSpeechText(text, isKo) {
   function autoIdentOf(p) { return p && (p.srcKey || ("w|" + p.deck)); }
   function apLen(p) { return p ? (p.queue ? p.queue.length : (p.n || 0)) : 0; }
   function autoPosFor(ident) {
-    var id = ident || autoIdentNow(), p = state.autoPos;
-    if (p && p.queue && p.queue.length && autoIdentOf(p) === id && (p.index || 0) < p.queue.length) return p;
-    var e = rsStore().aut["a:" + id];
-    if (e && e.n && (e.index || 0) < e.n) return e;
-    return null;
+    var id = ident || autoIdentNow(), p = state.autoPos, e = rsStore().aut["a:" + id];
+    var pOk = !!(p && p.queue && p.queue.length && autoIdentOf(p) === id && (p.index || 0) < p.queue.length);
+    if (e && e.del && !(pOk && p.t && p.t > (+e.t || 0))) return null;   /* v53: 다른 폰에서 끝까지 들었거나 지운 내용 (그 뒤에 이 폰에서 들었으면 이 폰 것) */
+    var eOk = !!(e && e.n && (e.index || 0) < e.n);
+    /* v53: 다른 폰에서 더 늦게 들은 위치가 있으면 그쪽 */
+    if (pOk && eOk && e.t && (!p.t || e.t > p.t) && !(e.qdrop && !e.queue)) return e;
+    if (pOk) return p;
+    return eOk ? e : null;
   }
   function alreadyCountedToday(id) {
     var t = todayStr();
@@ -7425,8 +7490,8 @@ function cleanSpeechText(text, isKo) {
     state.patterns = { cards: {} };
     state.practice = { wrong: {}, mock: {}, tone: {}, daily: {}, song: {}, chat: {} };
     state.autoPos = null;
-    state.settings.rs = { v: 1, man: {}, aut: {} };
     state.resetAt = Date.now();
+    try { rsClearAll(state.resetAt); } catch (eRs) { state.settings.rs = { v: 1, man: {}, aut: {} }; }
     save();
     document.getElementById("modal-reset").classList.add("hidden");
     toast("진도를 모두 지웠어요");
@@ -8514,7 +8579,9 @@ function cleanSpeechText(text, isKo) {
   }
   function syncUrl() { return SYNC_URL + sync.id.replace(/-/g, ""); }
   function progressSnapshot() {
-    return { cards: state.cards, stats: state.stats, resetAt: state.resetAt || 0, custom: state.custom || {}, practice: state.practice || {} };
+    var snap = { cards: state.cards, stats: state.stats, resetAt: state.resetAt || 0, custom: state.custom || {}, practice: state.practice || {} };
+    try { var rs = rsSyncExport(); if (Object.keys(rs.man).length || Object.keys(rs.aut).length || rs.last) snap.resume = rs; } catch (eRs) { if (window.console) console.error("rs export", eRs); }
+    return snap;
   }
   function fetchT(url, opt, ms) {
     var ctl = window.AbortController ? new AbortController() : null;
@@ -8558,11 +8625,14 @@ function cleanSpeechText(text, isKo) {
     state.resetAt = m.resetAt;
     state.custom = m.custom || {};
     if (m.practice) state.practice = m.practice;
+    var rsChanged = false;
+    try { rsChanged = rsSyncApply(m.resume, m.resetAt || 0); } catch (eRs) { if (window.console) console.error("rs apply", eRs); }
     sync.applying = true;
     try { save(); } finally { sync.applying = false; }
     if (state.view === "home") renderHome();
     else if (state.view === "custom") renderCustomList();
     else if (state.view === "wrong" && typeof wrRenderList === "function" && !document.getElementById("wr-list-box").hidden) wrRenderList();
+    if (rsChanged && state.view !== "custom") rsSyncRefreshUI();
   }
   function syncNow() {
     clearTimeout(sync.timer);
@@ -8585,7 +8655,7 @@ function cleanSpeechText(text, isKo) {
       if (ZHSync.canon(merged) !== ZHSync.canon(progressSnapshot())) applyMerged(merged);
       if (remote && ZHSync.canon(merged) === ZHSync.canon(remote)) return true;
       var body = JSON.stringify({ app: "zhlearn", v: 1, updated: Date.now(), by: sync.dev, data: merged });
-      return fetchT(url, { method: "POST", headers: { "content-type": "text/plain" }, body: body, keepalive: body.length < 60000 }).then(function (r) {
+      return fetchT(url, { method: "POST", headers: { "content-type": "text/plain" }, body: body, keepalive: body.length < 60000 }, 20000).then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return true;
       });
@@ -8647,10 +8717,14 @@ function cleanSpeechText(text, isKo) {
     document.addEventListener("visibilitychange", function () {
       if (!sync.id) return;
       if (document.visibilityState === "visible") syncSoon(300);
-      else if (sync.timer) syncNow();
+      else { try { if (state.view !== "home") bkSnapNow(); } catch (eSn) {} syncNow(); }   /* v53: 숨길 때는 남아 있는 예약이 없어도 올려요 */
     });
+    window.addEventListener("pagehide", function () { if (sync.id) { try { if (state.view !== "home") bkSnapNow(); } catch (eSn) {} syncNow(); } });
+    window.addEventListener("pageshow", function (e) { if (e.persisted && sync.id) syncSoon(300); });
     window.addEventListener("online", function () { syncSoon(500); });
     window.addEventListener("focus", function () { syncSoon(800); });
+    /* v53: 앱을 켜 둔 채로 있어도 45초마다 다른 폰의 이어하기 기록을 받아 와요 (화면이 보일 때만) */
+    setInterval(function () { if (sync.id && document.visibilityState === "visible") syncNow(); }, 45000);
     var m = /[#&]sync=([A-Za-z0-9-]+)/.exec(location.hash || "");
     if (m) {
       var id = normSyncId(m[1]);
@@ -12291,6 +12365,100 @@ function cleanSpeechText(text, isKo) {
     bkGo(id);
   }
 
+  /* 진도 모두 지우기: 이어하기 기록도 무덤으로 바꿔 다른 폰까지 지워지게 해요 (resetAt 과 함께 두 겹) */
+  function rsClearAll(now) {
+    var S = rsStore(), tomb = { del: 1, t: now };
+    ["man", "aut"].forEach(function (kind) { Object.keys(S[kind]).forEach(function (k) { S[kind][k] = { del: 1, t: now }; }); });
+    S.lastDel = tomb;
+    if (state.settings.bkLast) delete state.settings.bkLast;
+  }
+  /* ===== v53 이어하기 기록 동기화 (진도 동기화에 이어하기 기록을 함께 실어요) =====
+     동기화 자료 안의 resume = { man, aut, last }.  기록마다 t = 고친 시각 (늦은 쪽이 이겨요).
+     지운 기록은 무덤 { del:1, t } 로 남겨서 다른 폰의 옛 기록이 되살아나지 않게 해요.
+     진도 모두 지우기(resetAt)보다 오래된 기록도 버려요. 폰마다 다른 설정(목소리·글자 크기·화면 모드 등)은 보내지 않아요. */
+  var RS_SYNC_Q_CHARS = 30000;    /* 동기화로 보내는 섞은 순서 전체 크기 (글자 수, 약 30KB) */
+  function rsQChars(q) { var n = 0; for (var i = 0; i < q.length; i++) n += String(q[i]).length + 3; return n; }
+  var RS_SYNC_TOMB_DAYS = 60;     /* 무덤은 이만큼 지나면 정리 */
+  function rsSyncExport() {
+    var S = rsStore(), out = { man: {}, aut: {}, last: null }, qs = [];
+    ["man", "aut"].forEach(function (kind) {
+      Object.keys(S[kind]).forEach(function (k) {
+        var r = S[kind][k];
+        if (!r || typeof r !== "object") return;
+        var c = {}, j;
+        for (j in r) if (r.hasOwnProperty(j) && j !== "queue" && j !== "qdrop") c[j] = r[j];
+        if (kind === "aut" && Array.isArray(r.queue) && r.queue.length && !r.del) qs.push({ k: k, q: r.queue, c: c });
+        out[kind][k] = c;
+      });
+    });
+    /* 섞은 순서: 작은 것부터 담아 전체 크기를 지켜요. 못 담은 것은 qdrop 표시 → 받는 쪽이 가진 순서를 지켜요 */
+    qs.sort(function (a, b) { return a.q.length - b.q.length; });
+    var total = 0;
+    qs.forEach(function (x) {
+      var c = rsQChars(x.q);
+      if (total + c <= RS_SYNC_Q_CHARS) { x.c.queue = x.q; total += c; }
+      else x.c.qdrop = 1;
+    });
+    var bl = state.settings.bkLast;
+    if (bl && bl.v47) out.last = bl;
+    var S2 = S;
+    if (S2.lastDel && (!out.last || (+S2.lastDel.t || 0) > (+out.last.t || 0))) out.last = S2.lastDel;
+    return out;
+  }
+  /* 받은(합친) 기록을 이 폰에 반영. 바뀐 게 있으면 true */
+  function rsSyncApply(res, R) {
+    var S = rsStore(), changed = false, now = Date.now(), old = RS_SYNC_TOMB_DAYS * 86400e3;
+    res = res || { man: {}, aut: {}, last: null };
+    ["man", "aut"].forEach(function (kind) {
+      var rm = res[kind] || {}, keys = {}, loc = S[kind];
+      Object.keys(rm).forEach(function (k) { keys[k] = 1; });
+      Object.keys(loc).forEach(function (k) { keys[k] = 1; });
+      Object.keys(keys).forEach(function (k) {
+        var a = loc[k], b = rm[k], w = rsSyncPick(a, b);
+        if (w && R && !w.del && (+w.t || 0) < R) w = null;          /* 모두 지우기 이전 기록 */
+        if (w && w.del && now - (+w.t || 0) > old) w = null;        /* 오래된 무덤 정리 */
+        if (!w) { if (a) { delete loc[k]; changed = true; } return; }
+        if (w.qdrop) {   /* 순서를 줄여 보낸 기록: 이 폰에 같은 내용의 순서가 있으면 그대로 써요 */
+          /* 같은 판(같은 t)의 기록일 때만 순서를 이어받아요. 더 새로운 위치인데 순서를 못 받았으면 듣던 항목(cur)으로 찾아요 */
+          var oth = (w === a) ? b : a;
+          var src = (oth && Array.isArray(oth.queue) && oth.queue.length && (+oth.t || 0) === (+w.t || 0)) ? oth : null;
+          if (src) { w = Object.assign({}, w); delete w.qdrop; w.queue = src.queue; }
+        }
+        if (JSON.stringify(w) !== JSON.stringify(a || null)) { loc[k] = w; changed = true; }
+      });
+    });
+    var bl = state.settings.bkLast && state.settings.bkLast.v47 ? state.settings.bkLast : null;
+    var nl = rsSyncPick(bl, res.last);
+    if (nl && R && (+nl.t || 0) < R) nl = null;
+    if (nl && nl.del) { S.lastDel = nl; if (state.settings.bkLast) { delete state.settings.bkLast; changed = true; } }
+    else if (nl && JSON.stringify(nl) !== JSON.stringify(bl)) { state.settings.bkLast = nl; changed = true; }
+    else if (!nl && bl) { delete state.settings.bkLast; changed = true; }
+    return changed;
+  }
+  function rsSyncPick(a, b) {
+    if (!a) return b || null;
+    if (!b) return a;
+    var ta = +a.t || 0, tb = +b.t || 0;
+    if (ta !== tb) return ta > tb ? a : b;
+    if (!!a.del !== !!b.del) return a.del ? a : b;
+    if (!!a.qdrop !== !!b.qdrop) return a.qdrop ? b : a;
+    return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+  }
+  /* 화면에 보이는 이어하기를 새로 그려요 (홈 카드 · 자동학습 탭 · 열려 있는 선택 창 · 펼친 책 메뉴) */
+  function rsSyncRefreshUI() {
+    try {
+      if (state.view === "home") { renderHome(); if (bkOn()) { bkRenderHome(); if (bk.tab === "learn") bkRenderAuto(); } }
+      if (bk.sheet && bk.sheetKey === "__resume") {
+        if (rsSheetTy) rsShowType(rsSheetTy);
+        else { var l = rsEntries(); if (l.length) bkEl("bk-sh-list").innerHTML = rsTypeRows(l); }
+      }
+      if (bp.on && bp.st === "menu" && bp.ov && bp.btn && document.contains(bp.btn)) {
+        var menu = bp.ov.querySelector(".bp-menu");
+        if (menu) menu.innerHTML = bpMenuHTML(bp.btn);
+      }
+    } catch (e) {}
+  }
+
   /* ===== v52 이어하기 기록: 학습 종류마다 "자동학습 위치"와 "직접 공부하던 곳"을 따로 기억해요 =====
      state.settings.rs = { v:1, man:{…}, aut:{…} }  (이 폰의 localStorage, 기존 bkLast·autoPos 는 그대로 두고 더해요)
        man["b:<책>"]  책(덱·노래·…)마다 마지막으로 공부하던 곳   man["v:<화면>"]  화면 종류마다 마지막 위치
@@ -12416,7 +12584,7 @@ function cleanSpeechText(text, isKo) {
   }
   function rsDropAuto(id) {
     var S = rsStore();
-    if (id && S.aut["a:" + id]) delete S.aut["a:" + id];
+    if (id && S.aut["a:" + id] && !S.aut["a:" + id].del) S.aut["a:" + id] = { del: 1, t: Date.now() };   /* v53: 무덤 — 다른 폰의 옛 기록이 되살아나지 않게 */
   }
   /* 처음 한 번: 예전 기록(bkLast 하나, autoPos 하나)을 새 기록으로 옮겨요. 예전 기록은 지우지 않아요 */
   function rsMigrate() {
@@ -12552,6 +12720,7 @@ function cleanSpeechText(text, isKo) {
     if (kind === "auto") rsRunAuto(S.aut[key]); else rsRunMan(S.man[key]);
   }
   /* ----- 홈 "이어서 하기" 선택 시트 ----- */
+  var rsSheetTy = null;   /* v53: 선택 창이 보여 주는 종류 (null = 종류 목록) — 동기화로 기록이 바뀌면 다시 그려요 */
   function rsSheetBase(cov, title, sub, cls) {
     bk.sheetKey = "__resume";
     bkEl("bk-sh-cov").textContent = cov;
@@ -12569,8 +12738,10 @@ function cleanSpeechText(text, isKo) {
     }).join("");
   }
   function rsOpenPicker() {
+    try { if (sync.id) syncSoon(0); } catch (eSy) {}   /* v53: 여는 순간 다른 폰의 기록을 받아 와요 */
     var list = rsEntries();
     if (!list.length) { bkContinue(); return; }
+    rsSheetTy = null;
     rsSheetBase("续", "이어서 하기", "어떤 공부를 이어서 할까요?");
     bkEl("bk-sh-list").innerHTML = rsTypeRows(list);
     bkSheetShow();
@@ -12585,6 +12756,7 @@ function cleanSpeechText(text, isKo) {
     list.forEach(function (x) { if (x.ty === ty) e = x; });
     if (!e) { rsOpenPicker(); return; }
     var ti = rsTypeInfo(ty);
+    rsSheetTy = ty;
     rsSheetBase(ti[1], ti[0] + " 이어서 하기", "어떻게 이어 갈까요?");
     var h = rsOptionRow("rs-auto:" + ty, "听", "이어듣기", e.aut, true, "자동학습으로 들은 기록이 아직 없어요", "#cfe3ea") +
       rsOptionRow("rs-man:" + ty, "书", "공부하던 곳으로", e.man, false, "직접 공부한 기록이 아직 없어요", "#f1c676");
@@ -13149,6 +13321,7 @@ function cleanSpeechText(text, isKo) {
     var r = btn.getBoundingClientRect();
     if (!r.width || !r.height) return false;
     if (bp.ov) bpRemove();
+    try { if (sync.id) syncSoon(0); } catch (eSy) {}
     var reduce = bpReduce();
     var vw = window.innerWidth, vh = window.innerHeight;
     var t = r.width, H = r.height;
