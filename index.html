@@ -2134,6 +2134,32 @@ p,li,small{text-wrap:pretty}
 /* 터치: 두 번 눌러 확대·300ms 지연 없이, 글자 크기 자동 부풀림 없이 */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipulation}
+
+/* ===== v52 이어하기: 홈 "이어서 하기" 선택 시트 · 책 메뉴의 이어서 하기 ===== */
+.bk-sh-list.rs button{align-items:center;gap:12px;min-height:64px;padding:11px 14px}
+.bk-sh-list.rs .rs-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bk-sh-list.rs .rs-tx b{font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-sh-list.rs .rs-tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;font-size:12px}
+.bk-sh-list.rs .rs-chev{flex:none;font-style:normal;font-size:22px;line-height:1;color:var(--muted);font-weight:400}
+.bk-sh-list.rs button[disabled]{opacity:.5;cursor:default}
+.bk-sh-list.rs .rs-back{min-height:48px;justify-content:center;color:var(--muted)}
+.bk-sh-list.rs .rs-back .rs-tx b{font-size:14px;text-align:center}
+.bp-leaf-r{overflow-y:auto;overflow-x:hidden;justify-content:flex-start;scrollbar-width:none}
+.bp-leaf-r::-webkit-scrollbar{display:none}
+.bp-leaf-r > :first-child{margin-top:auto}
+.bp-leaf-r > :last-child{margin-bottom:auto}
+.bp-ov.mx .bp-mh{display:none}
+.bp-ov.mx .bp-opts{gap:4px}
+.bp-ov.mx .bp-opt{min-height:0;padding:3px 6px 3px;gap:1px;font-size:13.5px}
+.bp-ov.mx .bp-oi{width:22px;height:22px;font-size:12px;border-radius:7px}
+.bp-ov.mx .bp-opt.bp-rs .bp-ot small{font-size:10.5px}
+.bk-cv-main b{text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bk-cv-main b{font-size:clamp(15.5px,4.9vw,18px)}
+.bk-cv-main em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-opt.bp-rs{background:#fbeccb;box-shadow:0 0 0 1.5px #d9a24a}
+.bp-opt .bp-ot small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-ov.many.tight .bp-opt.bp-rs .bp-ot small{display:block}
+.bp-ov.many.tight .bp-opt.bp-rs .bp-ot small + small{display:none}
 </style>
 </head>
 <body>
@@ -3170,7 +3196,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v51 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v52 · 2026-12-09</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -5542,21 +5568,22 @@ function cleanSpeechText(text, isKo) {
   function buildAutoQueue(fromSaved) {
     var srcNow = autoSource();
     if (srcNow !== "word") {
-      var sq = buildSourceQueue(srcNow);
-      if (fromSaved && state.autoPos && state.autoPos.queue && state.autoPos.srcKey === autoSrcKey(srcNow)) {
+      var sq = buildSourceQueue(srcNow), apS = fromSaved ? autoPosFor() : null;
+      if (apS && apS.queue) {
         var smap = {};
         sq.forEach(function (it) { smap[autoKeyOf(it)] = it; });
         var sq2 = [];
-        state.autoPos.queue.forEach(function (k) { if (smap[k]) sq2.push(smap[k]); });
+        apS.queue.forEach(function (k) { if (smap[k]) sq2.push(smap[k]); });
         if (sq2.length) return sq2;
       }
       return sq;
     }
-    if (fromSaved && state.autoPos && !state.autoPos.srcKey && state.autoPos && state.autoPos.queue && state.autoPos.deck === state.settings.autoDeck) {
+    var apW = fromSaved ? autoPosFor() : null;
+    if (apW && apW.queue) {
       var map = {};
       itemsForAutoDeck(state.settings.autoDeck).forEach(function (it) { map[it.id] = it; });
       var q = [];
-      state.autoPos.queue.forEach(function (id) { if (map[id]) q.push(map[id]); });
+      apW.queue.forEach(function (id) { if (map[id]) q.push(map[id]); });
       if (q.length) return q;
     }
     var items = itemsForAutoDeck(state.settings.autoDeck);
@@ -5577,7 +5604,22 @@ function cleanSpeechText(text, isKo) {
       queue: auto.queue.map(function (it) { return autoKeyOf(it); }),
       index: auto.index
     };
+    try { rsRecAuto(state.autoPos, auto.queue[auto.index]); } catch (eRs) { if (window.console) console.error("rs auto", eRs); }
     save();
+  }
+  /* v52: 자동학습 위치는 듣기 내용(책·묶음)마다 따로 기억해요. 지금 설정과 같은 내용의 위치를 찾아요 */
+  function autoIdentNow() {
+    var s = autoSource();
+    return s === "word" ? "w|" + state.settings.autoDeck : autoSrcKey(s);
+  }
+  function autoIdentOf(p) { return p && (p.srcKey || ("w|" + p.deck)); }
+  function apLen(p) { return p ? (p.queue ? p.queue.length : (p.n || 0)) : 0; }
+  function autoPosFor(ident) {
+    var id = ident || autoIdentNow(), p = state.autoPos;
+    if (p && p.queue && p.queue.length && autoIdentOf(p) === id && (p.index || 0) < p.queue.length) return p;
+    var e = rsStore().aut["a:" + id];
+    if (e && e.n && (e.index || 0) < e.n) return e;
+    return null;
   }
   function alreadyCountedToday(id) {
     var t = todayStr();
@@ -6472,9 +6514,7 @@ function cleanSpeechText(text, isKo) {
       b.classList.toggle("on", +b.getAttribute("data-auto-wait") === nextWait);
     });
     var srcR = autoSource();
-    var canResume = !!(state.autoPos && state.autoPos.queue && state.autoPos.queue.length &&
-      (srcR === "word" ? (!state.autoPos.srcKey && state.autoPos.deck === s.autoDeck) : state.autoPos.srcKey === autoSrcKey(srcR)) &&
-      state.autoPos.index < state.autoPos.queue.length);
+    var canResume = !!autoPosFor();
     renderAutoSourceSetup();
     document.getElementById("auto-resume").classList.toggle("hidden", !canResume);
     updateAutoVoiceNote();
@@ -6856,8 +6896,12 @@ function cleanSpeechText(text, isKo) {
     auto.counted = {};
     auto.gen += 1;
     var srcS = autoSource();
-    if (resume && state.autoPos && (srcS === "word" ? (!state.autoPos.srcKey && state.autoPos.deck === state.settings.autoDeck) : state.autoPos.srcKey === autoSrcKey(srcS))) {
-      auto.index = Math.min(state.autoPos.index || 0, queue.length - 1);
+    var apR = resume ? autoPosFor() : null;
+    if (apR) {
+      auto.index = Math.min(apR.index || 0, queue.length - 1);
+      if (!apR.queue && apR.cur) {   /* v52: 저장된 목록 없이 위치만 있으면 새로 만든 목록에서 듣던 항목을 찾아요 */
+        for (var cj = 0; cj < queue.length; cj++) if (autoKeyOf(queue[cj]) === apR.cur) { auto.index = cj; break; }
+      }
     }
     showView("autoplay");
     startSilentAudio();
@@ -7070,6 +7114,7 @@ function cleanSpeechText(text, isKo) {
     stopSilentAudio();
     releaseWake();
     updateMediaSession(null, false);
+    try { rsDropAuto(state.autoPos ? autoIdentOf(state.autoPos) : autoIdentNow()); } catch (eRs) {}
     state.autoPos = null;
     save();
     toast("자동학습을 마쳤어요");
@@ -7380,6 +7425,7 @@ function cleanSpeechText(text, isKo) {
     state.patterns = { cards: {} };
     state.practice = { wrong: {}, mock: {}, tone: {}, daily: {}, song: {}, chat: {} };
     state.autoPos = null;
+    state.settings.rs = { v: 1, man: {}, aut: {} };
     state.resetAt = Date.now();
     save();
     document.getElementById("modal-reset").classList.add("hidden");
@@ -11997,12 +12043,12 @@ function cleanSpeechText(text, isKo) {
       if (!s || !s.queue || !s.queue.length || s.index >= s.queue.length) return null;
       var k = v === "arrange" ? "arrange" : v === "quiz" ? "quiz" : (s.kind === "sent" ? "sent" : "word");
       var dk = k === "sent" || k === "arrange" ? curSentDeck() : curWordDeck();
-      var mode = v === "quiz" ? "4지선다 퀴즈" : v === "arrange" ? "단어 배열" : (k === "sent" ? "문장 학습" : "단어 학습");
+      var mode = v === "quiz" ? "4지선다 퀴즈" : v === "arrange" ? "단어 배열" : (k === "sent" ? (/문장$/.test(deckName(dk)) ? "학습" : "문장 학습") : "단어 학습");
       var lab = s.label || "";
       if (v === "study" && lab) name = lab;
       else if (dk === "review") name = "틀린 것 · " + mode;
       else name = deckName(dk) + " " + mode;
-      r = { v: v, k: k, d: dk, q: bkIds(s.queue), i: s.index, n: s.queue.length, lab: lab, title: name + " · " + bkPos(s.index, s.queue.length) };
+      r = { v: v, k: k, d: dk, q: bkIds(s.queue), i: s.index, n: s.queue.length, lab: lab, nm: name, w: String((s.queue[s.index] && s.queue[s.index].zh) || "").slice(0, 24), title: name + " · " + bkPos(s.index, s.queue.length) };
       var pgN = ptStudyPage(); if (v === "study" && pgN) r.pg = pgN;
     } else if (v === "auto" || v === "autoplay") {
       var src = autoSource(), pos = "";
@@ -12013,11 +12059,12 @@ function cleanSpeechText(text, isKo) {
         if (src === "pat" && it && it._g) pos = it._g.gi + "번째 문형";
         else if (src !== "word" && it && it._g) pos = it._g.gi + "번째 묶음 · " + bkPos(i, n);
         else pos = bkPos(i, n);
-      } else if (state.autoPos && state.autoPos.queue && state.autoPos.queue.length) {
-        if (src === "word" ? (!state.autoPos.srcKey && state.autoPos.deck === state.settings.autoDeck) : state.autoPos.srcKey === autoSrcKey(src)) {
-          n = state.autoPos.queue.length; i = Math.min(state.autoPos.index || 0, n - 1);
-          if (src === "pat") {
-            var key = String(state.autoPos.queue[i] || ""), m = /^pat:([^:]+):/.exec(key), gn = bkPatNum(m && m[1]);
+      } else {
+        var apc = autoPosFor();
+        if (apc) {
+          n = apLen(apc); i = Math.min(apc.index || 0, n - 1);
+          if (src === "pat" && apc.queue) {
+            var key = String(apc.queue[i] || ""), m = /^pat:([^:]+):/.exec(key), gn = bkPatNum(m && m[1]);
             pos = gn ? gn + "번째 문형" : bkPos(i, n);
           } else pos = bkPos(i, n);
         }
@@ -12047,7 +12094,7 @@ function cleanSpeechText(text, isKo) {
       var pane = document.getElementById("vd-player-pane");
       if (vd.v && pane && !pane.hidden) {
         var ln = vd.cur >= 0 && vd.v.lines ? " · " + bkPos(vd.cur, vd.v.lines.length) + "줄" : "";
-        if (vd.v.song) r = { v: "songs", sid: vd.v.sid || "", title: "노래 · " + (vd.v.kt || vd.v.title || "") + ln };
+        if (vd.v.song) r = { v: "songs", sid: vd.v.sid || "", ln: vd.cur >= 0 ? vd.cur : 0, title: "노래 · " + (vd.v.kt || vd.v.title || "") + ln };
         else r = { v: "video", yt: vd.v.yt || "", title: "영상으로 학습 · " + (vd.v.kt || vd.v.title || "") + ln };
       } else {
         return { v: "video", list: 1, title: "영상으로 학습 · 목록" };
@@ -12113,6 +12160,7 @@ function cleanSpeechText(text, isKo) {
       bkLastSig = sig;
       r.v47 = 1; r.t = Date.now();
       state.settings.bkLast = r;
+      try { rsRecMan(r); } catch (eRs) { if (window.console) console.error("rs man", eRs); }
       save();
     } catch (e) { if (window.console) console.error("bk snap", e); }
   }
@@ -12159,8 +12207,8 @@ function cleanSpeechText(text, isKo) {
     render();
     return true;
   }
-  function bkContinue() {
-    var info = bkLastInfo(), p = info.p;
+  function bkContinue(p0) {
+    var p = p0 || bkLastInfo().p;
     try {
       if (p.v === "study") {
         if (bkResumeSession(p, renderCard)) return;
@@ -12186,7 +12234,11 @@ function cleanSpeechText(text, isKo) {
         openExplore(p.m === "sound" ? "sound" : "char");
         return;
       } else if (p.v === "songs") {
-        if (p.sid && sgFind(p.sid)) { vdOpenSong(p.sid); return; }
+        if (p.sid && sgFind(p.sid)) {
+          vdOpenSong(p.sid);
+          if (p.ln > 0) { try { setTimeout(function () { if (vd.v && vd.v.sid === p.sid) vdSetCur(p.ln, true); }, 60); } catch (eLn) {} }
+          return;
+        }
         bkGo("mode-songs");
         return;
       } else if (p.v === "video") {
@@ -12239,6 +12291,366 @@ function cleanSpeechText(text, isKo) {
     bkGo(id);
   }
 
+  /* ===== v52 이어하기 기록: 학습 종류마다 "자동학습 위치"와 "직접 공부하던 곳"을 따로 기억해요 =====
+     state.settings.rs = { v:1, man:{…}, aut:{…} }  (이 폰의 localStorage, 기존 bkLast·autoPos 는 그대로 두고 더해요)
+       man["b:<책>"]  책(덱·노래·…)마다 마지막으로 공부하던 곳   man["v:<화면>"]  화면 종류마다 마지막 위치
+       aut["a:<듣기 내용>"]  듣기 내용(책 하나·묶음·골라 담기…)마다 마지막 자동학습 위치
+     종류별 최근 기록은 위 기록들에서 ty(종류) 가 같은 것 중 가장 최근 것을 찾아요. */
+  var RS_T = {
+    word: ["단어", "字"], sent: ["문장", "句"], pat: ["문형", "式"], dlg: ["회화", "话"], song: ["노래 가사", "歌"],
+    char: ["연계 한자", "联"], sound: ["비슷한 발음", "音"], daily: ["오늘의 한 문장", "日"], video: ["영상 학습", "影"], mix: ["골라 담기", "▶"]
+  };
+  var RS_ORDER = ["word", "sent", "pat", "dlg", "song", "char", "sound", "daily", "video", "mix"];
+  var RS_COL = ["#f1c676", "#d5e3b9", "#e8cfb0", "#cfe3ea", "#efd2c4", "#c9d4ea", "#dea181", "#c9d8c5"];
+  function rsTypeInfo(ty) {
+    if (RS_T[ty]) return RS_T[ty];
+    var v = String(ty).replace(/^v:/, "");
+    return [BK_LBL[v] || "학습", BK_G[v] || "字"];
+  }
+  function rsStore() {
+    var s = state.settings.rs;
+    if (!s || typeof s !== "object") s = state.settings.rs = { v: 1, man: {}, aut: {} };
+    if (!s.man || typeof s.man !== "object") s.man = {};
+    if (!s.aut || typeof s.aut !== "object") s.aut = {};
+    return s;
+  }
+  function rsClip(x, n) { var a = Array.from(String(x == null ? "" : x)); return a.length > n ? a.slice(0, n - 1).join("") + "…" : a.join(""); }
+  function rsAgo(t) {
+    if (!t) return "";
+    var d = Math.max(0, Date.now() - t), m = Math.floor(d / 60000);
+    if (m < 1) return "방금 전";
+    if (m < 60) return m + "분 전";
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + "시간 전";
+    var dd = Math.floor(h / 24);
+    if (dd === 1) return "어제";
+    if (dd < 7) return dd + "일 전";
+    var D = new Date(t);
+    return (D.getMonth() + 1) + "월 " + D.getDate() + "일";
+  }
+  /* ----- 종류 ----- */
+  function rsManType(r) {
+    switch (r.v) {
+      case "study": return r.k === "sent" ? "sent" : "word";
+      case "quiz": return "word";
+      case "arrange": return "sent";
+      case "patterns": return "pat";
+      case "shadow": case "chat": return "dlg";
+      case "songs": return "song";
+      case "video": return "video";
+      case "daily": return "daily";
+      case "explore": return r.m === "sound" ? "sound" : "char";
+      default: return "v:" + r.v;
+    }
+  }
+  function rsMixKeyType(k) {
+    if (k === "review" || k === "mine") return "word";
+    if (k === "char" || k === "sound" || k === "pat") return k;
+    if (k === "dlg" || /^dlg:/.test(k)) return "dlg";
+    if (k === "song" || /^song:/.test(k)) return "song";
+    if (k === "dy") return "daily";
+    return deckKind(k);
+  }
+  function rsAutoType(srcKey, deck) {
+    if (!srcKey) return deck && deckKind(deck) === "sent" ? "sent" : "word";
+    var a = srcKey.split("|");
+    if (a[0] === "char" || a[0] === "sound" || a[0] === "pat") return a[0];
+    var tys = [];
+    (a[1] || "").split(",").filter(Boolean).forEach(function (k) { var t = rsMixKeyType(k); if (tys.indexOf(t) < 0) tys.push(t); });
+    return tys.length === 1 ? tys[0] : "mix";
+  }
+  /* 다시 열 수 있는 곳만 기록해요 (목록 화면 같은 건 제외) */
+  function rsManOk(r) {
+    if (!r || !r.v || r.list) return false;
+    switch (r.v) {
+      case "study": case "quiz": case "arrange": return !!(r.q && r.q.length);
+      case "patterns": return r.scr !== "list" && !!r.id;
+      case "songs": return !!r.sid;
+      case "video": return !!r.yt;
+      case "wrong": case "mock": case "tone": return false;   /* 위치를 다시 불러올 수 없는 연습은 기록하지 않아요 */
+      case "hanja": return !!r.g;
+      case "themes": return !!r.d;
+      case "custom": case "home": case "auto": case "autoplay": return false;
+      default: return true;
+    }
+  }
+  function rsManBook(r) {
+    if ((r.v === "study" || r.v === "quiz" || r.v === "arrange") && r.d && r.d !== "review" && !r.lab) return "b:" + r.d;
+    if (r.v === "songs" && r.sid) return "b:song:" + r.sid;
+    if (r.v === "shadow") { var d = shDialogs()[r.i]; return d ? "b:dlg:" + d.id : ""; }
+    return "";
+  }
+  function rsPrune(map, max) {
+    var ks = Object.keys(map);
+    if (ks.length <= max) return;
+    ks.sort(function (a, b) { return ((map[b] && map[b].t) || 0) - ((map[a] && map[a].t) || 0); });
+    ks.slice(max).forEach(function (k) { delete map[k]; });
+  }
+  function rsRecMan(r0) {
+    if (!rsManOk(r0)) return;
+    var S = rsStore(), rec = {}, k;
+    for (k in r0) if (r0.hasOwnProperty(k) && k !== "v47") rec[k] = r0[k];
+    rec.ty = rsManType(rec);
+    rec.t = r0.t || Date.now();
+    var bk = rsManBook(rec);
+    if (bk) S.man[bk] = rec;
+    S.man["v:" + rec.v] = rec;
+    rsPrune(S.man, 70);
+  }
+  function rsAutoName(p) {
+    var src = p.srcKey ? p.srcKey.split("|")[0] : "word";
+    if (src === "mix") return mixLabel((p.srcKey.split("|")[1] || "").split(",").filter(mixValid));
+    if (src === "word") return deckKind(p.deck) === "sent" || p.deck === "review" ? deckName(p.deck) : deckName(p.deck) + " 단어";
+    return autoSrcLabel(src);
+  }
+  function rsRecAuto(p, cur) {
+    if (!p || !p.queue || !p.queue.length) return;
+    var S = rsStore(), id = autoIdentOf(p), src = p.srcKey ? p.srcKey.split("|")[0] : "word";
+    var e = { id: id, ty: rsAutoType(p.srcKey, p.deck), srcKey: p.srcKey || "", deck: p.deck, order: p.order, index: p.index || 0, n: p.queue.length,
+      cur: cur ? autoKeyOf(cur) : "", w: cur && cur.zh ? String(cur.zh).slice(0, 24) : "", nm: rsAutoName(p), t: Date.now() };
+    if (cur && cur._g && cur._src === "pat") e.gi = cur._g.gi;
+    if (src !== "word" && src !== "mix" && autoSrcOnly(src)) e.only = autoSrcOnly(src);
+    if (p.order === "rand") e.queue = p.queue;
+    S.aut["a:" + id] = e;
+    rsPrune(S.aut, 30);
+  }
+  function rsDropAuto(id) {
+    var S = rsStore();
+    if (id && S.aut["a:" + id]) delete S.aut["a:" + id];
+  }
+  /* 처음 한 번: 예전 기록(bkLast 하나, autoPos 하나)을 새 기록으로 옮겨요. 예전 기록은 지우지 않아요 */
+  function rsMigrate() {
+    var S = rsStore();
+    if (S.mig52) return;
+    S.mig52 = 1;
+    try {
+      var p = state.settings.bkLast;
+      if (p && p.v47 && p.v !== "auto" && p.v !== "autoplay") {
+        var r = {}, k;
+        for (k in p) if (p.hasOwnProperty(k)) r[k] = p[k];
+        if (!r.nm && (r.v === "study" || r.v === "quiz" || r.v === "arrange")) r.nm = String(r.title || "").replace(/\s*·\s*\d+\/\d+.*$/, "");
+        if (r.v === "study" || r.v === "quiz" || r.v === "arrange") {
+          var q0 = bkQueueFrom(r.q), it0 = q0 && q0[Math.min(r.i || 0, q0.length - 1)];
+          if (it0 && it0.zh && !r.w) { r.w = String(it0.zh).slice(0, 24); p.w = r.w; if (!p.nm && r.nm) p.nm = r.nm; }
+        }
+        rsRecMan(r);
+        if (S.man["v:" + r.v]) S.man["v:" + r.v].t = p.t || 0;
+        var bk = rsManBook(r);
+        if (bk && S.man[bk]) S.man[bk].t = p.t || 0;
+      }
+      var a = state.autoPos;
+      if (a && a.queue && a.queue.length) {
+        var idx = Math.min(a.index || 0, a.queue.length - 1), ck = a.queue[idx];
+        var e = { id: autoIdentOf(a), ty: rsAutoType(a.srcKey, a.deck), srcKey: a.srcKey || "", deck: a.deck, order: a.order, index: a.index || 0, n: a.queue.length,
+          cur: String(ck || ""), w: "", nm: rsAutoName(a), t: (p && (p.v === "auto" || p.v === "autoplay") && p.t) || 0 };
+        if (a.order === "rand") e.queue = a.queue;
+        S.aut["a:" + e.id] = e;
+      }
+    } catch (e2) { if (window.console) console.error("rs migrate", e2); }
+    save();
+  }
+  /* ----- 읽기 ----- */
+  function rsQValid(ids, map) {
+    if (!ids || !ids.length) return true;
+    for (var i = 0; i < ids.length; i++) if (!map[ids[i]]) return false;
+    return true;
+  }
+  function rsManValid(r, map) {
+    if (!r || !rsManOk(r)) return false;
+    try {
+      if (r.v === "study" || r.v === "quiz" || r.v === "arrange" || r.v === "write" || r.v === "dict") return r.q ? rsQValid(r.q, map || bkAllItemsMap()) : true;
+      if (r.v === "songs") return !!sgFind(r.sid);
+      if (r.v === "patterns") return !!bkPatById(r.id);
+      if (r.v === "video") return bkVdListAll().some(function (x) { return x.yt === r.yt; });
+      if (r.v === "hanja") return !!hjGroup(r.g);
+      if (r.v === "themes") return !!thDeck(r.d);
+    } catch (e) { return false; }
+    return true;
+  }
+  function rsAutoValid(e) { return !!(e && e.n && (e.index || 0) < e.n); }
+  function rsEntries() {
+    var S = rsStore(), by = {}, imap = null;
+    Object.keys(S.man).forEach(function (k) {
+      var r = S.man[k];
+      if (r && r.q && !imap) imap = bkAllItemsMap();
+      if (!r || !r.ty || !rsManValid(r, imap)) return;
+      var e = by[r.ty] || (by[r.ty] = { ty: r.ty });
+      if (!e.man || (r.t || 0) > (e.man.t || 0)) e.man = r;
+    });
+    Object.keys(S.aut).forEach(function (k) {
+      var r = S.aut[k];
+      if (!r || !r.ty || !rsAutoValid(r)) return;
+      var e = by[r.ty] || (by[r.ty] = { ty: r.ty });
+      if (!e.aut || (r.t || 0) > (e.aut.t || 0)) e.aut = r;
+    });
+    var list = Object.keys(by).map(function (k) { var e = by[k]; e.t = Math.max((e.man && e.man.t) || 0, (e.aut && e.aut.t) || 0); return e; });
+    list.sort(function (a, b) {
+      if (b.t !== a.t) return b.t - a.t;
+      var ia = RS_ORDER.indexOf(a.ty), ib = RS_ORDER.indexOf(b.ty);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    return list;
+  }
+  /* 한 기록의 설명: a = 어디(책·내용 이름), b = 위치(번째 · 단어 · 쪽), ago = 언제 */
+  function rsDesc(rec, auto) {
+    var idxV = auto || ({ study: 1, quiz: 1, arrange: 1, write: 1, dict: 1, tone: 1, speak: 1 })[rec.v];
+    var nm = rec.nm || String(rec.title || "").replace(/\s*·\s*\d+\/\d+.*$/, "");
+    var out = { a: nm, b: "", ago: rsAgo(rec.t) };
+    if (idxV) {
+      var i = auto ? (rec.index || 0) : (rec.i || 0), n = auto ? rec.n : rec.n, ps = [];
+      ps.push((i + 1) + "번째" + (n ? " (" + n + "개 중)" : ""));
+      if (rec.gi && rec.ty === "pat") ps[0] = rec.gi + "번째 문형";
+      if (rec.w) ps.push("「" + rsClip(rec.w, 8) + "」");
+      if (rec.pg > 0) ps.push((rec.pg + 1) + "쪽");
+      out.b = ps.join(" · ");
+      if (!nm) out.a = rsTypeInfo(rec.ty)[0];
+    } else {
+      out.a = String(rec.title || nm || rsTypeInfo(rec.ty)[0]);
+      if (rec.v === "daily" && rec.pg > 0) out.a += " · " + (rec.pg + 1) + "쪽";
+    }
+    return out;
+  }
+  function rsShort(rec, auto, noWord) {  /* 책 메뉴처럼 좁은 곳: 번째 · 단어 · 쪽 */
+    var d = rsDesc(rec, auto), b = d.b.replace(/ \(\d+개 중\)/, "");
+    if (noWord) b = b.replace(/ · 「[^」]*」/, "");
+    if (!b) {   /* 위치가 번호가 아닌 곳(문형·노래·오늘의 한 문장): 제목 맨 뒤 조각만 */
+      var seg = String(rec.title || d.a).split(" · "), last = seg.length > 1 ? seg[seg.length - 1] : seg[0];
+      if (rec.v === "daily" && rec.pg > 0) last += " · " + (rec.pg + 1) + "쪽";
+      return last;
+    }
+    return b;
+  }
+  /* ----- 실행 ----- */
+  function rsRunMan(rec) {
+    if (!rec) { toast("공부하던 기록이 없어요"); return; }
+    bkContinue(rec);
+  }
+  function rsRunAuto(e) {
+    if (!rsAutoValid(e)) { toast("자동학습 기록이 없어요"); return; }
+    var id = e.id, a = id.split("|"), s = state.settings;
+    if (a[0] === "w") {
+      setAutoSource("word", null);
+      s.autoDeck = a.slice(1).join("|");
+    } else if (a[0] === "mix") {
+      s.autoMixRun = (a[1] || "").split(",").filter(Boolean);
+      setAutoSource("mix", null);
+    } else {
+      var rest = a.slice(1).join("|");
+      if (/^only:/.test(rest)) setAutoSource(a[0], e.only && e.only.src === a[0] ? e.only : { src: a[0], key: rest.slice(5), label: "" });
+      else {
+        if (!s.autoSrcLevel) s.autoSrcLevel = {};
+        s.autoSrcLevel[a[0]] = rest;
+        setAutoSource(a[0], null);
+      }
+    }
+    save();
+    startAuto(true);
+    if (state.view === "autoplay") toast((e.index + 1) + "번째부터 이어 들어요");
+  }
+  function rsRunKey(kind, key) {
+    var S = rsStore();
+    if (kind === "auto") rsRunAuto(S.aut[key]); else rsRunMan(S.man[key]);
+  }
+  /* ----- 홈 "이어서 하기" 선택 시트 ----- */
+  function rsSheetBase(cov, title, sub, cls) {
+    bk.sheetKey = "__resume";
+    bkEl("bk-sh-cov").textContent = cov;
+    bkEl("bk-sh-title").textContent = title;
+    bkEl("bk-sh-sub").textContent = sub;
+    bkEl("bk-sh-list").className = "bk-sh-list rs" + (cls ? " " + cls : "");
+  }
+  function rsTypeRows(list) {
+    return list.map(function (e, i) {
+      var ti = rsTypeInfo(e.ty), l1 = "", l2 = "";
+      if (e.aut) { var da = rsDesc(e.aut, true); l1 = "듣기 · " + da.a + (da.b ? " · " + rsShort(e.aut, true, true) : ""); }
+      if (e.man) { var dm = rsDesc(e.man, false); l2 = "공부 · " + dm.a + (dm.b ? " · " + rsShort(e.man, false, true) : ""); }
+      return '<button type="button" data-act="rs-pick:' + esc(e.ty) + '"><span class="bk-ico" style="--c:' + RS_COL[i % RS_COL.length] + '" lang="zh-CN">' + esc(ti[1]) + '</span><span class="rs-tx"><b>' + esc(ti[0]) + "</b>" +
+        (l1 ? "<small>" + esc(l1) + "</small>" : "") + (l2 ? "<small>" + esc(l2) + "</small>" : "") + '</span><i class="rs-chev" aria-hidden="true">›</i></button>';
+    }).join("");
+  }
+  function rsOpenPicker() {
+    var list = rsEntries();
+    if (!list.length) { bkContinue(); return; }
+    rsSheetBase("续", "이어서 하기", "어떤 공부를 이어서 할까요?");
+    bkEl("bk-sh-list").innerHTML = rsTypeRows(list);
+    bkSheetShow();
+  }
+  function rsOptionRow(act, glyph, label, rec, auto, emptyMsg, col) {
+    if (!rec) return '<button type="button" class="rs-off" disabled><span class="bk-ico" style="--c:' + col + '" lang="zh-CN">' + glyph + '</span><span class="rs-tx"><b>' + label + "</b><small>" + esc(emptyMsg) + "</small></span></button>";
+    var d = rsDesc(rec, auto);
+    return '<button type="button" data-act="' + act + '"><span class="bk-ico" style="--c:' + col + '" lang="zh-CN">' + glyph + '</span><span class="rs-tx"><b>' + label + "</b><small>" + esc(d.a) + "</small><small>" + esc(d.b || "") + (d.b && d.ago ? " · " : "") + esc(d.ago) + '</small></span><i class="rs-chev" aria-hidden="true">›</i></button>';
+  }
+  function rsShowType(ty, many) {
+    var list = rsEntries(), e = null;
+    list.forEach(function (x) { if (x.ty === ty) e = x; });
+    if (!e) { rsOpenPicker(); return; }
+    var ti = rsTypeInfo(ty);
+    rsSheetBase(ti[1], ti[0] + " 이어서 하기", "어떻게 이어 갈까요?");
+    var h = rsOptionRow("rs-auto:" + ty, "听", "이어듣기", e.aut, true, "자동학습으로 들은 기록이 아직 없어요", "#cfe3ea") +
+      rsOptionRow("rs-man:" + ty, "书", "공부하던 곳으로", e.man, false, "직접 공부한 기록이 아직 없어요", "#f1c676");
+    if (many !== false && list.length > 1) h += '<button type="button" class="rs-back" data-act="rs-back"><span class="rs-tx"><b>‹ 다른 종류 고르기</b></span></button>';
+    bkEl("bk-sh-list").innerHTML = h;
+  }
+  function rsSheetAct(act) {
+    var m = /^(rs-[a-z]+)(?::(.*))?$/.exec(act), kind = m && m[1], ty = m && m[2];
+    if (kind === "rs-back") { rsOpenPicker(); return; }
+    if (kind === "rs-pick") { rsShowType(ty); return; }
+    var list = rsEntries(), e = null;
+    list.forEach(function (x) { if (x.ty === ty) e = x; });
+    bkSheetClose(true);
+    if (!e) return;
+    if (kind === "rs-auto") rsRunAuto(e.aut);
+    else if (kind === "rs-man") rsRunMan(e.man);
+  }
+  /* ----- 책 메뉴: 이어서 하기 / 처음부터 ----- */
+  var RS_GO_V = { "mode-songs": "songs", "mode-chat": "chat", "mode-quiz": "quiz", "mode-arrange": "arrange", "mode-write": "write", "mode-patterns": "patterns", "mode-speak": "speak", "mode-hanja": "hanja",
+    "mode-themes": "themes", "mode-wrong": "wrong", "mode-tone": "tone", "mode-dict": "dict", "mode-shadow": "shadow", "mode-mock": "mock", "mode-daily": "daily" };
+  var RS_MODE_ACT = { study: function (r) { return r.k === "sent" ? "mode-sents" : "mode-words"; }, quiz: function () { return "mode-quiz"; }, arrange: function () { return "mode-arrange"; } };
+  function rsBookItems(btn, items) {
+    var S = rsStore(), manKey = "", autoId = "", deckKey = "";
+    if (btn.hasAttribute("data-deck-sheet")) { deckKey = btn.getAttribute("data-deck-sheet"); manKey = "b:" + deckKey; autoId = "mix|" + deckKey; }
+    else if (btn.hasAttribute("data-sg-shelf")) { var sid = btn.getAttribute("data-sg-shelf"); if (!sid) return items; manKey = "b:song:" + sid; autoId = "mix|song:" + sid; }
+    else if (btn.hasAttribute("data-sh")) { var dd = shDialogs()[+btn.getAttribute("data-sh")]; if (dd) autoId = "mix|dlg:" + dd.id; }
+    else if (btn.hasAttribute("data-vd")) return items;
+    else {
+      var go = btn.getAttribute("data-go"), v = RS_GO_V[go], ak = bpAutoKey(btn);
+      if (v) manKey = "v:" + v;
+      if (ak) autoId = "mix|" + ak;
+    }
+    var man = manKey ? S.man[manKey] : null, aut = autoId ? S.aut["a:" + autoId] : null;
+    if (man && !rsManValid(man)) man = null;
+    if (aut && !rsAutoValid(aut)) aut = null;
+    if (!man && !aut) return items;
+    var out = [];
+    if (man) {
+      var d = rsDesc(man, false), modeAct = RS_MODE_ACT[man.v] ? RS_MODE_ACT[man.v](man) : "";
+      var modeLbl = man.v === "study" ? (man.k === "sent" ? "문장 학습" : "단어 학습") : (man.v === "quiz" || man.v === "arrange") ? BK_LBL[man.v] : "";
+      out.push({ rs: "man", rk: manKey, g: "续", label: "이어서 하기", sub: rsShort(man, false), sub2: (d.ago ? d.ago : "") + (d.ago && modeLbl ? " · " : "") + modeLbl });
+      items.forEach(function (it) {
+        if (it.rs) { out.push(it); return; }
+        var c = {}, k;
+        for (k in it) if (it.hasOwnProperty(k)) c[k] = it[k];
+        if (deckKey && modeAct && it.act === modeAct) { c.label = "처음부터"; c.sub = "새로 시작해요 · " + it.label; }
+        else if (!deckKey && it.direct) { c.label = (man.v === "daily" || man.v === "patterns") ? "목록에서 고르기" : "처음부터"; c.sub = c.label === "처음부터" ? "새로 시작해요" : ""; }
+        out.push(c);
+      });
+    } else out = items.slice();
+    if (aut) {
+      var res = [], da = rsDesc(aut, true);
+      out.forEach(function (it) {
+        if (it.act === "auto") {
+          res.push({ rs: "auto", rk: "a:" + autoId, g: "续", label: "이어 듣기", sub: ((aut.index || 0) + 1) + " / " + aut.n + (aut.w ? " · 「" + rsClip(aut.w, 6) + "」" : ""), sub2: da.ago });
+          var c2 = {}, k2;
+          for (k2 in it) if (it.hasOwnProperty(k2)) c2[k2] = it[k2];
+          c2.label = "처음부터 듣기"; c2.sub = "속도·반복을 정하고 시작";
+          res.push(c2);
+        } else res.push(it);
+      });
+      out = res;
+    }
+    return out;
+  }
+
   /* v47: keep the continue card current while the user moves inside a mode (next card, next pattern, ...) */
   setInterval(function () { if (state.view !== "home" && !document.hidden) bkSnapNow(); }, 1000);
   document.addEventListener("visibilitychange", function () { if (document.hidden) bkSnapNow(); });
@@ -12288,10 +12700,24 @@ function cleanSpeechText(text, isKo) {
     bkEl("bk-greet").textContent = h < 11 ? "좋은 아침이에요" : h < 18 ? "오후의 책방이에요" : "저녁 책방이에요";
     var info = bkLastInfo();
     bkEl("bk-cv-cover").textContent = info.g;
-    bkEl("bk-cv-title").textContent = info.title;
+    var cvTitle = info.title, cvSub = "";
+    try {
+      var cp = info.p;
+      if (cp && cp.v47 && !cp.fresh) {
+        if (cp.v === "auto") {
+          var cm = /^(.*) · (\d+)\/(\d+)$/.exec(info.title);
+          if (cm) { cvTitle = cm[1]; cvSub = cm[3] + "개 중 " + cm[2] + "번째"; }
+        } else if (({ study: 1, quiz: 1, arrange: 1, write: 1, dict: 1, speak: 1 })[cp.v]) {
+          var cd = rsDesc(cp, false);
+          if (cd.a && cd.b) { cvTitle = cd.a; cvSub = rsShort(cp, false) + (cd.ago ? " · " + cd.ago : ""); }
+        }
+      }
+    } catch (eCv) {}
+    bkEl("bk-cv-title").textContent = cvTitle;
     var fresh = info.p.fresh;
-    bkEl("bk-cv-label").textContent = fresh ? "여기서 시작해요" : "이어서 하기";
-    bkEl("bk-cv-sub").textContent = info.c ? (fmtProg(info.c) + " · " + bkPct(info.c) + "%") : "지난번에 하던 곳으로 바로 가요";
+    var rsHas = false; try { rsHas = rsEntries().length > 0; } catch (eRh) {}
+    bkEl("bk-cv-label").textContent = fresh ? "여기서 시작해요" : rsHas ? "이어서 하기 · 종류 고르기" : "이어서 하기";
+    bkEl("bk-cv-sub").textContent = cvSub || (info.c ? (fmtProg(info.c) + " · " + bkPct(info.c) + "%") : "지난번에 하던 곳으로 바로 가요");
     bkEl("bk-cv-fill").style.width = (info.c ? bkPct(info.c) : 0) + "%";
     var done = todayCount(), goal = state.settings.dailyGoal || 20, m = bkMetrics();
     bkEl("bk-goal-ring").innerHTML = bkRing(done / Math.max(1, goal), Math.min(999, done));
@@ -12681,6 +13107,10 @@ function cleanSpeechText(text, isKo) {
   }
   /* 이 책의 메뉴 항목: 학습 방법 시트(bkDeckActions)가 있던 책은 그 항목 그대로, 바로 화면으로 가던 책은 "시작하기" 하나 */
   function bpMenuItems(btn) {
+    var its = bpMenuItems0(btn);
+    try { return rsBookItems(btn, its); } catch (eRs) { if (window.console) console.error("rs book", eRs); return its; }
+  }
+  function bpMenuItems0(btn) {
     if (btn.hasAttribute("data-deck-sheet")) {
       var key = btn.getAttribute("data-deck-sheet");
       return bkDeckActions(key).map(function (a) { return { act: a[0], key: key, g: a[1], label: a[2], sub: a[3] }; });
@@ -12699,8 +13129,8 @@ function cleanSpeechText(text, isKo) {
     return { "mode-daily": "dy", "mode-char": "char", "mode-sound": "sound", "mode-patterns": "pat", "mode-custom": (customList("word").length + customList("sent").length) ? "mine" : "" }[g] || "";
   }
   function bpOptHTML(it, i) {
-    var attr = it.direct ? 'data-bp-direct="1"' : 'data-bp-act="' + esc(it.act) + '" data-bp-key="' + esc(it.key) + '"';
-    return '<button type="button" class="bp-opt" ' + attr + '><span class="bp-oi" style="--oc:' + BK_COL[i % BK_COL.length] + '" lang="zh-CN">' + esc(it.g) + '</span><span class="bp-ot">' + esc(it.label) + (it.sub ? "<small>" + esc(it.sub) + "</small>" : "") + "</span></button>";
+    var attr = it.rs ? 'data-bp-rs="' + it.rs + '" data-bp-rk="' + esc(it.rk) + '"' : it.direct ? 'data-bp-direct="1"' : 'data-bp-act="' + esc(it.act) + '" data-bp-key="' + esc(it.key) + '"';
+    return '<button type="button" class="bp-opt' + (it.rs ? " bp-rs" : "") + '" ' + attr + '><span class="bp-oi" style="--oc:' + BK_COL[i % BK_COL.length] + '" lang="zh-CN">' + esc(it.g) + '</span><span class="bp-ot">' + esc(it.label) + (it.sub ? "<small>" + esc(it.sub) + "</small>" : "") + (it.sub2 ? "<small>" + esc(it.sub2) + "</small>" : "") + "</span></button>";
   }
   function bpMenuHTML(btn) {
     var g = btn.querySelector(".bk-book-g"), b = btn.querySelector("b"), sm = btn.querySelector("small");
@@ -12744,6 +13174,7 @@ function cleanSpeechText(text, isKo) {
       '<div class="bp-menu" role="dialog" aria-modal="true" aria-label="책 메뉴" style="left:' + (cx - pw) + 'px;top:' + (cy - ph / 2).toFixed(1) + 'px;width:' + (pw * 2) + 'px;height:' + ph + 'px">' + bpMenuHTML(btn) + "</div>" +
       '<button type="button" class="bp-close" style="top:' + (cy + ph / 2 + 12).toFixed(1) + 'px">✕ 책장으로</button>';
     if (ov.querySelectorAll(".bp-opt").length >= 5) ov.classList.add("many");
+    if (ov.querySelectorAll(".bp-opt").length >= 7) ov.classList.add("mx");
     if (ph < 540) ov.classList.add("tight");
     document.body.appendChild(ov);
     bp.ov = ov; bp.btn = btn; bp.on = true; bp.st = "anim"; bp.reduce = reduce;
@@ -12808,6 +13239,7 @@ function cleanSpeechText(text, isKo) {
     bp.ov = null; bp.btn = null; bp.on = false; bp.st = ""; bp.hist = false;
     if (btn) btn.classList.remove("bp-gone");
     if (ov) { ov.classList.remove("interactive"); ov.classList.add("out"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); }
+    if (opt.hasAttribute("data-bp-rs")) { rsRunKey(opt.getAttribute("data-bp-rs"), opt.getAttribute("data-bp-rk")); return; }
     if (opt.hasAttribute("data-bp-direct")) {
       if (btn && document.contains(btn)) { bp.bypass = btn; bp.replaying = true; try { btn.click(); } finally { bp.bypass = null; bp.replaying = false; } }
       return;
@@ -13458,9 +13890,9 @@ function cleanSpeechText(text, isKo) {
     var pick = mixPick(), on = {};
     pick.forEach(function (k) { on[k] = 1; });
     var html = '<div class="at-hero"><span class="at-g" aria-hidden="true">▶</span><div><b>자동학습</b><small>듣고 싶은 것을 골라 담으면 화면을 꺼도 차례로 읽어 줘요</small></div></div>';
-    var resKey = "mix|" + pick.join(","), ap = state.autoPos;
-    if (pick.length && ap && ap.srcKey === resKey && ap.queue && ap.queue.length && ap.index < ap.queue.length) {
-      html += '<button type="button" class="at-resume" data-at-resume><span>이어 듣기</span><b>' + esc(mixLabel(pick)) + "</b><small>" + (ap.index + 1) + " / " + ap.queue.length + "</small></button>";
+    var resKey = "mix|" + pick.join(","), ap = pick.length ? autoPosFor(resKey) : null;
+    if (ap) {
+      html += '<button type="button" class="at-resume" data-at-resume><span>이어 듣기</span><b>' + esc(mixLabel(pick)) + "</b><small>" + ((ap.index || 0) + 1) + " / " + apLen(ap) + "</small></button>";
     }
     mixGroups().forEach(function (g) {
       html += '<div class="bk-h2">' + esc(g.t) + " <small>" + esc(g.sub) + "</small></div>";
@@ -13554,6 +13986,7 @@ function cleanSpeechText(text, isKo) {
     try { bpSpineFit(bkEl("bk-p-desk")); } catch (e) {}
   }
   function bkInit() {
+    try { rsMigrate(); } catch (eMg) { if (window.console) console.error("rs migrate", eMg); }
     bkApply();
     try { bpBind(); } catch (eBp) { if (window.console) console.error("book pull", eBp); }
     try { ptBind(); } catch (ePt) { if (window.console) console.error("page turn", ePt); }
@@ -13564,7 +13997,7 @@ function cleanSpeechText(text, isKo) {
       var t = e.target.closest("[data-go],[data-deck-sheet],[data-sh],[data-tab-go],[data-vd],#bk-continue");
       if (!t || !panes.contains(t)) return;
       if (t.hasAttribute("data-vd")) { bkOpenVd(t.getAttribute("data-vd")); return; }
-      if (t.id === "bk-continue") { bkContinue(); return; }
+      if (t.id === "bk-continue") { rsOpenPicker(); return; }
       if (t.hasAttribute("data-deck-sheet")) { bkSheetOpen(t.getAttribute("data-deck-sheet")); return; }
       if (t.hasAttribute("data-sh")) { openShadow(+t.getAttribute("data-sh")); return; }
       if (t.hasAttribute("data-tab-go")) { bkTab(t.getAttribute("data-tab-go")); return; }
@@ -13582,7 +14015,7 @@ function cleanSpeechText(text, isKo) {
       var spb = e.target.closest("[data-sp]");
       if (spb) { bkSpToggle(spb); return; }
       var a = e.target.closest("[data-act]");
-      if (a) bkSheetAct(a.getAttribute("data-act"));
+      if (a) { var ac = a.getAttribute("data-act"); if (/^rs-/.test(ac)) rsSheetAct(ac); else bkSheetAct(ac); }
     });
     var g = bkEl("bk-gear");
     if (g) g.addEventListener("click", bkOpenSettings);
@@ -14472,7 +14905,8 @@ if (typeof module !== "undefined") module.exports = sdxMake;
 
   window.__bkTest = {
     on: bkOn, tab: function () { return bk.tab; }, setTab: bkTab, metrics: bkMetrics,
-    last: bkLastInfo, cont: bkContinue, sheet: function () { return bk.sheet; }, openSheet: bkSheetOpen, setStyle: bkSetStyle, level: bkLevel,
+    last: bkLastInfo, cont: bkContinue, rs: { entries: rsEntries, store: rsStore },
+ sheet: function () { return bk.sheet; }, openSheet: bkSheetOpen, setStyle: bkSetStyle, level: bkLevel,
     dy: { cur: dyCurrent, today: dyToday, done: dyDoneCount, day: dyDay, open: dyOpen, check: dyCheckIn, page: function () { return dy.page; }, go: dyGoto, list: dyListSheet, total: function () { return dyData().days.length; } },
     sd: { t: { state: function () { return state; }, show: function (id) { var it = null; DATA.sents.forEach(function (x) { if (x.id === id) it = x; }); state.session.queue[state.session.index] = it; renderCard(); }, setIdx: function (i) { state.session.index = i; renderCard(); }, flip: function () { flipCard(); }, view: showView, autoEx: autoExampleFor, exs: examplesFor, save: save }, model: sdModel, build: function (it) { var d = sdModel(it); var b = dyBuild(d, { study: true }); return { kind: d.kind, keys: b.keys, d: d }; }, stats: sdStats, rev: sdReveal, on: sdOn, page: function () { return sd.page; }, go: function (p) { pgGoto(sd, p, true); }, gloss: sdGloss, words: sdWordList, ok: sdxOk, eng: sdxEng },
     openWord: function (zh) { var l = allWordItems(); for (var i = 0; i < l.length; i++) if (l[i].zh === zh) { startQueueStudy([l[i]], "word", "단어 보기"); return true; } return false; },
