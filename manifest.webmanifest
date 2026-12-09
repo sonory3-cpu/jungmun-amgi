@@ -1,28 +1,21 @@
 {
+ "id": "./",
  "name": "중문암기",
  "short_name": "중문암기",
  "description": "그림·예문·자동학습으로 외우는 HSK 중국어 단어장",
  "lang": "ko",
- "id": "./",
- "start_url": "./",
+ "dir": "ltr",
+ "start_url": "./?source=pwa",
  "scope": "./",
  "display": "standalone",
- "orientation": "portrait",
  "theme_color": "#f7efe1",
  "background_color": "#f7efe1",
+ "categories": ["education"],
  "prefer_related_applications": false,
  "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  }
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+  { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ]
 }

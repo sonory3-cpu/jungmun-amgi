@@ -1,9 +1,21 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v53";
-const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./keepalive.wav"];
+const CACHE = "zhlearn-shell-v54";
+/* v54: the page (index.html) is one big file; keep ONE copy of it for every in-scope navigation
+   (start_url ./?source=pwa, ./, ./index.html ...) under this key. */
+const PAGE_KEY = new URL("./index.html", self.location).href;
+const SMALL = ["./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-192.png", "./icon-maskable-512.png", "./keepalive.wav"];
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(SMALL);
+    /* the big page is fetched best-effort: a slow/cut connection must not make the install fail */
+    try {
+      const res = await fetch(PAGE_KEY);
+      if (res.ok && !res.redirected) await c.put(PAGE_KEY, res);
+    } catch (err) {}
+    await self.skipWaiting();
+  })());
 });
 const ART_CACHE = "zhlearn-art-v40";
 /* recorded voice clips (audio/): cache-first, kept across app updates; a new pack ships with new file names */
@@ -57,10 +69,37 @@ self.addEventListener("fetch", (e) => {
   /* YouTube player/video/thumbnail requests are never cached or intercepted (video mode needs the network). */
   if (/(^|\.)(youtube\.com|youtube-nocookie\.com|ytimg\.com|googlevideo\.com|ggpht\.com|youtu\.be)$/.test(u.hostname)) return;
   if (req.method !== "GET" || u.origin !== self.location.origin) return; /* sync server etc. untouched */
+  /* page navigations inside the scope (start_url with or without a query/hash, ./ , ./index.html):
+     network first, but if the network is slow (or off) show the saved shell so the installed app always opens */
+  if (req.mode === "navigate" || req.destination === "document") {
+    e.respondWith(navigate(e, req));
+    return;
+  }
   e.respondWith(
     fetch(req).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req).then((r) => r || caches.match("./index.html")))
+    }).catch(() => caches.match(req, { ignoreSearch: true }))
+      .then((r) => r || new Response("", { status: 504, statusText: "Offline" }))
   );
 });
+const NAV_WAIT_MS = 4000;
+async function navigate(e, req) {
+  const cache = await caches.open(CACHE);
+  const saved = await cache.match(PAGE_KEY);
+  const net = fetch(req).then((res) => {
+    /* only a plain 200 page is kept (never a redirect copy); update the single saved page */
+    if (res.ok && !res.redirected && res.type === "basic") {
+      const copy = res.clone();
+      e.waitUntil(cache.put(PAGE_KEY, copy).catch(() => {}));
+    }
+    return res;
+  });
+  if (!saved) return net.catch(() => new Response("오프라인이에요. 인터넷에 연결한 뒤 한 번 열어 주세요.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }));
+  /* a saved copy exists: wait for the network a few seconds, then fall back to the saved page */
+  const timer = new Promise((ok) => setTimeout(() => ok(null), NAV_WAIT_MS));
+  const first = await Promise.race([net.catch(() => null), timer]);
+  if (first && (first.ok || first.type === "opaqueredirect")) return first;
+  e.waitUntil(net.catch(() => {}));
+  return saved;
+}
