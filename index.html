@@ -171,6 +171,38 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .sync-box{margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}
 .sync-status{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:2px 0 8px}
 .sync-dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}
+.fl-btn{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid rgba(127,127,127,.38);background:rgba(127,127,127,.12);color:inherit;font-size:12px;font-weight:800;white-space:nowrap;line-height:1;opacity:.9;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fl-btn .fl-box{font-size:15px;line-height:1}
+.fl-btn.on{background:#fde2dd;color:#b3261e;border-color:#e39a8f;opacity:1}
+.fl-top{margin-left:auto}
+.fl-mini{min-height:26px;padding:2px 6px;font-size:10.5px;gap:2px}
+.fl-mini .fl-box{font-size:13px}
+.fl-slot{position:absolute;top:10px;right:10px;z-index:3}
+.q-prompt,.sp-card,.auto-now,#view-patterns .pat-card{position:relative}
+.card-wrap{position:relative}
+#view-patterns .pat-ex-fl{display:flex;justify-content:flex-end;margin-top:4px}
+.card-wrap>.fl-slot{top:70px;right:12px;z-index:5}
+.auto-now>.fl-slot{top:0;right:0}
+.ex-acts{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ex-acts .ex-speak{margin-top:2px}
+.fl-sheet{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.fl-sheet[hidden]{display:none}
+.fl-sheet-in{background:var(--card,#fff);color:var(--ink,#222);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:10px}
+.fl-sh-t{font-size:15px}.fl-sh-t small{color:var(--muted);font-weight:600}
+.fl-sh-item{font-size:13px;color:var(--muted)}
+.fl-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fl-chip{border:1px solid var(--line,#ddd);background:var(--bg2,#f3f3f3);color:inherit;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px}
+.fl-chip.on{background:#fde2dd;color:#b3261e;border-color:#e39a8f}
+#fl-memo{width:100%;box-sizing:border-box;border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;font-size:15px;background:var(--bg,#fff);color:inherit}
+.fl-sh-btns{display:flex;gap:8px;justify-content:flex-end}
+.fl-sh-btns button{min-height:42px;padding:0 18px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--bg2,#f3f3f3);color:inherit;font-weight:800}
+.fl-sh-btns .pri{background:var(--brand,#8b5a2b);color:#fff;border-color:transparent}
+.fl-list{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.fl-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:var(--bg2,#f6f6f6)}
+.fl-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;word-break:break-all}
+.fl-txt span{font-size:13px}.fl-txt small{font-size:12px;color:var(--muted)}
+.fl-ok{color:#16a34a;font-style:normal}.fl-wait{color:#b45309;font-style:normal}
+.fl-del{flex:none;min-height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:transparent;color:inherit;font-weight:700}
 .sync-dot.ok{background:#16a34a}.sync-dot.busy{background:#f59e0b}.sync-dot.err{background:#dc2626}
 .sync-code{font-family:ui-monospace,Menlo,monospace;font-size:15px;font-weight:700;letter-spacing:.5px;background:var(--bg2);border-radius:10px;padding:8px 10px;margin:0 0 8px;word-break:break-all;user-select:all}
 .sync-btns{display:flex;gap:6px;flex-wrap:wrap}
@@ -2401,6 +2433,16 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
           <p class="sync-help">앱을 열 때, 다시 화면으로 돌아올 때, 학습한 뒤 몇 초 후에 자동으로 맞춰져요. 인터넷이 없어도 학습은 그대로 되고, 연결되면 올라가요. 이 코드는 비밀번호처럼 남에게 알려주지 마세요.</p>
         </div>
       </div>
+      <div class="sync-box" id="fl-set">
+        <h2 style="margin:0 0 4px">오류 신고 <small id="fl-count" style="font-size:.8rem;color:var(--muted);font-weight:700">0개</small></h2>
+        <p class="sync-help" style="margin-top:2px">발음·병음·뜻·그림이 이상한 카드는 오른쪽 위의 <b>☐ 오류발견</b>을 눌러 두세요. 여기서 <b>오류 전송</b>을 누르면 로그인 없이 자동으로 올라가고, 모아서 점검·수정해요.</p>
+        <div id="fl-list" class="fl-list"></div>
+        <div class="sync-btns">
+          <button type="button" class="pri" id="fl-send">오류 전송</button>
+          <button type="button" id="fl-clear" hidden>전송된 항목 지우기</button>
+        </div>
+        <p class="sync-help" id="fl-status"></p>
+      </div>
       <button type="button" class="danger" id="btn-reset">진도 초기화</button>
       <p class="data-credit" style="margin:14px 2px 0;font-size:.85rem;color:var(--muted);line-height:1.55;word-break:keep-all">예문 일부는 Tatoeba(CC BY 2.0 FR) 중·한 쌍을 골랐고, 나머지는 학습용으로 직접 지은 문장입니다. 단어 목록은 HSK 2.0(MIT)을 바탕으로 합니다. 손글씨 획순은 Hanzi Writer(MIT)와 Make Me a Hanzi 데이터(Arphic, LGPL)를 사용합니다. 문형 예문은 학습용으로 새로 쓴 문장입니다.</p>
     </div>
@@ -2556,6 +2598,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="dy-dots" id="sd-dots"></div>
     </div>
     <div class="card-wrap">
+      <span class="fl-slot" id="fl-study"></span>
       <div class="flip" id="flip">
         <div class="face" id="flip-front">
           <button type="button" class="speak" aria-label="발음 듣기">🔊</button>
@@ -2595,6 +2638,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <button type="button" class="speak icon-btn" aria-label="발음 듣기">🔊</button>
     </div>
     <div class="q-prompt">
+      <span class="fl-slot" id="fl-quiz"></span>
       <div class="pic" id="quiz-pic" hidden></div>
       <div class="hanzi" id="quiz-hanzi"></div>
       <div class="pinyin" id="quiz-py"></div>
@@ -2836,6 +2880,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="opts sp-levels" id="sp-levels"></div>
     </div>
     <div class="sp-card" id="sp-card">
+      <span class="fl-slot" id="fl-speak"></span>
       <span class="sp-tag" id="sp-tag" hidden></span>
       <div class="pic" id="sp-pic" hidden></div>
       <div class="sp-zh" id="sp-zh"></div>
@@ -2890,6 +2935,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <span class="ap-grp-pos" id="ap-grp-pos"></span>
     </div>
     <div class="auto-now">
+      <span class="fl-slot" id="fl-auto"></span>
       <div class="pic" id="ap-pic" hidden></div>
       <div class="hanzi" id="ap-zh"></div>
       <div class="pinyin" id="ap-py"></div>
@@ -3189,7 +3235,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v59 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v60 · 2026-12-09</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -3495,7 +3541,36 @@ var ZHSync = (function () {
     }
     return c + "|rs:" + JSON.stringify(so(r));
   };
-  return { newerEntry: newerEntry, merge: merge, norm: norm, canon: canon, prune: prune, newerCard: newerCard, streakFrom: streakFrom, seoulDate: seoulDate, resumeMerge: rsMerge };
+  /* ===== v60: 오류 신고 표시(flags) 동기화 =====
+     flags = { key: rec }. rec.t = 고친 시각, 지운 표시는 무덤 { del:1, t }. 같은 key 는 t 가 늦은 쪽(같으면 무덤)이 이겨요.
+     진도 지우기와는 상관없어요(오류 표시는 진도가 아님). 예전 앱이 올린 자료에는 flags 가 없어요 → 이쪽 것을 그대로 둬요. */
+  function flMerge(a, b) {
+    a = rsNormMap(a); b = rsNormMap(b);
+    var out = {}, keys = {};
+    Object.keys(a).forEach(function (k) { keys[k] = 1; });
+    Object.keys(b).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) { var w = rsPick(a[k], b[k]); if (w) out[k] = w; });
+    return out;
+  }
+  var _merge2 = merge;
+  merge = function (a, b) {
+    var out = _merge2(a, b);
+    var f = flMerge(obj(a).flags, obj(b).flags);
+    if (Object.keys(f).length) out.flags = f;
+    return out;
+  };
+  var _canon2 = canon;
+  canon = function (p) {
+    var c = _canon2(p), f = rsNormMap(obj(p).flags);
+    if (!Object.keys(f).length) return c;
+    function so(o) {
+      if (Array.isArray(o)) return o.map(so);
+      if (o && typeof o === "object") { var x = {}; Object.keys(o).sort().forEach(function (k) { x[k] = so(o[k]); }); return x; }
+      return o;
+    }
+    return c + "|fl:" + JSON.stringify(so(f));
+  };
+  return { newerEntry: newerEntry, merge: merge, norm: norm, canon: canon, prune: prune, newerCard: newerCard, streakFrom: streakFrom, seoulDate: seoulDate, resumeMerge: rsMerge, flagsMerge: flMerge };
 })();
 if (typeof module !== "undefined") module.exports = ZHSync;
 </script>
@@ -3947,13 +4022,14 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
     });
   }
 
-  function exampleBlock(ex, i) {
+  function exampleBlock(ex, i, p) {
     return (
       '<div class="pat-ex" data-i="' + i + '">' +
         '<button type="button" class="pat-speak" data-zh="' + esc(ex.zh) + '" aria-label="발음 듣기">🔊</button>' +
         '<p class="pat-ex-zh">' + highlightMark(ex.mark || ex.zh) + "</p>" +
         '<p class="pat-ex-py">' + pinyinHTML(ex.py) + "</p>" +
         '<p class="pat-ex-kr">' + esc(ex.kr) + "</p>" +
+        (window.zhFlagBtn && p ? '<div class="pat-ex-fl">' + window.zhFlagBtn({ type: "pat", id: (p.id || p.pattern) + "|" + ex.zh, zh: ex.zh, py: ex.py || "", kr: ex.kr || "" }, "fl-mini") + "</div>" : "") +
       "</div>"
     );
   }
@@ -3964,7 +4040,7 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
     showScreen("detail");
     setHead(p.pattern, levelLabel(p.level) + " · " + p.category);
     var el = $("pat-detail");
-    var exHtml = (p.examples || []).map(exampleBlock).join("");
+    var exHtml = (p.examples || []).map(function (ex, i) { return exampleBlock(ex, i, p); }).join("");
     el.innerHTML =
       '<div class="pat-hero">' +
         '<p class="pat-formula">' + esc(p.pattern) + "</p>" +
@@ -4062,6 +4138,11 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
     else renderSub();
   }
 
+  /* v60: ☐ 오류발견 on the pattern example card (button comes from the main app) */
+  function patFl(p, ex) {
+    if (!window.zhFlagBtn || !p || !ex || !ex.zh) return "";
+    return '<span class="fl-slot">' + window.zhFlagBtn({ type: "pat", id: (p.id || p.pattern) + "|" + ex.zh, zh: ex.zh, py: ex.py || "", kr: ex.kr || "" }) + "</span>";
+  }
   function renderFlash() {
     var s = Pat.state.session, it = sessionItem(), p = it.pattern, ex = it.ex || p.examples[0];
     s.flipped = !!s.flipped;
@@ -4077,7 +4158,7 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
       : '<div class="pat-row-btns"><button type="button" class="btn-primary" id="pat-reveal">예문 보기</button></div>';
     el.innerHTML =
       '<p class="pat-subpat">' + esc(p.pattern) + " · " + esc(p.kr) + "</p>" +
-      '<div class="pat-card" id="pat-flash-card">' +
+      '<div class="pat-card" id="pat-flash-card">' + patFl(p, ex) +
         (s.flipped
           ? '<div class="zh">' + highlightMark(ex.mark || ex.zh) + "</div>" +
             "<div>" + pinyinHTML(ex.py) + "</div>" +
@@ -4301,7 +4382,7 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
     }).join("");
     el.innerHTML =
       '<p class="pat-subpat">' + esc(p.pattern) + " · " + esc(p.kr) + "</p>" +
-      '<div class="pat-card">' +
+      '<div class="pat-card">' + patFl(p, ex) +
         (s.flipped
           ? '<div class="zh">' + highlightMark(ex.mark || ex.zh) + "</div>" +
             "<div>" + pinyinHTML(ex.py) + "</div>" +
@@ -4616,6 +4697,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
       if (data.stats && data.stats.devDaily) state.stats.devDaily = data.stats.devDaily;
       if (data.resetAt) state.resetAt = data.resetAt;
       if (data.custom && typeof data.custom === "object") state.custom = data.custom;
+      if (data.flags && typeof data.flags === "object" && !Array.isArray(data.flags)) state.flags = data.flags;   /* v60 오류 신고 */
       if (data.lastWordDeck) state.lastWordDeck = data.lastWordDeck;
       if (data.lastSentDeck) state.lastSentDeck = data.lastSentDeck;
       if (data.practice && typeof data.practice === "object" && !Array.isArray(data.practice)) state.practice = data.practice;
@@ -4636,6 +4718,7 @@ var HW_EMBED = {"一":{"strokes":["M 518 382 Q 572 385 623 389 Q 758 399 900 383
         autoPos: state.autoPos,
         resetAt: state.resetAt || 0,
         custom: state.custom || {},
+        flags: state.flags || {},
         lastWordDeck: state.lastWordDeck,
         lastSentDeck: state.lastSentDeck,
         patterns: state.patterns || { cards: {} },
@@ -5328,6 +5411,7 @@ function cleanSpeechText(text, isKo) {
     showView("study");
     try { var qn = state.session.queue, qi = state.session.index; cardPrefetchDom([item.zh].concat(qn.slice(qi + 1, qi + 4).map(function (x) { return x && x.zh; }))); } catch (ePf) {}
     state.session.flipped = false;
+    flSlot("fl-study", { type: item.words || (item.zh && item.zh.length > 4 && !item.id) ? "sent" : "word", id: item.id, zh: item.zh, py: item.py, kr: item.kr });
     var s = state.session;
     var total = s.queue.length;
     var n = s.index + 1;
@@ -5450,6 +5534,7 @@ function cleanSpeechText(text, isKo) {
     var others = shuffle(pool.filter(function (x) { return x.id !== item.id && x.kr !== item.kr; })).slice(0, 3);
     var opts = shuffle([item].concat(others));
     document.getElementById("quiz-hanzi").textContent = item.zh;
+    flSlot("fl-quiz", { type: "word", id: item.id, zh: item.zh, py: item.py, kr: item.kr });
     setPinyin(document.getElementById("quiz-py"), item.py);
     renderPic(document.getElementById("quiz-pic"), item, "word");
     var box = document.getElementById("choices");
@@ -6685,7 +6770,7 @@ function cleanSpeechText(text, isKo) {
         idx = null;
         if (net) { bgv.idxErr = "audio/index.json is not the current generation"; }
       }
-      if (idx && net) { bgSetIdx(idx); bgv.idxAt = Date.now(); bgv.idxErr = null; bgv.idxStale = null; setTimeout(function () { bgCleanOldPacks(idx); bgKeepStorage(); }, 1500); }
+      if (idx && net) { bgSetIdx(idx); bgv.idxAt = Date.now(); bgv.idxErr = null; bgv.idxStale = null; setTimeout(function () { bgCleanOldPacks(idx); bgKeepStorage(); bgWarmFixed(idx); }, 1500); }
       else if (!bgv.idx || (idx && idx !== bgv.idx && !bgv.idxFromNet)) bgSetIdx(idx);
       if (idx && net) bgv.idxFromNet = true;
       if (force && idx && !net && bgv.idxFromNet) return bgv.idx;   /* keep the newer index we already had */
@@ -6749,6 +6834,24 @@ function cleanSpeechText(text, isKo) {
        - /audio/ entries that an old service worker may have left in an app-shell cache (zhlearn-shell-*);
        - IndexedDB databases whose name mentions audio/clip/voice/tts (this app never created any: always empty here).
      Listed packs, the index and zhlearn-art-v40 are never touched. */
+  /* v60: the re-cut 我/的/得/着 clips live in their own small pack. Save it right after a network index load so these
+     very common words keep the recorded voice offline too (the pack is ~8 KB; already-saved packs are not fetched again). */
+  var BG_WARM = ["z|我", "z|的", "z|得", "z|着"];
+  function bgWarmFixed(idx) {
+    try {
+      if (!window.caches || !idx || !idx.clips || !idx.files) return;
+      var seen = {};
+      BG_WARM.forEach(function (k) {
+        var c = idx.clips[k], f = c && idx.files[c[0]];
+        if (!f || seen[f]) return;
+        seen[f] = 1;
+        var url = new URL("audio/" + f, location.href).href;
+        caches.open("zhlearn-audio-v1").then(function (cc) { return cc.match(url); }).then(function (hit) {
+          if (!hit && navigator.onLine !== false) return fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; });
+        }).catch(function () {});
+      });
+    } catch (e) {}
+  }
   function bgCleanOldPacks(idx) {
     try {
       if (!window.caches || !idx || idx !== bgv.idx || !bgv.idxFromNet || !bgIdxCurrent(idx)) return;
@@ -7263,6 +7366,7 @@ function cleanSpeechText(text, isKo) {
     document.getElementById("ap-fill").style.width = Math.round((auto.index / Math.max(1, total)) * 100) + "%";
     var zh = document.getElementById("ap-zh");
     zh.textContent = item.zh;
+    flSlot("fl-auto", { type: (item.words && item.words.length) || (item.zh && item.zh.length > 4) ? "sent" : "word", id: item.id || "", zh: item.zh, py: item.py, kr: item.kr });
     zh.classList.toggle("sent", !!(item.words && item.words.length) || (item.zh && item.zh.length > 4));
     setPinyin(document.getElementById("ap-py"), item.py || "");
     document.getElementById("ap-kr").textContent = item.kr || "";
@@ -8139,6 +8243,7 @@ function cleanSpeechText(text, isKo) {
     spEl("sp-zh").innerHTML = it.hit ? highlightWord(it.zh, it.hit) : esc(it.zh);
     setPinyin(spEl("sp-py"), it.py || guessPinyin(it.zh, it.kind === "sent").py);
     spEl("sp-kr").textContent = it.kr || "";
+    flSlot("fl-speak", { type: it.kind === "sent" ? (SP.src === "pat" ? "pat" : "ex") : "word", id: it.item && it.item.id || "", zh: it.zh, py: it.py || "", kr: it.kr || "" });
     var pic = spEl("sp-pic");
     if (it.kind === "word" && it.item) { pic.style.display = ""; renderPic(pic, it.item, "word"); }
     else { pic.hidden = true; pic.innerHTML = ""; pic.style.display = "none"; }
@@ -8849,6 +8954,7 @@ function cleanSpeechText(text, isKo) {
   function syncUrl() { return SYNC_URL + sync.id.replace(/-/g, ""); }
   function progressSnapshot() {
     var snap = { cards: state.cards, stats: state.stats, resetAt: state.resetAt || 0, custom: state.custom || {}, practice: state.practice || {} };
+    if (state.flags && Object.keys(state.flags).length) snap.flags = state.flags;   /* v60: 오류 신고 표시도 두 폰에 */
     try { var rs = rsSyncExport(); if (Object.keys(rs.man).length || Object.keys(rs.aut).length || rs.last) snap.resume = rs; } catch (eRs) { if (window.console) console.error("rs export", eRs); }
     return snap;
   }
@@ -8894,6 +9000,7 @@ function cleanSpeechText(text, isKo) {
     state.resetAt = m.resetAt;
     state.custom = m.custom || {};
     if (m.practice) state.practice = m.practice;
+    if (m.flags) state.flags = m.flags;
     var rsChanged = false;
     try { rsChanged = rsSyncApply(m.resume, m.resetAt || 0); } catch (eRs) { if (window.console) console.error("rs apply", eRs); }
     sync.applying = true;
@@ -8902,6 +9009,7 @@ function cleanSpeechText(text, isKo) {
     else if (state.view === "custom") renderCustomList();
     else if (state.view === "wrong" && typeof wrRenderList === "function" && !document.getElementById("wr-list-box").hidden) wrRenderList();
     if (rsChanged && state.view !== "custom") rsSyncRefreshUI();
+    try { flRefreshBtns(); flRenderSet(); } catch (eFl) {}
   }
   function syncNow() {
     clearTimeout(sync.timer);
@@ -8944,6 +9052,224 @@ function cleanSpeechText(text, isKo) {
       return false;
     });
   }
+  /* ===== v60: 오류 신고 — 카드마다 ☐ 오류발견, 설정 > 오류 신고 > 오류 전송 =====
+     표시는 state.flags { key: rec } (진도 동기화로 두 폰에 맞춰짐). 보내기는 textdb.dev 의 전용 문서에
+     읽기 → key 별로 합치기 → 쓰기 (덮어쓰지 않음). 로그인 없음. 인터넷이 없으면 줄에 넣어 두었다가 연결되면 보냄.
+     읽기: curl -s https://textdb.dev/api/data/zhlearn-reports-kiipbxtc1uq2zce7v24q */
+  var REPORT_DOC = "zhlearn-reports-kiipbxtc1uq2zce7v24q";
+  var REPORT_URL = "https://textdb.dev/api/data/" + REPORT_DOC;
+  var FL_Q = "zhlearn-report-q";
+  var FL_TAGS = ["발음", "병음", "뜻", "그림", "기타"];
+  var FL_TYPE = { word: "단어", sent: "문장", ex: "예문", pat: "문형" };
+  var fl = { busy: false, cur: null, retry: null, status: "", lastOk: 0 };
+  function flAll() { if (!state.flags || typeof state.flags !== "object" || Array.isArray(state.flags)) state.flags = {}; return state.flags; }
+  function flLive() {
+    var m = flAll();
+    return Object.keys(m).map(function (k) { return m[k]; }).filter(function (e) { return e && !e.del && e.zh; })
+      .sort(function (a, b) { return (b.c || 0) - (a.c || 0); });
+  }
+  function flPending() { return flLive().filter(function (e) { return !(e.sent && e.sent >= (e.t || 0)); }); }
+  function flKeyOf(o) { return (o.type || "word") + ":" + (o.id || o.zh || ""); }
+  function flIsOn(k) { var e = flAll()[k]; return !!(e && !e.del); }
+  function flVer() { var m = /v\d+/.exec((document.getElementById("app-ver") || {}).textContent || ""); return m ? m[0] : ""; }
+  function flClip(zh) {
+    try {
+      var k = bgKey("zh", zh), c = bgv.idx && bgv.idx.clips ? bgv.idx.clips[k] : null;
+      return { key: k, pack: c ? bgv.idx.files[c[0]] : null, ms: c ? c[3] : null, kbps: c && c[3] ? Math.round(c[2] * 80 / c[3]) / 10 : null };
+    } catch (e) { return null; }
+  }
+  function flA(s) { return esc(String(s == null ? "" : s)); }
+  /* o = {type, id, zh, py, kr}; cls: "fl-top" (in a badge row), "fl-mini" (example rows) */
+  function flBtn(o, cls) {
+    if (!o || !o.zh) return "";
+    var k = flKeyOf(o), on = flIsOn(k), mini = /fl-mini/.test(cls || "");
+    return '<button type="button" class="fl-btn' + (on ? " on" : "") + (cls ? " " + cls : "") + '" data-fl="' + flA(k) + '" data-fl-t="' + flA(o.type || "word") +
+      '" data-fl-id="' + flA(o.id || "") + '" data-fl-zh="' + flA(o.zh) + '" data-fl-py="' + flA(o.py || "") + '" data-fl-kr="' + flA(o.kr || "") +
+      '" aria-pressed="' + (on ? "true" : "false") + '" aria-label="오류발견 표시"><span class="fl-box" aria-hidden="true">' + (on ? "☑" : "☐") + "</span>" + (mini ? "오류" : "오류발견") + "</button>";
+  }
+  window.zhFlagBtn = flBtn;
+  function flSlot(id, o) { var el = document.getElementById(id); if (el) el.innerHTML = o && o.zh ? flBtn(o) : ""; }
+  function flRefreshBtns() {
+    var bs = document.querySelectorAll("[data-fl]");
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i], on = flIsOn(b.getAttribute("data-fl"));
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+      var bx = b.querySelector(".fl-box"); if (bx) bx.textContent = on ? "☑" : "☐";
+    }
+  }
+  function flToggle(b) {
+    var k = b.getAttribute("data-fl"), m = flAll(), now = Date.now();
+    if (flIsOn(k)) {
+      m[k] = { del: 1, t: now };
+      save(); flRefreshBtns(); flRenderSet(); flCloseSheet();
+      toast("오류 표시를 지웠어요");
+      return;
+    }
+    var zh = b.getAttribute("data-fl-zh");
+    m[k] = { k: k, type: b.getAttribute("data-fl-t") || "word", id: b.getAttribute("data-fl-id") || "", zh: zh, py: b.getAttribute("data-fl-py") || "",
+      kr: b.getAttribute("data-fl-kr") || "", clip: flClip(zh), ver: flVer(), view: state.view || "", c: now, t: now, memo: "", tags: [], sent: 0, dev: syncDev() };
+    save(); flRefreshBtns(); flRenderSet();
+    flOpenSheet(k);
+  }
+  function flSheetEl() {
+    var el = document.getElementById("fl-sheet");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "fl-sheet"; el.className = "fl-sheet"; el.hidden = true;
+    el.innerHTML = '<div class="fl-sheet-in" role="dialog" aria-label="오류 메모"><b class="fl-sh-t">어떤 점이 이상한가요? <small>(선택)</small></b>' +
+      '<div class="fl-sh-item" id="fl-sh-item"></div><div class="fl-chips">' +
+      FL_TAGS.map(function (t) { return '<button type="button" class="fl-chip" data-fl-tag="' + t + '">' + t + "</button>"; }).join("") +
+      '</div><input type="text" id="fl-memo" maxlength="120" placeholder="짧은 메모 (안 써도 돼요)" autocomplete="off" />' +
+      '<div class="fl-sh-btns"><button type="button" id="fl-skip">건너뛰기</button><button type="button" class="pri" id="fl-save">저장</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener("click", function (e) {
+      var t = e.target;
+      e.stopPropagation();   /* never reaches page-turn / card handlers under the sheet */
+      if (t === el) { flCloseSheet(true); return; }
+      var c = t.closest("[data-fl-tag]");
+      if (c) { c.classList.toggle("on"); return; }
+      if (t.closest("#fl-skip")) { flCloseSheet(true); return; }
+      if (t.closest("#fl-save")) flSaveSheet();
+    });
+    document.getElementById("fl-memo").addEventListener("keydown", function (e) { if (e.key === "Enter") flSaveSheet(); });
+    return el;
+  }
+  function flOpenSheet(k) {
+    var e = flAll()[k]; if (!e) return;
+    var el = flSheetEl(); fl.cur = k;
+    document.getElementById("fl-sh-item").textContent = (FL_TYPE[e.type] || "") + " · " + e.zh + (e.py ? " · " + e.py : "");
+    document.getElementById("fl-memo").value = e.memo || "";
+    el.querySelectorAll("[data-fl-tag]").forEach(function (c) { c.classList.toggle("on", (e.tags || []).indexOf(c.getAttribute("data-fl-tag")) >= 0); });
+    el.hidden = false;
+  }
+  function flCloseSheet(skipped) {
+    var el = document.getElementById("fl-sheet");
+    if (el && !el.hidden) { el.hidden = true; if (skipped) toast("오류로 표시했어요 · 설정 > 오류 신고에서 보낼 수 있어요"); }
+    fl.cur = null;
+  }
+  function flSaveSheet() {
+    var e = fl.cur && flAll()[fl.cur], el = document.getElementById("fl-sheet");
+    if (e && !e.del) {
+      e.tags = [].slice.call(el.querySelectorAll("[data-fl-tag].on")).map(function (c) { return c.getAttribute("data-fl-tag"); });
+      e.memo = String(document.getElementById("fl-memo").value || "").trim().slice(0, 120);
+      e.t = Date.now();
+      save(); flRenderSet();
+    }
+    el.hidden = true; fl.cur = null;
+    toast("오류로 표시했어요 · 설정 > 오류 신고에서 보낼 수 있어요");
+  }
+  function flStatus(msg) { fl.status = msg || ""; var s = document.getElementById("fl-status"); if (s) s.textContent = fl.status; }
+  function flRenderSet() {
+    var box = document.getElementById("fl-list");
+    if (!box) return;
+    var live = flLive(), pend = flPending();
+    document.getElementById("fl-count").textContent = live.length ? live.length + "개 · 보낼 것 " + pend.length + "개" : "0개";
+    document.getElementById("fl-send").disabled = !pend.length || fl.busy;
+    document.getElementById("fl-clear").hidden = !live.some(function (e) { return e.sent && e.sent >= (e.t || 0); });
+    if (!live.length) { box.innerHTML = '<p class="sync-help">카드 오른쪽 위의 <b>☐ 오류발견</b>을 누르면 여기에 모여요.</p>'; return; }
+    box.innerHTML = live.map(function (e) {
+      var sent = e.sent && e.sent >= (e.t || 0);
+      var meta = [FL_TYPE[e.type] || e.type].concat(e.tags || []).join(" · ") + (e.memo ? " · “" + e.memo + "”" : "");
+      return '<div class="fl-row"><div class="fl-txt"><b lang="zh-CN">' + esc(e.zh) + "</b> <span>" + esc(e.py || "") + (e.kr ? " · " + esc(e.kr) : "") + "</span><small>" + esc(meta) +
+        ' · <i class="' + (sent ? "fl-ok" : "fl-wait") + '">' + (sent ? "전송됨 " + fmtTime(e.sent) : "보내기 전") + "</i></small></div>" +
+        '<button type="button" class="fl-del" data-fl-del="' + flA(e.k) + '">삭제</button></div>';
+    }).join("");
+  }
+  function flQueued() { try { return localStorage.getItem(FL_Q) === "1"; } catch (e) { return false; } }
+  function flSetQueued(on) { try { if (on) localStorage.setItem(FL_Q, "1"); else localStorage.removeItem(FL_Q); } catch (e) {} }
+  function flSend(manual) {
+    var pend = flPending();
+    if (!pend.length) { flSetQueued(false); flRenderSet(); if (manual) toast("보낼 새 오류가 없어요"); return Promise.resolve(true); }
+    flSetQueued(true);
+    if (fl.busy) return Promise.resolve(false);
+    if (!window.fetch) { flStatus("이 브라우저는 보내기를 지원하지 않아요"); return Promise.resolve(false); }
+    fl.busy = true; flStatus("보내는 중…"); flRenderSet();
+    var sendT = Date.now();
+    return fetchT(REPORT_URL + "?_=" + sendT, { method: "GET", cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.text();
+    }).then(function (txt) {
+      var doc = null;
+      if (txt && txt.trim()) { try { var j = JSON.parse(txt); if (j && j.app === "zhlearn-reports") doc = j; } catch (eJ) {} }
+      if (!doc) doc = { app: "zhlearn-reports", v: 1, items: {} };
+      if (!doc.items || typeof doc.items !== "object" || Array.isArray(doc.items)) doc.items = {};
+      var dev = syncDev();
+      pend.forEach(function (e) {
+        var it = doc.items[e.k];
+        if (!it || typeof it !== "object") it = { k: e.k, first: e.c || sendT, reports: {} };
+        if (!it.reports || typeof it.reports !== "object") it.reports = {};
+        it.type = e.type; it.id = e.id; it.zh = e.zh; it.py = e.py; it.kr = e.kr; it.clip = e.clip || flClip(e.zh); it.last = sendT;
+        it.reports[dev] = { c: e.c, t: e.t, memo: e.memo || "", tags: e.tags || [], ver: e.ver || flVer(), sent: sendT, sync: sync.id || "", view: e.view || "",
+          ua: String(navigator.userAgent || "").slice(0, 140) };
+        it.n = Object.keys(it.reports).length;
+        if (it.fixed && +it.fixed < (e.t || 0)) delete it.fixed;   /* 고친 뒤 다시 신고되면 다시 보여요 */
+        doc.items[e.k] = it;
+      });
+      doc.updated = sendT; doc.count = Object.keys(doc.items).length;
+      var body = JSON.stringify(doc);
+      return fetchT(REPORT_URL, { method: "POST", headers: { "content-type": "text/plain" }, body: body }, 20000).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        /* 읽어서 정말 들어갔는지 확인 */
+        return fetchT(REPORT_URL + "?_=" + Date.now(), { method: "GET", cache: "no-store" }).then(function (r2) { return r2.ok ? r2.text() : ""; }).then(function (t2) {
+          var ok = true;
+          try { var j2 = JSON.parse(t2); pend.forEach(function (e) { var x = j2.items && j2.items[e.k]; if (!x || !x.reports || !x.reports[dev] || x.reports[dev].sent !== sendT) ok = false; }); } catch (eV) { ok = false; }
+          if (!ok) throw new Error("verify");
+          return true;
+        });
+      });
+    }).then(function () {
+      fl.busy = false; fl.lastOk = Date.now();
+      var m = flAll(), now = Date.now();
+      pend.forEach(function (e) { var cur = m[e.k]; if (cur && !cur.del && (cur.t || 0) === (e.t || 0)) { cur.sent = now; cur.t = now; } });
+      save(); flSetQueued(flPending().length > 0); flRenderSet();
+      flStatus("보냈어요 · " + fmtTime(now) + " · 오류 " + pend.length + "개");
+      if (manual) toast("오류 " + pend.length + "개를 보냈어요. 고맙습니다!");
+      return true;
+    }, function (err) {
+      fl.busy = false; flRenderSet();
+      var off = navigator.onLine === false;
+      flStatus(off ? "오프라인 · 연결되면 자동으로 보내요" : "보내지 못했어요 · 잠시 후 자동으로 다시 보내요");
+      if (manual) toast(off ? "인터넷이 연결되면 자동으로 보낼게요" : "지금은 보내지 못했어요. 잠시 후 다시 보낼게요");
+      clearTimeout(fl.retry);
+      fl.retry = setTimeout(function () { flKick(); }, 60000);
+      return false;
+    });
+  }
+  function flKick() { if (flQueued() && flPending().length && navigator.onLine !== false && document.visibilityState !== "hidden") flSend(false); }
+  function flClearSent() {
+    var m = flAll(), now = Date.now(), n = 0;
+    flLive().forEach(function (e) { if (e.sent && e.sent >= (e.t || 0)) { m[e.k] = { del: 1, t: now }; n++; } });
+    save(); flRenderSet(); flRefreshBtns();
+    toast(n ? "전송된 " + n + "개를 목록에서 지웠어요" : "지울 항목이 없어요");
+  }
+  function bindFlags() {
+    /* capture: the checkbox must never also flip a card, turn a page or play a sound */
+    window.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("[data-fl]");
+      if (!b) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      flToggle(b);
+    }, true);
+    ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(function (ev) {
+      window.addEventListener(ev, function (e) { if (e.target && e.target.closest && e.target.closest("[data-fl],#fl-sheet")) e.stopPropagation(); }, { capture: true, passive: true });
+    });
+    var send = document.getElementById("fl-send");
+    if (send) send.addEventListener("click", function () { flSend(true); });
+    var clr = document.getElementById("fl-clear");
+    if (clr) clr.addEventListener("click", flClearSent);
+    var list = document.getElementById("fl-list");
+    if (list) list.addEventListener("click", function (e) {
+      var d = e.target.closest("[data-fl-del]");
+      if (!d) return;
+      flAll()[d.getAttribute("data-fl-del")] = { del: 1, t: Date.now() };
+      save(); flRenderSet(); flRefreshBtns();
+    });
+    window.addEventListener("online", function () { setTimeout(flKick, 1500); });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") setTimeout(flKick, 2000); });
+    setTimeout(flKick, 8000);
+    flRenderSet();
+  }
+  window.__flTest = { all: flAll, pending: flPending, send: flSend, kick: flKick, url: REPORT_URL, doc: REPORT_DOC, queued: flQueued, render: flRenderSet, btn: flBtn };
   function enableSync(id, isNew) {
     sync.id = id; sync.lastOk = 0; syncSaveCfg();
     renderSync();
@@ -9416,7 +9742,7 @@ function cleanSpeechText(text, isKo) {
             '<div class="ex-py">' + pinyinHTML(ex[i].py) + "</div>" +
             '<div class="ex-kr">' + esc(ex[i].kr) + "</div>" +
           "</div>" +
-          '<button type="button" class="ex-speak" data-speak="' + esc(ex[i].zh) + '" aria-label="예문 듣기">🔊</button>' +
+          '<div class="ex-acts"><button type="button" class="ex-speak" data-speak="' + esc(ex[i].zh) + '" aria-label="예문 듣기">🔊</button>' + flBtn({ type: "ex", zh: ex[i].zh, py: ex[i].py, kr: ex[i].kr }, "fl-mini") + "</div>" +
         "</div>";
       }
       html += "</div>";
@@ -14003,7 +14329,7 @@ function cleanSpeechText(text, isKo) {
     if (v === "study" && !sdOn()) return null;
     var sec = ptSec(v);
     if (!sec || !e.target || !sec.contains(e.target)) return null;
-    if (e.target.closest(".study-head,.grades,.dy-dots,.dy-foot,#bk-tabs,.pt-leaf,.pt-under")) return null;
+    if (e.target.closest(".study-head,.grades,.dy-dots,.dy-foot,#bk-tabs,.pt-leaf,.pt-under,[data-fl],#fl-sheet")) return null;
     return { v: v, sec: sec };
   }
   function ptTap(e) {
@@ -14093,7 +14419,7 @@ function cleanSpeechText(text, isKo) {
     var sline = '<div class="dy-mini wd-mini-line" data-dy-speak="' + esc(item.zh) + '"><span lang="zh-CN">' + esc(item.zh) + '</span><small>' + esc(item.py || "") + " · " + esc(firstKr(item.kr) || item.kr || "") + '</small><button type="button" class="dy-spk" data-dy-speak="' + esc(item.zh) + '" aria-label="단어 듣기"></button></div>';
     function head(t, sub) { num++; return dyHead(dyPad(num), t, sub); }
     /* 1쪽: 단어 · 쓰기 획순 · 말하기 */
-    var h = '<article class="dy-page wd-page" data-p="0"><div class="dy-hero wd-hero"><div class="dy-badges"><span class="dy-daybadge dy-cat-b">단어 학습</span>' + (lv ? '<span class="dy-lv">HSK ' + lv + "</span>" : "") + "</div>";
+    var h = '<article class="dy-page wd-page" data-p="0"><div class="dy-hero wd-hero"><div class="dy-badges"><span class="dy-daybadge dy-cat-b">단어 학습</span>' + (lv ? '<span class="dy-lv">HSK ' + lv + "</span>" : "") + flBtn({ type: "word", id: item.id, zh: item.zh, py: item.py, kr: item.kr }, "fl-top") + "</div>";
     h += '<div class="wd-pic" hidden></div>';
     if (rev) h += '<div class="dy-big wd-krbig">' + esc(item.kr || "") + '</div><div class="dy-big wd-zh sd-sec" lang="zh-CN">' + esc(item.zh) + "</div>";
     else h += '<div class="dy-big wd-zh" lang="zh-CN">' + esc(item.zh) + "</div>";
@@ -14115,7 +14441,7 @@ function cleanSpeechText(text, isKo) {
       h = '<article class="dy-page wd-page wd-e" data-p="' + pages.length + '">' + head("예문", "눌러서 듣고 따라 읽어요") + sline + '<div class="aid-block">';
       ex.forEach(function (e) {
         h += '<div class="ex-row wd-ex"><div class="ex-body"><div class="ex-zh">' + highlightWord(e.zh, item.zh) + '</div><div class="ex-py">' + pinyinHTML(e.py) + '</div><div class="ex-kr">' + esc(e.kr) + "</div></div>" +
-          '<button type="button" class="ex-speak" data-speak="' + esc(e.zh) + '" aria-label="예문 듣기">🔊</button></div>';
+          '<div class="ex-acts"><button type="button" class="ex-speak" data-speak="' + esc(e.zh) + '" aria-label="예문 듣기">🔊</button>' + flBtn({ type: "ex", zh: e.zh, py: e.py, kr: e.kr }, "fl-mini") + "</div></div>";
       });
       pages.push(h + "</div>" + close(pages.length));
     }
@@ -14664,7 +14990,7 @@ function cleanSpeechText(text, isKo) {
     var h = '<article class="dy-page" data-p="0"><div class="dy-hero"><div class="dy-badges">';
     if (study) h += '<span class="dy-daybadge dy-cat-b">' + esc(d.cat || "문장") + "</span>" + (x.lv ? '<span class="dy-lv">' + esc(x.lv) + "</span>" : "") + (d.hand ? '<span class="dy-lv dy-rv">손으로 쓴 해설</span>' : "");
     else h += '<span class="dy-daybadge">DAY ' + dyPad(o.n) + '</span><span class="dy-lv">' + esc(x.lv || "") + "</span>" + (d.rv ? '<span class="dy-lv dy-rv">복습 회차</span>' : "") + (o.done ? '<span class="dy-lv dy-okb">✓ 완료</span>' : "");
-    h += "</div>";
+    h += flBtn({ type: "sent", id: d.id || "", zh: d.zh, py: d.py, kr: d.kr }, "fl-top") + "</div>";
     h += '<small class="dy-cat">' + (study ? "문장 학습" : "오늘의 한 문장 · " + esc(d.cat)) + "</small>";
     h += '<div class="dy-big' + (rev ? " sd-sec" : "") + '" lang="zh-CN">' + zhH + "</div>";
     h += '<div class="dy-py' + (study ? " sd-sec" : "") + '">' + esc(d.py) + "</div>";
@@ -17115,6 +17441,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     }
     renderHome();
     bindSync();
+    try { bindFlags(); } catch (eFl) { if (window.console) console.error("flags", eFl); }
     try { bindInstall(); } catch (e) {}
     refreshVoice();
     if (window.speechSynthesis) {
