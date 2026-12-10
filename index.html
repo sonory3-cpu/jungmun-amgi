@@ -2776,7 +2776,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       </div>
       <p class="note" id="auto-media-hint" style="margin:8px 0 0">블루투스가 연결될 때 자동으로 시작되지는 않아요. 앱에서 자동학습을 한 번 시작해 주세요.</p>
       <p class="note" id="auto-media-diag" style="margin:4px 0 0;font-size:.8rem"></p>
-      <p class="note" id="auto-voice-diag" style="margin:4px 0 0;font-size:.8rem"></p>
+      <p class="note" id="auto-voice-diag" style="margin:4px 0 0;font-size:.8rem" hidden></p>
     </div>
     <div class="auto-block">
       <h2>속도</h2>
@@ -3235,7 +3235,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v60 · 2026-12-09</p>
+    <p class="app-ver" id="app-ver">중문 암기 v61 · 2026-12-10</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -6810,7 +6810,11 @@ function cleanSpeechText(text, isKo) {
     } catch (e) {}
     return Promise.resolve(done());
   }
+  var BG_DIAG_SHOW = false;   /* v61: false = grey diagnostic line not rendered (kept in bgv.diagLine); true = v60 behaviour */
   function bgShowDiag() {
+    /* v61: the grey diagnostic line is hidden in the UI (owner pt59u). The text is still built here and kept in memory
+       (bgv.diagLine / bgv.diagLineAuto), so it can be shown again by setting
+       BG_DIAG_SHOW = true (then it renders into #ap-hq and #auto-voice-diag exactly as in v60). */
     var vm = /v\d+/.exec((document.getElementById("app-ver") || {}).textContent || "");
     var gen = bgv.idx && bgv.idx.gen ? bgv.idx.gen : (bgv.idxStale ? "옛 목록 거부" : "?");
     var sr = bgv.src, st = !sr ? "아직 재생 전"
@@ -6821,9 +6825,17 @@ function cleanSpeechText(text, isKo) {
     var t = "음성: " + (autoVoiceSrc() === "clip" ? "녹음" : "카드와 같은 음성") + " · 녹음 " + bgv.clipN + "번 · 기기 " + bgv.ttsN + "번";
     var why = bgv.ttsN && bgv.lastFallback ? " · 마지막 이유: " + bgv.lastFallback.reason : "";
     var a = document.getElementById("ap-hq");
-    if (a) { a.textContent = line; a.hidden = false; }
     var b = document.getElementById("auto-voice-diag");
-    if (b) b.textContent = line + " · " + t + why + (bgv.diag ? " · 저장된 최신 팩 " + (bgv.diag.packsSaved == null ? "?" : bgv.diag.packsSaved) + (bgv.diag.packsTotal ? "/" + bgv.diag.packsTotal : "") + "개" + (bgv.diag.packsOld ? " · 옛 녹음 " + bgv.diag.packsOld + "개(곧 지워져요)" : "") + (bgv.diag.usedMB != null ? " · 저장공간 " + bgv.diag.usedMB + "MB" : "") : "");
+    bgv.diagLine = line;
+    var full = line + " · " + t + why + (bgv.diag ? " · 저장된 최신 팩 " + (bgv.diag.packsSaved == null ? "?" : bgv.diag.packsSaved) + (bgv.diag.packsTotal ? "/" + bgv.diag.packsTotal : "") + "개" + (bgv.diag.packsOld ? " · 옛 녹음 " + bgv.diag.packsOld + "개(곧 지워져요)" : "") + (bgv.diag.usedMB != null ? " · 저장공간 " + bgv.diag.usedMB + "MB" : "") : "");
+    bgv.diagLineAuto = full;
+    if (BG_DIAG_SHOW) {
+      if (a) { a.textContent = line; a.hidden = false; }
+      if (b) { b.textContent = full; b.hidden = false; }
+    } else {
+      if (a) { a.textContent = ""; a.hidden = true; }
+      if (b) { b.textContent = ""; b.hidden = true; }
+    }
   }
   /* v46/v58: purge every legacy recorded-voice store. Only runs with an index that was loaded from the network and is the
      current generation. Removes, in idle time and in small batches:
