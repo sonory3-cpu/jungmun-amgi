@@ -208,6 +208,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:8px
 .sync-btns{display:flex;gap:6px;flex-wrap:wrap}
 .sync-btns button{flex:1;min-width:110px;min-height:40px;border-radius:12px;background:var(--bg2);font-size:13px;font-weight:700}
 .sync-btns button.pri{background:var(--brand);color:#fff}
+#dl-box .sync-btns{flex-direction:column}
+#dl-box .sync-btns button{flex:none;width:100%;text-align:left;padding:0 12px;line-height:1.35}
 .sync-help{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.5}
 .danger{width:100%;margin-top:8px;min-height:48px;border-radius:14px;background:var(--unknown-bg);color:var(--unknown);font-weight:700}
 
@@ -2437,6 +2439,22 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
 
     <div class="settings" id="home-settings">
       <h2>학습 설정</h2>
+      <div class="sync-box" id="dl-box">
+        <h2 style="margin:0 0 4px">📥 오프라인 음성 일괄 다운로드</h2>
+        <p class="sync-help" id="dl-status" style="margin-top:0">확인 중…</p>
+        <p class="sync-help" id="dl-note">Wi-Fi 연결 권장 · 이미 받은 팩은 건너뛰고 이어받기 됩니다</p>
+        <div class="prog" id="dl-bar" hidden><i id="dl-fill"></i></div>
+        <p class="sync-help" id="dl-prog"></p>
+        <div class="sync-btns" id="dl-actions">
+          <button type="button" class="pri" id="dl-all">📥 전체 음성 일괄 다운로드 (1~9급 + 문장 전체)</button>
+          <button type="button" id="dl-core">📦 핵심 음성만 받기 (HSK 1~6급 + 문장)</button>
+          <button type="button" id="dl-clear">🗑️ 오프라인 음성 삭제 (캐시 비우기)</button>
+        </div>
+        <div class="sync-btns">
+          <button type="button" id="dl-pause" hidden>⏸ 중지</button>
+        </div>
+        <p class="sync-help" id="dl-file" hidden>오프라인 일괄 다운로드는 웹 주소(sonory3-cpu.github.io/jungmun-amgi)에서 열었을 때 사용할 수 있어요</p>
+      </div>
       <div class="row">
         <label>학습 방향</label>
         <div class="seg">
@@ -3463,7 +3481,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v73 · 2026-12-12</p>
+    <p class="app-ver" id="app-ver">중문 암기 v74 · 2026-12-12</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -5601,6 +5619,7 @@ function cleanSpeechText(text, isKo) {
   function showView(name) {
     if (name !== "speak" && typeof spStopRec === "function") spStopRec(true);
     state.view = name;
+    if (name === "settings") { try { dlBind(); dlRefresh(); } catch (eDl) {} }
     if (typeof gsSync === "function") gsSync();
     if (name !== "burst" && typeof brStop === "function") brStop();
     ["home", "study", "quiz", "arrange", "done", "auto", "autoplay", "custom", "explore", "write", "patterns", "speak", "burst", "cloze", "hanja", "video", "themes", "wrong", "tone", "dict", "shadow", "mock", "stats", "settings", "daily", "songs", "chat", "obs"].forEach(function (v) {
@@ -7025,7 +7044,7 @@ function cleanSpeechText(text, isKo) {
     if (!/^https?:/.test(location.protocol) && !window.__bgAllowFile) return Promise.resolve(null);
     bgv.idxTried = true;
     var net = false, seq = bgv.idxSeq = (bgv.idxSeq || 0) + 1;
-    bgv.idxP = bgFetch(bgUrl("audio/index.json?v=73"), { cache: "no-store" }, 2).then(function (r) {
+    bgv.idxP = bgFetch(bgUrl("audio/index.json?v=74"), { cache: "no-store" }, 2).then(function (r) {
       net = r.ok && r.headers.get("X-Audio-Index") !== "cache";   /* sw.js marks its offline copy */
       return r.ok ? r.json() : null;
     }).then(function (j) {
@@ -7126,13 +7145,235 @@ function cleanSpeechText(text, isKo) {
         var c = idx.clips[k], f = c && idx.files[c[0]];
         if (!f || seen[f]) return;
         seen[f] = 1;
-        var url = new URL("audio/" + f, location.href).href;
-        caches.open("zhlearn-audio-v1").then(function (cc) { return cc.match(url); }).then(function (hit) {
+        var url = dlPackUrl(f);
+        caches.open(AUDIO_CACHE_NAME).then(function (cc) { return cc.match(url); }).then(function (hit) {
           if (!hit && navigator.onLine !== false) return fetch(url).then(function (r) { return r.ok ? r.arrayBuffer() : null; });
         }).catch(function () {});
       });
     } catch (e) {}
   }
+  /* v74: one-tap offline pack download. Cache name and URL must match sw.js and bgChunk. */
+  var AUDIO_CACHE_NAME = "zhlearn-audio-v1";
+  function dlPackUrl(name, href) {
+    return new URL("audio/" + name, href || location.href).href;
+  }
+  function dlMb(n) { return Math.max(0, Math.round((n || 0) / 1048576)); }
+  function dlFileSizes(idx) {
+    var sz = (idx && idx.files ? idx.files : []).map(function () { return 0; });
+    if (!idx || !idx.clips) return sz;
+    Object.keys(idx.clips).forEach(function (k) {
+      var c = idx.clips[k];
+      if (!c) return;
+      var end = (c[1] || 0) + (c[2] || 0);
+      if (end > (sz[c[0]] || 0)) sz[c[0]] = end;
+    });
+    return sz;
+  }
+  function dlAllNames(idx) { return (idx && idx.files ? idx.files.slice() : []); }
+  function dlCoreNames(idx) {
+    var need = {}, h79 = {};
+    function add(lang, text) {
+      if (!text || !idx || !idx.clips) return;
+      var c = idx.clips[bgKey(lang, text)];
+      if (!c) return;
+      var f = idx.files[c[0]];
+      if (f) need[f] = 1;
+    }
+    (DATA.hsk79 || []).forEach(function (w) { if (w && w.zh) h79[w.zh] = 1; });
+    ["hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6"].forEach(function (lv) {
+      (DATA[lv] || []).forEach(function (w) { add("zh", w.zh); add("ko", w.kr); });
+    });
+    (DATA.sents || []).forEach(function (s) { add("zh", s.zh); add("ko", s.kr); });
+    var pats = (window.PATTERN_DATA && window.PATTERN_DATA.patterns) || [];
+    pats.forEach(function (p) {
+      if (p.kr) add("ko", p.kr);
+      (p.examples || []).forEach(function (ex) { add("zh", ex.zh); add("ko", ex.kr); });
+    });
+    if (DATA.exMap) {
+      Object.keys(DATA.exMap).forEach(function (w) {
+        if (h79[w]) return;
+        (DATA.exMap[w] || []).forEach(function (ex) { add("zh", ex.zh); add("ko", ex.kr); });
+      });
+    }
+    return Object.keys(need);
+  }
+  var dlJob = { running: false, abort: null, idx: null };
+  function dlHttpOk() { return /^https?:$/i.test(location.protocol) && !!(window.caches && caches.open); }
+  function dlEl(id) { return document.getElementById(id); }
+  function dlCachedSet() {
+    return caches.open(AUDIO_CACHE_NAME).then(function (c) { return c.keys(); }).then(function (keys) {
+      var have = {};
+      (keys || []).forEach(function (req) {
+        try {
+          var m = /\/audio\/(p-[0-9a-f]+\.bin)$/.exec(new URL(req.url).pathname);
+          if (m) have[m[1]] = 1;
+        } catch (e) {}
+      });
+      return have;
+    });
+  }
+  function dlPrune(idx) {
+    if (!idx || !window.caches) return Promise.resolve();
+    var keep = {};
+    (idx.files || []).forEach(function (f) { keep[f] = 1; });
+    return caches.open(AUDIO_CACHE_NAME).then(function (c) {
+      return c.keys().then(function (keys) {
+        return Promise.all((keys || []).map(function (req) {
+          try {
+            var m = /\/audio\/(p-[0-9a-f]+\.bin)$/.exec(new URL(req.url).pathname);
+            if (m && !keep[m[1]]) return c.delete(req);
+          } catch (e) {}
+        }));
+      });
+    }).catch(function () {});
+  }
+  function dlPaintRun(done, total, bytes) {
+    var pct = total ? Math.round(done / total * 100) : 0;
+    var bar = dlEl("dl-fill"), txt = dlEl("dl-prog");
+    if (bar) bar.style.width = pct + "%";
+    if (txt) txt.textContent = "다운로드 중... " + done + " / " + total + "팩 (" + pct + "%) · " + dlMb(bytes) + " MB";
+  }
+  function dlRefresh() {
+    var st = dlEl("dl-status"), file = dlEl("dl-file"), acts = dlEl("dl-actions"), note = dlEl("dl-note");
+    if (!dlEl("dl-box")) return;
+    if (!dlHttpOk()) {
+      if (st) st.textContent = "오프라인 일괄 다운로드는 웹 주소(sonory3-cpu.github.io/jungmun-amgi)에서 열었을 때 사용할 수 있어요";
+      if (file) file.hidden = false;
+      if (acts) acts.hidden = true;
+      if (note) note.hidden = true;
+      return;
+    }
+    if (file) file.hidden = true;
+    if (acts) acts.hidden = !!dlJob.running;
+    if (note) note.hidden = false;
+    var seq = dlJob.seq = (dlJob.seq || 0) + 1;
+    bgLoadIndex().then(function (idx) {
+      if (seq !== dlJob.seq || !idx) return;
+      dlJob.idx = idx;
+      return dlPrune(idx).then(function () { return dlCachedSet(); }).then(function (have) {
+        if (seq !== dlJob.seq) return;
+        var sizes = dlFileSizes(idx), totalB = 0, haveB = 0, haveN = 0;
+        idx.files.forEach(function (f, i) {
+          totalB += sizes[i] || 0;
+          if (have[f]) { haveN++; haveB += sizes[i] || 0; }
+        });
+        dlJob.have = have;
+        dlJob.sizes = sizes;
+        if (st) {
+          st.textContent = haveN >= idx.files.length && idx.files.length
+            ? "✅ 전체 음성 오프라인 저장 완료 (" + idx.files.length + " / " + idx.files.length + "팩)"
+            : "저장된 음성 팩: " + haveN + " / " + idx.files.length + "팩 (약 " + dlMb(haveB) + " MB / 전체 약 " + dlMb(totalB) + " MB)";
+        }
+      });
+    }).catch(function () {
+      if (st && !dlJob.running) st.textContent = "음성 목록을 불러오지 못했어요. 인터넷에 연결한 뒤 설정을 다시 열어 주세요.";
+    });
+  }
+  function dlOne(name, signal) {
+    var url = dlPackUrl(name);
+    var attempt = 0;
+    var go = function () {
+      if (signal.aborted) return Promise.resolve(false);
+      return fetch(url, { cache: "no-store", signal: signal }).then(function (res) {
+        if (!res.ok) throw new Error("http");
+        return res.arrayBuffer().then(function (buf) {
+          if (signal.aborted) return false;
+          return caches.open(AUDIO_CACHE_NAME).then(function (c) {
+            return c.put(url, new Response(buf, { status: 200, headers: { "Content-Type": "application/octet-stream", "Content-Length": String(buf.byteLength) } }));
+          }).then(function () { return true; });
+        });
+      }).catch(function () {
+        if (signal.aborted) return false;
+        if (attempt >= 2) return false;
+        var wait = 400 * Math.pow(2, attempt);
+        attempt++;
+        return new Promise(function (ok) { setTimeout(ok, wait); }).then(go);
+      });
+    };
+    return go();
+  }
+  function dlRun(mode) {
+    if (dlJob.running) return;
+    if (!dlHttpOk()) { dlRefresh(); return; }
+    var idx = dlJob.idx;
+    var start = function (idx2) {
+      if (!idx2 || !idx2.files) { toast("음성 목록을 아직 불러오지 못했어요"); return; }
+      dlJob.idx = idx2;
+      var names = mode === "core" ? dlCoreNames(idx2) : dlAllNames(idx2);
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (eP) {}
+      dlCachedSet().then(function (have) {
+        var sizes = dlFileSizes(idx2), sz = {};
+        idx2.files.forEach(function (f, i) { sz[f] = sizes[i] || 0; });
+        var todo = names.filter(function (n) { return !have[n]; });
+        if (!todo.length) { toast("이미 받은 팩이에요. 더 받을 것이 없어요."); dlRefresh(); return; }
+        dlJob.running = true;
+        dlJob.abort = (typeof AbortController === "function") ? new AbortController() : { signal: { aborted: false }, abort: function () { this.signal.aborted = true; } };
+        if (dlEl("dl-actions")) dlEl("dl-actions").hidden = true;
+        if (dlEl("dl-pause")) dlEl("dl-pause").hidden = false;
+        if (dlEl("dl-bar")) dlEl("dl-bar").hidden = false;
+        var done = names.length - todo.length, bytes = 0;
+        names.forEach(function (n) { if (have[n]) bytes += sz[n] || 0; });
+        dlPaintRun(done, names.length, bytes);
+        var cursor = 0, failed = 0;
+        var worker = function () {
+          var step = function () {
+            if (dlJob.abort.signal.aborted || cursor >= todo.length) return Promise.resolve();
+            var name = todo[cursor++];
+            return dlOne(name, dlJob.abort.signal).then(function (ok) {
+              if (dlJob.abort.signal.aborted) return;
+              if (ok) { done++; bytes += sz[name] || 0; }
+              else failed++;
+              dlPaintRun(done, names.length, bytes);
+              return step();
+            });
+          };
+          return step();
+        };
+        var jobs = [];
+        for (var w = 0; w < Math.min(3, todo.length); w++) jobs.push(worker());
+        Promise.all(jobs).then(function () {
+          var aborted = dlJob.abort && dlJob.abort.signal.aborted;
+          dlJob.running = false;
+          dlJob.abort = null;
+          if (dlEl("dl-pause")) dlEl("dl-pause").hidden = true;
+          if (dlEl("dl-actions")) dlEl("dl-actions").hidden = false;
+          if (!aborted && failed) toast("받지 못한 팩이 " + failed + "개 있어요. 다시 누르면 이어받아요.");
+          else if (!aborted) toast("음성 팩을 저장했어요");
+          dlRefresh();
+        });
+      }).catch(function () { toast("저장 공간을 열지 못했어요"); });
+    };
+    if (idx) start(idx);
+    else bgLoadIndex().then(start);
+  }
+  function dlClear() {
+    if (!dlHttpOk()) { dlRefresh(); return; }
+    if (dlJob.running) { toast("받기를 먼저 중지해 주세요"); return; }
+    if (!window.confirm("저장된 녹음 음성을 폰에서 지울까요? 다시 받기 전까지는 휴대폰 음성으로 읽어요.")) return;
+    caches.open(AUDIO_CACHE_NAME).then(function (c) {
+      return c.keys().then(function (keys) {
+        return Promise.all((keys || []).map(function (req) {
+          try { if (/\/audio\/p-[0-9a-f]+\.bin$/.test(new URL(req.url).pathname)) return c.delete(req); } catch (e) {}
+        }));
+      });
+    }).then(function () { toast("오프라인 음성을 지웠어요"); dlRefresh(); }).catch(function () { toast("지우지 못했어요"); });
+  }
+  function dlBind() {
+    if (dlJob.bound || !dlEl("dl-all")) return;
+    dlJob.bound = true;
+    dlEl("dl-all").addEventListener("click", function () { dlRun("all"); });
+    dlEl("dl-core").addEventListener("click", function () { dlRun("core"); });
+    dlEl("dl-pause").addEventListener("click", function () { if (dlJob.abort) dlJob.abort.abort(); });
+    dlEl("dl-clear").addEventListener("click", dlClear);
+  }
+  window.__v74 = {
+    cache: AUDIO_CACHE_NAME,
+    packUrl: dlPackUrl,
+    fileSizes: dlFileSizes,
+    allNames: dlAllNames,
+    coreNames: dlCoreNames
+  };
+
   function bgCleanOldPacks(idx) {
     try {
       if (!window.caches || !idx || idx !== bgv.idx || !bgv.idxFromNet || !bgIdxCurrent(idx)) return;
@@ -7192,7 +7433,7 @@ function cleanSpeechText(text, isKo) {
     var nm = idx.files[fi];   /* v58: keyed by pack name, never by position */
     if (bgv.bufs[nm]) return Promise.resolve(bgv.bufs[nm]);
     if (!bgv.bufs["p:" + nm]) {
-      bgv.bufs["p:" + nm] = bgFetch(bgUrl("audio/" + nm), undefined, 3).then(function (r) {
+      bgv.bufs["p:" + nm] = bgFetch(dlPackUrl(nm), undefined, 3).then(function (r) {
         return r.ok ? r.arrayBuffer() : (r.status === 404 || r.status === 410 ? "missing" : null);
       }).then(function (b) {
         delete bgv.bufs["p:" + nm];
@@ -7507,7 +7748,7 @@ function cleanSpeechText(text, isKo) {
         if (!names.length) { btn.disabled = false; if (el) el.textContent = "저장 완료 · 데이터 없이도 녹음 음성으로 들어요"; toast("녹음 음성을 저장했어요"); return; }
         var f = names.shift();
         /* the service worker caches every audio/ file it serves */
-        fetch(bgUrl("audio/" + f)).then(function (r) { return r.ok ? r.arrayBuffer().then(function () { return 200; }) : r.status; }).catch(function () { return 0; }).then(function (st) {
+        fetch(dlPackUrl(f)).then(function (r) { return r.ok ? r.arrayBuffer().then(function () { return 200; }) : r.status; }).catch(function () { return 0; }).then(function (st) {
           if ((st === 404 || st === 410) && !reloaded) {
             reloaded = true;
             return bgReloadIndex().then(function (nidx) {
@@ -15824,7 +16065,7 @@ function cleanSpeechText(text, isKo) {
     while (L.length && L[L.length - 1].t === "") L.pop();
     if (L.length && L[L.length - 1].t === "---") L.pop();
     obsPush(L, "");
-    obsPush(L, "*중문암기 v73에서 자동 정리됨 · " + t + " " + tm + "*");
+    obsPush(L, "*중문암기 v74에서 자동 정리됨 · " + t + " " + tm + "*");
     return { lines: L, md: L.map(function (x) { return x.t; }).join("\n") + "\n", nW: words.length, nS: sents.length };
   }
   /* --- URI --- */

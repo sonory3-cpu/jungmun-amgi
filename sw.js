@@ -1,6 +1,6 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v73";
+const CACHE = "zhlearn-shell-v74";
 /* v54: the page (index.html) is one big file; keep ONE copy of it for every in-scope navigation
    (start_url ./?source=pwa, ./, ./index.html ...) under this key. */
 const PAGE_KEY = new URL("./index.html", self.location).href;
@@ -63,7 +63,7 @@ self.addEventListener("fetch", (e) => {
   if (u.origin === self.location.origin && /\/audio\/[^/]+$/.test(u.pathname) && req.method === "GET") {
     if (/\/audio\/index\.json$/.test(u.pathname)) {
       /* the index is small: network first, bypassing the HTTP cache, so a version bump is seen.
-         Pack files below stay cache-first. The query (?v=73) does not change the pathname match. */
+         Pack files below stay cache-first. The query (?v=74) does not change the pathname match. */
       const fresh = new Request(req.url, { cache: "no-store", method: "GET" });
       e.respondWith(fetchRetry(fresh, 1).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(AUDIO_CACHE).then((c) => c.put(u.pathname, copy)).catch(() => {}); }
