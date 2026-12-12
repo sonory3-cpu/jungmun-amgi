@@ -1224,6 +1224,26 @@ body.vd-tapping #vd-player-pane{padding-bottom:180px}
 #mk-secs .mk-sec i span{display:block;height:100%;background:var(--brand)}
 .mk-badge{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:var(--brand);border:1px solid var(--brand);border-radius:99px;padding:0 6px;vertical-align:2px}
 
+.rv-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:calc(100% - 32px);margin:8px 16px 0;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:inherit;text-align:left;cursor:pointer}
+.bk-pane>.rv-card{width:100%;margin:0}
+.rv-card b{font-size:16px}
+.rv-card small{color:var(--muted);font-weight:700}
+.rv-chip{display:inline-flex;margin:8px 16px 0;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:800;cursor:pointer}
+.bk-pane>.rv-chip{margin:0}
+.br-kr{font-size:1.35rem;font-weight:800;line-height:1.45;margin:12px 0}
+.br-zh{font-size:2rem;font-weight:800;text-align:center;margin:8px 0}
+.br-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+.br-track i{display:block;height:100%;width:100%;background:var(--brand)}
+.br-sec{font-weight:800;color:var(--brand);margin:0 0 8px}
+#cz-in{width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit}
+.ct-mission{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ct-miss-btn,.ct-miss-row button{border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:999px;padding:6px 10px;font-weight:800;cursor:pointer}
+.ct-miss-row{display:flex;gap:6px;flex-wrap:wrap}
+.ct-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ct-pill{font-size:13px;font-weight:800;padding:4px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.ct-pill.on{background:#d9f2df;border-color:#2f7d4a;color:#1d5c32}
+.ct-miss-done{display:block;margin-top:8px}
+
 #mk-secjump{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
 #mk-secjump button{flex:1 1 30%;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:6px 4px;font-size:12px;font-weight:800;cursor:pointer}
 #mk-secjump button.on{border-color:var(--brand);color:var(--brand)}
@@ -2248,11 +2268,15 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
 
   <section id="view-home">
     <button type="button" class="gs-home-btn" id="gs-home">단어 · 문장 · 병음 · 뜻 검색 또는 번역...</button>
-    <div id="bk-panes" class="bk-only">
+    <button type="button" class="rv-card js-rv"><b>⚡ 오늘의 5분 복습</b><small data-rv-sub>복습 0장 · 오답 0개</small></button>
+    <button type="button" class="rv-chip js-burst">🗣️ 입트중 3초 말하기</button>
+        <div id="bk-panes" class="bk-only">
       <div class="bk-pane" id="bk-p-home">
         <div class="bk-hero"><svg viewBox="0 0 360 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="등불이 켜진 찻집 서재에서 책을 읽는 판다"><rect width="360" height="210" fill="var(--h-wall)"/><rect y="176" width="360" height="34" fill="var(--h-floor)"/><g transform="translate(262 84)"><circle r="60" fill="var(--h-sky)"/><circle cx="18" cy="-22" r="12" fill="var(--h-sun)"/><path d="M-60 22q22-30 42-12t36-20q18 6 42 22v40h-120z" fill="var(--h-mtn)"/><path d="M-60 0h120M0-60v120M-42-42l84 84M42-42l-84 84" stroke="var(--h-wood)" stroke-width="2" opacity=".25"/><circle r="60" fill="none" stroke="var(--h-wood)" stroke-width="9"/></g><g transform="translate(26 92)"><rect width="86" height="86" rx="4" fill="var(--h-wood)"/><rect x="6" y="6" width="74" height="34" fill="var(--h-floor)" opacity=".55"/><rect x="6" y="46" width="74" height="34" fill="var(--h-floor)" opacity=".55"/><rect x="10" y="12" width="9" height="28" fill="#dea181"/><rect x="21" y="16" width="8" height="24" fill="#d5e3b9"/><rect x="31" y="10" width="10" height="30" fill="#f1c676"/><rect x="44" y="19" width="22" height="9" rx="1" fill="#c0492f" transform="rotate(-18 44 28)"/><rect x="12" y="54" width="10" height="26" fill="#9fc1cc"/><rect x="24" y="50" width="8" height="30" fill="#f1c676"/><path d="M52 80q4-16 14-16t12 16z" fill="#b9d0b4"/><rect x="58" y="70" width="4" height="10" fill="#8b5e3c"/></g><g transform="translate(172 0)"><path d="M0 0v26" stroke="var(--h-wood)" stroke-width="2"/><circle cx="0" cy="50" r="34" fill="#f1c676" class="bk-glow"/><rect x="-10" y="24" width="20" height="6" rx="2" fill="#5a3b22"/><ellipse cx="0" cy="48" rx="17" ry="20" fill="#d0573f"/><path d="M-8 30q-6 18 0 36M8 30q6 18 0 36M0 28v40" stroke="#a63b28" stroke-width="1.4" fill="none"/><rect x="-10" y="66" width="20" height="6" rx="2" fill="#5a3b22"/><path d="M0 72v14" stroke="#c0492f" stroke-width="3"/></g><rect x="150" y="166" width="190" height="10" rx="5" fill="var(--h-wood)"/><rect x="164" y="176" width="8" height="22" fill="var(--h-wood)"/><rect x="318" y="176" width="8" height="22" fill="var(--h-wood)"/><g transform="translate(300 146)"><path d="M-14 4h28q-2 16-14 16t-14-16z" fill="#fffaf0" stroke="var(--h-wood)" stroke-width="1.5"/><path d="M14 8q8 0 6 6t-8 4" fill="none" stroke="var(--h-wood)" stroke-width="1.5"/><path d="M-4-2q-4-6 0-10t0-10M5-2q-4-6 0-10" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" opacity=".6"/></g><g transform="translate(214 104)"><ellipse cy="46" rx="36" ry="28" fill="var(--pw)"/><circle cx="-22" cy="-17" r="9.5" fill="var(--pk)"/><circle cx="22" cy="-17" r="9.5" fill="var(--pk)"/><circle r="26" fill="var(--pw)"/><ellipse cx="-10" cy="2" rx="7" ry="8.5" fill="var(--pk)" transform="rotate(-22 -10 2)"/><ellipse cx="10" cy="2" rx="7" ry="8.5" fill="var(--pk)" transform="rotate(22 10 2)"/><circle cx="-9" cy="5" r="2.2" fill="#fff"/><circle cx="9" cy="5" r="2.2" fill="#fff"/><ellipse cy="13" rx="3.6" ry="2.6" fill="var(--pk)"/><path d="M-4 18q4 3 8 0" stroke="var(--pk)" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="-17" cy="14" r="3.5" fill="#f2a28c" opacity=".55"/><circle cx="17" cy="14" r="3.5" fill="#f2a28c" opacity=".55"/><path d="M-30 38l30 7 30-7v24l-30 7-30-7z" fill="#f1c676"/><path d="M0 45v24" stroke="#8b5e3c" stroke-width="1.6"/><path d="M-24 46l18 4M-24 52l18 4M6 50l18-4M6 56l18-4" stroke="#8b5e3c" stroke-width="1" opacity=".5"/><ellipse cx="-31" cy="50" rx="8.5" ry="7.5" fill="var(--pk)"/><ellipse cx="31" cy="50" rx="8.5" ry="7.5" fill="var(--pk)"/></g></svg><div class="bk-hero-txt"><b id="bk-greet">어서 오세요</b><span>오늘도 한 장씩 천천히</span></div></div>
         <button type="button" class="gs-home-btn" id="gs-home-bk">단어 · 문장 · 병음 · 뜻 검색 또는 번역...</button>
-        <button type="button" class="bk-continue" id="bk-continue"><span class="bk-cv-cover" id="bk-cv-cover" lang="zh-CN">字</span><span class="bk-cv-main"><small id="bk-cv-label">이어서 하기</small><b id="bk-cv-title">HSK 1 · 단어 학습</b><em id="bk-cv-sub"></em><span class="bk-bar"><i id="bk-cv-fill"></i></span></span><span class="bk-cv-go" aria-hidden="true">▶</span></button>
+        <button type="button" class="rv-card js-rv"><b>⚡ 오늘의 5분 복습</b><small data-rv-sub>복습 0장 · 오답 0개</small></button>
+    <button type="button" class="rv-chip js-burst">🗣️ 입트중 3초 말하기</button>
+            <button type="button" class="bk-continue" id="bk-continue"><span class="bk-cv-cover" id="bk-cv-cover" lang="zh-CN">字</span><span class="bk-cv-main"><small id="bk-cv-label">이어서 하기</small><b id="bk-cv-title">HSK 1 · 단어 학습</b><em id="bk-cv-sub"></em><span class="bk-bar"><i id="bk-cv-fill"></i></span></span><span class="bk-cv-go" aria-hidden="true">▶</span></button>
         <button type="button" class="bk-daily" id="bk-daily" data-go="mode-daily"><span class="bd-top"><b class="bd-day" id="bd-day">DAY 01</b><small>오늘의 한 문장 · 100일 챌린지</small><span class="bd-ok" id="bd-ok"></span></span><span class="bd-zh" id="bd-zh" lang="zh-CN"></span><span class="bd-kr" id="bd-kr"></span><span class="bd-row"><span class="bd-bar"><i id="bd-fill"></i></span><span class="bd-meta" id="bd-meta"></span></span><span class="bd-foot">단어 · 문법 · 연습 →</span></button>
         <div class="bk-card bk-goal"><span id="bk-goal-ring"></span><div class="bk-goal-main"><b id="bk-goal-title">오늘 목표</b><p id="bk-goal-txt"></p><div class="bk-pills" id="bk-goal-pills"></div></div></div>
         <div class="bk-h2">바로 가기 <small>책장의 큰 갈래로 바로</small></div>
@@ -2407,6 +2431,8 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <button type="button" class="ptile" id="mode-shadow"><span class="g">💬</span><b>회화 쉐도잉</b><small>짧은 대화 따라 말하기</small></button>
       <button type="button" class="ptile" id="mode-mock"><span class="g">考</span><b>HSK 모의고사</b><small id="pr-mock-best">듣기+독해 20문제 · 급수별</small></button>
       <button type="button" class="ptile" id="mode-stats"><span class="g">📊</span><b>학습 통계</b><small id="pr-stats-sub">진도·약한 단어 한눈에</small></button>
+      <button type="button" class="ptile" id="mode-burst"><span class="g">🗣</span><b>입트중 3초 말하기</b><small>한국어만 보고 바로 말하기</small></button>
+      <button type="button" class="ptile" id="mode-cloze"><span class="g">🧩</span><b>문맥 빈칸 회상</b><small>예문 빈칸을 채워 보기</small></button>
     </div>
 
     <div class="settings" id="home-settings">
@@ -2689,6 +2715,53 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
     </div>
   </section>
 
+<section id="view-burst" class="stage hidden">
+    <div class="study-head"><button type="button" class="back-btn back-home" aria-label="홈으로">←</button><div class="study-meta"><b>입트중 3초 말하기</b><p id="br-sub"></p><div class="prog"><i id="br-fill"></i></div></div></div>
+    <div id="br-setup">
+      <div class="auto-block"><h2>범위</h2><div class="opts" id="br-src"></div></div>
+      <div class="auto-block"><h2>문항 수</h2><div class="opts tight" id="br-len"><button type="button" class="opt on" data-br-n="10">10개</button><button type="button" class="opt" data-br-n="20">20개</button></div></div>
+      <button type="button" class="pr-pri pr-big" id="br-start">시작하기</button>
+    </div>
+    <div id="br-play" hidden>
+      <p class="br-kr" id="br-kr"></p>
+      <div class="br-track"><i id="br-bar"></i></div>
+      <p id="br-sec" class="br-sec">3초</p>
+      <div class="opts tight"><button type="button" class="opt" id="br-now">바로 말하기</button><button type="button" class="opt" id="br-sec5">5초로 변경</button><button type="button" class="opt" id="br-pause">일시정지</button></div>
+      <p id="br-heard" class="note"></p>
+      <button type="button" class="pr-pri" id="br-reveal">정답 확인 · 발음 듣기</button>
+      <div id="br-ans" hidden>
+        <div class="br-zh" id="br-zh" lang="zh-CN"></div>
+        <div class="pinyin" id="br-py"></div>
+        <div class="opts tight"><button type="button" class="opt" id="br-ok">바로 말했어요 (○)</button><button type="button" class="opt" id="br-bad">막혔어요 (✕ → 오답노트 저장)</button></div>
+      </div>
+    </div>
+    <div id="br-done" hidden>
+      <div class="pr-score" id="br-done-msg"></div>
+      <button type="button" class="pr-pri" id="br-again">다시 하기</button>
+    </div>
+  </section>
+  <section id="view-cloze" class="stage hidden">
+    <div class="study-head"><button type="button" class="back-btn back-home" aria-label="홈으로">←</button><div class="study-meta"><b>문맥 빈칸 회상</b><p id="cz-sub"></p><div class="prog"><i id="cz-fill"></i></div></div></div>
+    <div id="cz-setup">
+      <div class="auto-block"><h2>범위</h2><div class="opts" id="cz-src"></div></div>
+      <div class="auto-block"><h2>방식</h2><div class="opts tight" id="cz-mode"><button type="button" class="opt on" data-cz-mode="mc">4지선다 선택</button><button type="button" class="opt" data-cz-mode="type">직접 입력/힌트 보기</button></div></div>
+      <button type="button" class="pr-pri pr-big" id="cz-start">시작하기</button>
+    </div>
+    <div id="cz-play" hidden>
+      <p class="br-zh" id="cz-blank" lang="zh-CN"></p>
+      <p class="br-kr" id="cz-kr"></p>
+      <div class="choices" id="cz-mc"></div>
+      <div id="cz-type" hidden>
+        <input id="cz-in" type="text" placeholder="중국어 또는 병음" autocomplete="off">
+        <div class="opts tight"><button type="button" class="opt" id="cz-hint-btn">힌트 보기</button><button type="button" class="pr-pri" id="cz-check">확인</button></div>
+      </div>
+      <p id="cz-hint" class="note"></p>
+    </div>
+    <div id="cz-done" hidden>
+      <div class="pr-score" id="cz-done-msg"></div>
+      <button type="button" class="pr-pri" id="cz-again">다시 하기</button>
+    </div>
+  </section>
   <section id="view-study" class="stage hidden">
     <div class="study-head">
       <button type="button" class="back-btn back-home" aria-label="홈으로">←</button>
@@ -2978,6 +3051,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       </div>
     </div>
     <div id="sp-pick">
+      <button type="button" class="sp-listen" id="sp-burst">🗣️ 입트중 3초 말하기</button>
       <div class="seg sp-src">
         <button type="button" id="sp-src-word" class="on">단어</button>
         <button type="button" id="sp-src-ex">예문</button>
@@ -3389,7 +3463,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v68 · 2026-12-12</p>
+    <p class="app-ver" id="app-ver">중문 암기 v69 · 2026-12-12</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -5518,6 +5592,7 @@ function cleanSpeechText(text, isKo) {
     if (gn) { gn.setAttribute("aria-pressed", state.settings.goalNudge !== false ? "true" : "false"); gn.textContent = state.settings.goalNudge !== false ? "켜짐" : "꺼짐"; }
     if (typeof prHome === "function") { try { prHome(); } catch (ePr) {} }
     if (typeof palmRender === "function") palmRender();
+    try { if (typeof rvPaint === "function") rvPaint(); } catch (eRv) {}
   }
   function fmtProg(c) {
     return c.learned + " / " + c.total + " 암기";
@@ -5527,7 +5602,8 @@ function cleanSpeechText(text, isKo) {
     if (name !== "speak" && typeof spStopRec === "function") spStopRec(true);
     state.view = name;
     if (typeof gsSync === "function") gsSync();
-    ["home", "study", "quiz", "arrange", "done", "auto", "autoplay", "custom", "explore", "write", "patterns", "speak", "hanja", "video", "themes", "wrong", "tone", "dict", "shadow", "mock", "stats", "settings", "daily", "songs", "chat", "obs"].forEach(function (v) {
+    if (name !== "burst" && typeof brStop === "function") brStop();
+    ["home", "study", "quiz", "arrange", "done", "auto", "autoplay", "custom", "explore", "write", "patterns", "speak", "burst", "cloze", "hanja", "video", "themes", "wrong", "tone", "dict", "shadow", "mock", "stats", "settings", "daily", "songs", "chat", "obs"].forEach(function (v) {
       document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
     });
     cardPrefetchDom();
@@ -8030,6 +8106,441 @@ function cleanSpeechText(text, isKo) {
     if (goSetup) renderAutoSetup();
   }
 
+  /* ======================= v69 암기·회화 강화 ======================= */
+  var br = { src: "hsk1", n: 10, sec: 3, q: [], i: 0, left: 0, total: 3000, paused: false, timer: null, revealed: false, ok: 0, bad: 0, rec: null };
+  var cz = { src: "hsk1", mode: "mc", q: [], i: 0, hint: 0, locked: false, ok: 0, bad: 0 };
+  function v69SeenAdd(seen, item, bag) {
+    if (!item || !item.id || !item.zh || !item.kr || seen[item.id]) return false;
+    seen[item.id] = 1;
+    bag.push(item);
+    return true;
+  }
+  function v69ById(id) {
+    var i, all = allWordItems();
+    for (i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    var ss = (DATA.sents || []).concat(customList("sent"));
+    for (i = 0; i < ss.length; i++) if (ss[i].id === id) return ss[i];
+    return null;
+  }
+  function rvPool() {
+    var seen = {}, dueItems = [], wrongItems = [], dueN = 0, wrongN = 0, i, it, r, t = todayStr();
+    var universe = allWordItems().concat(DATA.sents || []).concat(customList("sent"));
+    for (i = 0; i < universe.length; i++) {
+      it = universe[i];
+      r = state.cards[it.id];
+      if (r && r.due && r.due <= t) {
+        dueN++;
+        v69SeenAdd(seen, it, dueItems);
+      }
+    }
+    prWrongList().forEach(function (e) {
+      wrongN++;
+      var hit = v69ById(e.id) || { id: e.id, zh: e.zh, py: e.py || "", kr: e.kr || "" };
+      if (!seen[hit.id]) v69SeenAdd(seen, hit, wrongItems);
+    });
+    var pri = dueItems.concat(wrongItems);
+    var filled = pri.length < 5;
+    var items = pri.slice(0, 20);
+    if (filled) {
+      var deck = [];
+      try { deck = deckItems(curWordDeck()).slice(); } catch (e2) { deck = (DATA.hsk1 || []).slice(); }
+      deck.sort(function (a, b) {
+        var ra = state.cards[a.id], rb = state.cards[b.id];
+        return (ra ? 10 + (ra.box || 1) : 0) - (rb ? 10 + (rb.box || 1) : 0);
+      });
+      for (i = 0; i < deck.length && items.length < 15; i++) v69SeenAdd(seen, deck[i], items);
+    }
+    return { items: items, due: dueN, wrong: wrongN, filled: filled };
+  }
+  function rvStart() {
+    var info = rvPool();
+    if (!info.items.length) { toast("복습할 카드가 없어요"); return; }
+    state.viewMode = "word";
+    state.session = {
+      kind: "word",
+      label: "오늘의 5분 복습",
+      boost: "rv",
+      queue: info.items,
+      index: 0, flipped: false,
+      stats: { know: 0, mid: 0, no: 0 },
+      seen: {}, extra: {}
+    };
+    renderCard();
+  }
+  function rvPaint() {
+    var info = rvPool();
+    var txt = "복습 " + info.due + "장 · 오답 " + info.wrong + "개 · 이번 " + info.items.length + "장";
+    if (info.filled) txt += " · 새 카드로 채움";
+    document.querySelectorAll("[data-rv-sub]").forEach(function (el) { el.textContent = txt; });
+  }
+  function brWords(src) {
+    if (src === "sent") return (DATA.sents || []).filter(function (s) { return s && s.zh && s.kr; });
+    if (src === "recent") {
+      var seen = {}, bag = [];
+      prWrongList().forEach(function (e) {
+        var hit = v69ById(e.id) || { id: e.id, zh: e.zh, py: e.py || "", kr: e.kr || "" };
+        v69SeenAdd(seen, hit, bag);
+      });
+      var scored = [];
+      allWordItems().forEach(function (w) {
+        var r = state.cards[w.id];
+        if (r && (r.due && r.due <= todayStr() || r.last)) scored.push({ w: w, k: r.last || "" });
+      });
+      scored.sort(function (a, b) { return a.k < b.k ? 1 : -1; });
+      scored.forEach(function (x) { v69SeenAdd(seen, x.w, bag); });
+      if (bag.length < 10) (DATA[curWordDeck()] || DATA.hsk1 || []).forEach(function (w) { v69SeenAdd(seen, w, bag); });
+      return bag;
+    }
+    if (src === "hsk79" || /^hsk[1-6]$/.test(src || "")) return (DATA[src] || []).slice();
+    return (DATA.hsk1 || []).slice();
+  }
+  function brPool(src, n) {
+    n = n === 20 ? 20 : 10;
+    return shuffle(brWords(src)).slice(0, n);
+  }
+  function czWords(src) {
+    if (src === "recent") return brWords("recent");
+    if (DATA[src]) return DATA[src];
+    return DATA.hsk1 || [];
+  }
+  function czBuild(src, n) {
+    n = n || 10;
+    var pool = czWords(src).filter(function (w) { return w && w.zh && w.kr && w.py; });
+    var order = shuffle(pool), out = [], i, w, exs, ex, blank, opts, j;
+    for (i = 0; i < order.length && out.length < n; i++) {
+      w = order[i];
+      exs = (DATA.exMap && DATA.exMap[w.zh]) || [];
+      ex = null;
+      for (j = 0; j < exs.length; j++) {
+        if (exs[j] && exs[j].zh && exs[j].kr && exs[j].zh.indexOf(w.zh) >= 0) { ex = exs[j]; break; }
+      }
+      if (!ex) continue;
+      blank = String(ex.zh).split(w.zh).join("_____");
+      if (blank.indexOf("_____") < 0 || blank.indexOf(w.zh) >= 0) continue;
+      opts = [w.zh];
+      for (j = 0; j < pool.length && opts.length < 4; j++) {
+        var z = pool[(i + 3 + j * 7) % pool.length].zh;
+        if (z && z !== w.zh && opts.indexOf(z) < 0) opts.push(z);
+      }
+      if (opts.length < 4) continue;
+      var bare = (typeof gsBare === "function" ? gsBare(prPy1(w.py)) : "");
+      out.push({
+        id: w.id, zh: w.zh, py: prPy1(w.py), kr: w.kr,
+        sent: ex.zh, blank: blank, sentKr: ex.kr,
+        opts: shuffle(opts),
+        hint1: bare ? bare.charAt(0) : "",
+        hint2: prPy1(w.py)
+      });
+    }
+    return out;
+  }
+  function msPick() {
+    var seen = {}, bag = [];
+    prWrongList().forEach(function (e) {
+      var hit = v69ById(e.id);
+      if (hit && !hit.words && hit.zh && hit.zh.length <= 4) v69SeenAdd(seen, hit, bag);
+    });
+    var scored = [];
+    allWordItems().forEach(function (w) {
+      var r = state.cards[w.id];
+      if (!r || !w.zh || w.zh.length > 4) return;
+      if ((r.due && r.due <= todayStr()) || r.last) scored.push({ w: w, due: r.due && r.due <= todayStr() ? 0 : 1, last: r.last || "" });
+    });
+    scored.sort(function (a, b) { return a.due - b.due || (a.last < b.last ? 1 : -1); });
+    scored.forEach(function (x) { if (bag.length < 5) v69SeenAdd(seen, x.w, bag); });
+    if (bag.length < 3) (DATA[curWordDeck()] || DATA.hsk1 || []).forEach(function (w) {
+      if (bag.length < 4 && w.zh && w.zh.length <= 3) v69SeenAdd(seen, w, bag);
+    });
+    return bag.slice(0, 5);
+  }
+  function msApply(words, used, text) {
+    var next = {}, i, w, t = String(text || "");
+    used = used || {};
+    for (i = 0; i < (words || []).length; i++) {
+      w = words[i];
+      next[w.zh] = !!used[w.zh] || (w.zh && t.indexOf(w.zh) >= 0);
+    }
+    return next;
+  }
+  function msDone(words, used) {
+    if (!words || !words.length) return false;
+    for (var i = 0; i < words.length; i++) if (!used || !used[words[i].zh]) return false;
+    return true;
+  }
+  function ctMissionNote(text) {
+    if (!ct.missionOn || !ct.mission || !ct.mission.length) return;
+    var was = msDone(ct.mission, ct.missionUsed);
+    ct.missionUsed = msApply(ct.mission, ct.missionUsed, text);
+    if (msDone(ct.mission, ct.missionUsed) && !was) { try { toast("🎉 오늘의 단어 미션 달성!"); } catch (e) {} }
+    ctPaintMission();
+  }
+  function ctMissionHTML() {
+    if (!ct.missionOn) return '<button type="button" class="ct-miss-btn" data-ct-mission="1">🎯 내 단어 써먹기 미션</button>';
+    var pills = (ct.mission || []).map(function (w) {
+      var on = ct.missionUsed && ct.missionUsed[w.zh];
+      return '<span class="ct-pill' + (on ? " on" : "") + '">' + (on ? "✓ " : "[未] ") + esc(w.zh) + "</span>";
+    }).join("");
+    var done = msDone(ct.mission, ct.missionUsed);
+    return '<div class="ct-mission" id="ct-mission"><div class="ct-miss-row"><button type="button" data-ct-mission="0">🎯 미션 끄기</button><button type="button" data-ct-mission-roll>🔄 단어 바꾸기</button></div><div class="ct-pills" id="ct-pills">' + pills + "</div>" + (done ? '<b class="ct-miss-done" id="ct-miss-done">🎉 오늘의 단어 미션 달성!</b>' : '<b class="ct-miss-done" id="ct-miss-done" hidden>🎉 오늘의 단어 미션 달성!</b>') + "</div>";
+  }
+  function ctPaintMission() {
+    var pills = document.getElementById("ct-pills");
+    var doneEl = document.getElementById("ct-miss-done");
+    if (!pills || !ct.missionOn) return;
+    pills.innerHTML = (ct.mission || []).map(function (w) {
+      var on = ct.missionUsed && ct.missionUsed[w.zh];
+      return '<span class="ct-pill' + (on ? " on" : "") + '">' + (on ? "✓ " : "[未] ") + esc(w.zh) + "</span>";
+    }).join("");
+    if (doneEl) doneEl.hidden = !msDone(ct.mission, ct.missionUsed);
+  }
+  function ctMissionRoll() {
+    ct.mission = msPick();
+    ct.missionUsed = {};
+  }
+  function brStop() {
+    if (br.timer) { clearInterval(br.timer); br.timer = null; }
+    if (br.rec) { try { br.rec.onresult = br.rec.onerror = br.rec.onend = null; br.rec.abort(); } catch (e) {} br.rec = null; }
+  }
+  function brPaintSrc() {
+    var box = document.getElementById("br-src");
+    if (!box) return;
+    var keys = [["hsk1", "1급"], ["hsk2", "2급"], ["hsk3", "3급"], ["hsk4", "4급"], ["hsk5", "5급"], ["hsk6", "6급"], ["hsk79", "7~9급"], ["recent", "최근·오답"], ["sent", "문장"]];
+    box.innerHTML = keys.map(function (k) {
+      return '<button type="button" class="opt' + (br.src === k[0] ? " on" : "") + '" data-br-src="' + k[0] + '">' + k[1] + "</button>";
+    }).join("");
+    var len = document.getElementById("br-len");
+    if (len) len.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-br-n") === br.n); });
+    var five = document.getElementById("br-sec5");
+    if (five) five.textContent = br.sec === 5 ? "3초로 변경" : "5초로 변경";
+  }
+  function brOpen() {
+    brStop();
+    showView("burst");
+    document.getElementById("br-setup").hidden = false;
+    document.getElementById("br-play").hidden = true;
+    document.getElementById("br-done").hidden = true;
+    brPaintSrc();
+  }
+  function brTick() {
+    if (br.paused || br.revealed) return;
+    br.left -= 100;
+    var bar = document.getElementById("br-bar");
+    if (bar) bar.style.width = Math.max(0, br.left / br.total * 100) + "%";
+    var lab = document.getElementById("br-sec");
+    if (lab) lab.textContent = Math.max(0, Math.ceil(br.left / 1000)) + "초";
+    if (br.left <= 0) { brStop(); brMic(); }
+  }
+  function brMic() {
+    var heard = document.getElementById("br-heard");
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { if (heard) heard.textContent = "마이크 없이 소리 내어 말한 뒤 정답을 확인해요."; return; }
+    var rec;
+    try { rec = new SR(); } catch (e) { if (heard) heard.textContent = "마이크를 시작하지 못했어요."; return; }
+    br.rec = rec;
+    rec.lang = "zh-CN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = function (ev) {
+      var res = ev.results && ev.results[0] && ev.results[0][0];
+      if (heard && res) heard.textContent = "들은 말: " + res.transcript;
+    };
+    rec.onerror = function () { if (heard) heard.textContent = "마이크를 쓸 수 없어요. 정답 확인으로 넘어가요."; };
+    try { rec.start(); if (heard) heard.textContent = "듣고 있어요… 중국어로 말해 보세요."; } catch (e2) { if (heard) heard.textContent = "마이크를 시작하지 못했어요."; }
+  }
+  function brShow() {
+    var q = br.q[br.i];
+    if (!q) { brFinish(); return; }
+    br.revealed = false;
+    br.paused = false;
+    brStop();
+    document.getElementById("br-sub").textContent = (br.i + 1) + " / " + br.q.length;
+    document.getElementById("br-fill").style.width = Math.round(br.i / br.q.length * 100) + "%";
+    document.getElementById("br-kr").textContent = q.kr || "";
+    document.getElementById("br-ans").hidden = true;
+    document.getElementById("br-reveal").hidden = false;
+    var heard = document.getElementById("br-heard");
+    if (heard) heard.textContent = "";
+    br.total = br.sec * 1000;
+    br.left = br.total;
+    var bar = document.getElementById("br-bar");
+    if (bar) bar.style.width = "100%";
+    try { speakText(koDeclarativeUtterance(q.kr || ""), { lang: "ko-KR" }); } catch (e) {}
+    br.timer = setInterval(brTick, 100);
+  }
+  function brBegin() {
+    br.q = brPool(br.src, br.n);
+    if (!br.q.length) { toast("이 범위에 항목이 없어요"); return; }
+    br.i = 0; br.ok = 0; br.bad = 0;
+    document.getElementById("br-setup").hidden = true;
+    document.getElementById("br-done").hidden = true;
+    document.getElementById("br-play").hidden = false;
+    brShow();
+  }
+  function brReveal() {
+    var q = br.q[br.i];
+    if (!q || br.revealed) return;
+    br.revealed = true;
+    brStop();
+    var bar = document.getElementById("br-bar");
+    if (bar) bar.style.width = "0%";
+    document.getElementById("br-reveal").hidden = true;
+    document.getElementById("br-ans").hidden = false;
+    document.getElementById("br-zh").textContent = q.zh || "";
+    var py = document.getElementById("br-py");
+    if (py) setPinyin(py, q.py || "");
+    try { prSpeak(q.zh); } catch (e) {}
+  }
+  function brGrade(ok) {
+    var q = br.q[br.i];
+    if (!q || !br.revealed) return;
+    if (ok) { br.ok++; try { prMarkRight(q.id); } catch (e) {} }
+    else { br.bad++; try { prAddWrong(q, "burst"); } catch (e2) {} }
+    br.i++;
+    if (br.i >= br.q.length) brFinish();
+    else brShow();
+  }
+  function brFinish() {
+    brStop();
+    document.getElementById("br-play").hidden = true;
+    document.getElementById("br-done").hidden = false;
+    document.getElementById("br-fill").style.width = "100%";
+    document.getElementById("br-done-msg").textContent = "바로 말했어요 " + br.ok + " · 막혔어요 " + br.bad;
+  }
+  function czPaintSrc() {
+    var box = document.getElementById("cz-src");
+    if (!box) return;
+    var keys = [["hsk1", "1급"], ["hsk2", "2급"], ["hsk3", "3급"], ["hsk4", "4급"], ["hsk5", "5급"], ["hsk6", "6급"], ["hsk79", "7~9급"], ["recent", "최근·오답"]];
+    box.innerHTML = keys.map(function (k) {
+      return '<button type="button" class="opt' + (cz.src === k[0] ? " on" : "") + '" data-cz-src="' + k[0] + '">' + k[1] + "</button>";
+    }).join("");
+    document.getElementById("cz-mode").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-cz-mode") === cz.mode); });
+  }
+  function czOpen() {
+    showView("cloze");
+    document.getElementById("cz-setup").hidden = false;
+    document.getElementById("cz-play").hidden = true;
+    document.getElementById("cz-done").hidden = true;
+    czPaintSrc();
+  }
+  function czShow() {
+    var q = cz.q[cz.i];
+    if (!q) { czFinish(); return; }
+    cz.locked = false;
+    cz.hint = 0;
+    document.getElementById("cz-sub").textContent = (cz.i + 1) + " / " + cz.q.length;
+    document.getElementById("cz-fill").style.width = Math.round(cz.i / cz.q.length * 100) + "%";
+    document.getElementById("cz-blank").textContent = q.blank;
+    document.getElementById("cz-kr").textContent = q.sentKr || "";
+    document.getElementById("cz-hint").textContent = "";
+    var mc = document.getElementById("cz-mc"), typ = document.getElementById("cz-type");
+    mc.hidden = cz.mode !== "mc";
+    typ.hidden = cz.mode === "mc";
+    mc.innerHTML = "";
+    if (cz.mode === "mc") {
+      (q.opts || []).forEach(function (lab) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = lab;
+        b.setAttribute("lang", "zh-CN");
+        b.addEventListener("click", function () { czAnswer(lab === q.zh, lab); });
+        mc.appendChild(b);
+      });
+    } else {
+      var inp = document.getElementById("cz-in");
+      if (inp) inp.value = "";
+    }
+  }
+  function czBegin() {
+    cz.q = czBuild(cz.src, 10);
+    if (!cz.q.length) { toast("이 급수에서 빈칸을 만들지 못했어요"); return; }
+    cz.i = 0; cz.ok = 0; cz.bad = 0;
+    document.getElementById("cz-setup").hidden = true;
+    document.getElementById("cz-done").hidden = true;
+    document.getElementById("cz-play").hidden = false;
+    czShow();
+  }
+  function czHint() {
+    var q = cz.q[cz.i];
+    if (!q || cz.locked) return;
+    cz.hint = Math.min(3, cz.hint + 1);
+    var el = document.getElementById("cz-hint");
+    if (!el) return;
+    if (cz.hint === 1) el.textContent = "첫 소리: " + (q.hint1 || "·");
+    else if (cz.hint === 2) el.textContent = "병음: " + (q.hint2 || "");
+    else el.textContent = "정답: " + q.zh;
+  }
+  function czAnswer(ok, typed) {
+    var q = cz.q[cz.i];
+    if (!q || cz.locked) return;
+    if (!ok && cz.mode !== "mc") {
+      var t = String(typed || "").replace(/\s/g, "");
+      var bare = typeof gsBare === "function" ? gsBare(t) : t.toLowerCase();
+      var pyb = typeof gsBare === "function" ? gsBare(q.py || "") : "";
+      ok = t === q.zh || (bare && pyb && bare === pyb);
+    }
+    cz.locked = true;
+    if (ok) cz.ok++; else { cz.bad++; try { prAddWrong(q, "cloze"); } catch (e) {} }
+    var el = document.getElementById("cz-hint");
+    if (el) el.textContent = (ok ? "맞았어요. " : "정답은 ") + q.zh + (q.py ? " · " + q.py : "");
+    try { prSpeak(q.sent || q.zh); } catch (e2) {}
+    setTimeout(function () {
+      if (state.view !== "cloze") return;
+      cz.i++;
+      if (cz.i >= cz.q.length) czFinish(); else czShow();
+    }, 700);
+  }
+  function czFinish() {
+    document.getElementById("cz-play").hidden = true;
+    document.getElementById("cz-done").hidden = false;
+    document.getElementById("cz-fill").style.width = "100%";
+    document.getElementById("cz-done-msg").textContent = "맞음 " + cz.ok + " · 놓침 " + cz.bad;
+  }
+  function v69Bind() {
+    document.querySelectorAll(".js-rv").forEach(function (b) { b.addEventListener("click", rvStart); });
+    document.querySelectorAll(".js-burst").forEach(function (b) { b.addEventListener("click", brOpen); });
+    var mb = document.getElementById("mode-burst");
+    if (mb) mb.addEventListener("click", brOpen);
+    var mc = document.getElementById("mode-cloze");
+    if (mc) mc.addEventListener("click", czOpen);
+    var spb = document.getElementById("sp-burst");
+    if (spb) spb.addEventListener("click", brOpen);
+    var src = document.getElementById("br-src");
+    if (src) src.addEventListener("click", function (ev) { var b = ev.target.closest("[data-br-src]"); if (!b) return; br.src = b.getAttribute("data-br-src"); brPaintSrc(); });
+    var len = document.getElementById("br-len");
+    if (len) len.addEventListener("click", function (ev) { var b = ev.target.closest("[data-br-n]"); if (!b) return; br.n = +b.getAttribute("data-br-n") === 20 ? 20 : 10; brPaintSrc(); });
+    var st = document.getElementById("br-start");
+    if (st) st.addEventListener("click", brBegin);
+    var now = document.getElementById("br-now");
+    if (now) now.addEventListener("click", function () { br.left = 0; brStop(); brMic(); });
+    var sec = document.getElementById("br-sec5");
+    if (sec) sec.addEventListener("click", function () { br.sec = br.sec === 5 ? 3 : 5; brPaintSrc(); if (!br.revealed) { br.total = br.sec * 1000; br.left = br.total; } });
+    var pause = document.getElementById("br-pause");
+    if (pause) pause.addEventListener("click", function () { br.paused = !br.paused; pause.textContent = br.paused ? "계속" : "일시정지"; });
+    var rev = document.getElementById("br-reveal");
+    if (rev) rev.addEventListener("click", brReveal);
+    var ok = document.getElementById("br-ok");
+    if (ok) ok.addEventListener("click", function () { brGrade(true); });
+    var bad = document.getElementById("br-bad");
+    if (bad) bad.addEventListener("click", function () { brGrade(false); });
+    var again = document.getElementById("br-again");
+    if (again) again.addEventListener("click", brOpen);
+    var csrc = document.getElementById("cz-src");
+    if (csrc) csrc.addEventListener("click", function (ev) { var b = ev.target.closest("[data-cz-src]"); if (!b) return; cz.src = b.getAttribute("data-cz-src"); czPaintSrc(); });
+    var cmode = document.getElementById("cz-mode");
+    if (cmode) cmode.addEventListener("click", function (ev) { var b = ev.target.closest("[data-cz-mode]"); if (!b) return; cz.mode = b.getAttribute("data-cz-mode") === "type" ? "type" : "mc"; czPaintSrc(); });
+    var cst = document.getElementById("cz-start");
+    if (cst) cst.addEventListener("click", czBegin);
+    var ch = document.getElementById("cz-hint-btn");
+    if (ch) ch.addEventListener("click", czHint);
+    var cok = document.getElementById("cz-check");
+    if (cok) cok.addEventListener("click", function () { var inp = document.getElementById("cz-in"); czAnswer(false, inp && inp.value); });
+    var cag = document.getElementById("cz-again");
+    if (cag) cag.addEventListener("click", czOpen);
+    try { rvPaint(); } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", v69Bind);
+  else v69Bind();
+  window.__v69 = { rvPool: rvPool, burstPool: brPool, czBuild: czBuild, missionPick: msPick, missionApply: msApply, missionDone: msDone };
   function showDone() {
     showView("done");
     var s = state.session || { stats: {} };
@@ -8045,9 +8556,9 @@ function cleanSpeechText(text, isKo) {
     document.getElementById("done-easy").textContent = String(easy);
     var n = again + hard + good + easy;
     var streak = state.stats.streak || 0;
-    document.getElementById("done-msg").textContent = n
+    document.getElementById("done-msg").textContent = (s.boost === "rv" ? "오늘의 5분 복습 완료! " : "") + (n
       ? "오늘 " + todayCount() + "개를 학습했어요." + (streak ? " 연속 " + streak + "일째예요." : "")
-      : "학습한 카드가 없어요.";
+      : "학습한 카드가 없어요.");
   }
 
   function goHome() {
@@ -14855,6 +15366,7 @@ function cleanSpeechText(text, isKo) {
     bkEl("bk-goal-txt").textContent = done >= goal ? "잘하셨어요. 더 하면 내일이 쉬워져요." : (goal - done) + "장 남았어요 · 조금씩 천천히";
     try { dyHomeCard(); } catch (eDy) { if (window.console) console.error("daily card", eDy); }
     bkEl("bk-goal-pills").innerHTML = '<span>🔥 연속 ' + (state.stats.streak || 0) + "일</span><span>복습 " + m.due + "장</span>" + (m.wrong ? "<span>오답 " + m.wrong + "개</span>" : "");
+    try { if (typeof rvPaint === "function") rvPaint(); } catch (eRv) {}
   }
   function bkNodeHTML(d, cur, i) {
     var items = deckItems(d.key), c = countsFor(items), seen = false;
@@ -16453,7 +16965,7 @@ function cleanSpeechText(text, isKo) {
       bkBook("", 'data-go="mode-mock"', "考", "HSK 모의고사", "듣기+독해 20문제", "#d5e3b9") + "</div></div>";
     var pr = bkEl("bk-desk-pr");
     if (pr) pr.innerHTML = [
-      ["mode-quiz", "選", "4지선다 퀴즈", "뜻 고르기", "#c9d8c5"], ["mode-speak", "说", "말하기 연습", "발음 채점", "#efd2c4"], ["mode-tone", "声", "성조 연습", "듣고 성조 고르기", "#cfe3ea"],
+      ["mode-quiz", "選", "4지선다 퀴즈", "뜻 고르기", "#c9d8c5"], ["mode-speak", "说", "말하기 연습", "발음 채점", "#efd2c4"], ["mode-burst", "口", "입트중 3초", "한국어 보고 바로 말하기", "#f6e3bf"], ["mode-cloze", "空", "문맥 빈칸", "예문으로 회상", "#cfe3ea"], ["mode-tone", "声", "성조 연습", "듣고 성조 고르기", "#cfe3ea"],
       ["mode-dict", "听", "듣기 받아쓰기", "듣고 한자·병음 쓰기", "#e8cfb0"], ["mode-shadow", "话", "회화 쉐도잉", "대화 따라 말하기", "#d5e3b9"], ["mode-write", "写", "손글씨 연습", "획순 따라 쓰기", "#c9d4ea"],
       ["mode-chat", "聊", "AI 회화", "상황극 12장면 · 무료", "#f1c676"], ["mode-songs", "歌", "노래로 배우기", "가사·빈칸·줄 순서", "#dea181"]
     ].reduce(function (rows, b, i, all) {
@@ -18620,7 +19132,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
   var CT_API = "https://generativelanguage.googleapis.com/v1beta/models/";
   var CT_KEY_LS = "zhlearn-ai-key-v1";   /* this phone only — never synced, never exported */
   var CT_PREF_LS = "zhlearn-chat-pref-v1";
-  var ct = { mode: "off", lv: 1, scene: null, step: 0, log: [], miss: 0, gen: 0, busy: false, hist: [], topic: "", setOpen: false, rec: null, missed: {} };
+  var ct = { mode: "off", missionOn: false, mission: [], missionUsed: {}, lv: 1, scene: null, step: 0, log: [], miss: 0, gen: 0, busy: false, hist: [], topic: "", setOpen: false, rec: null, missed: {} };
   function ctData() { if (!ct._d) ct._d = v2Json("chat-data") || { scenes: [], generic: null }; return ct._d; }
   function ctPref() { try { return JSON.parse(localStorage.getItem(CT_PREF_LS) || "{}") || {}; } catch (e) { return {}; } }
   function ctSavePref() { try { localStorage.setItem(CT_PREF_LS, JSON.stringify({ lv: ct.lv, mode: ct.mode, wrong: ct.wrongOn !== false, kr: ct.krOn !== false })); } catch (e) {} }
@@ -18673,7 +19185,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
   }
   function ctStopMic() { if (ct.rec) { try { ct.rec.abort(); } catch (e) {} ct.rec = null; } ctMicUi(false); }
   function ctLeave() { ct.gen++; ctStopMic(); v2Stop(); }
-  function ctPush(e) { ct.log.push(e); ctRenderLog(); }
+  function ctPush(e) { ct.log.push(e); if (e && e.who === "me" && typeof ctMissionNote === "function") ctMissionNote(e.text || ""); ctRenderLog(); }
   function ctSay(o, slow, after) {
     var gen = ct.gen;
     v2Speak(o.zh, slow, function () { if (gen === ct.gen && after) after(); });
@@ -18784,7 +19296,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       "\"kr\": a natural Korean translation of zh; " +
       "\"fix\": ONE short Korean sentence about the learner's last message (gently correct grammar or word choice; if it was correct, praise briefly; empty string on your first turn); " +
       "\"better\": a more natural Chinese version of the learner's last message, or an empty string if it was already fine. " +
-      "The learner may type Chinese characters, pinyin or Korean; if Korean, teach how to say it in Chinese in \"fix\" and \"better\". Never use English. Keep it short and friendly.";
+      "The learner may type Chinese characters, pinyin or Korean; if Korean, teach how to say it in Chinese in \"fix\" and \"better\". Never use English. Keep it short and friendly." + (ct.missionOn && ct.mission && ct.mission.length ? (" The learner is trying to use these words naturally: " + ct.mission.map(function (w) { return w.zh + "(" + (w.kr || "") + ")"; }).join(", ") + ". Steer the chat toward them without turning it into a quiz.") : "");
   }
   function ctErr(kind, det) {
     var m = {
@@ -18939,7 +19451,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     sub.textContent = ct.mode === "ai" ? "진짜 AI와 대화 · " + (ct.lv >= 2 ? "중급" : "기초") : ct.scene ? ct.scene.t + " · " + (ct.lv >= 2 ? "중급" : "기초") : "상황극으로 말해 보는 회화 연습 · 무료";
     if (logOnly && (ct.scene || ct.mode === "ai") && v2El("ct-log")) { ctRenderLog(); ctRenderInput(); return; }
     top.innerHTML = '<div class="seg ct-seg"><button type="button" data-ct-mode="off"' + (ct.mode === "off" ? ' class="on"' : "") + '>오프라인 연습</button><button type="button" data-ct-mode="ai"' + (ct.mode === "ai" ? ' class="on"' : "") + ">진짜 AI 연결</button></div>" +
-      '<div class="seg ct-seg ct-lv"><button type="button" data-ct-lv="1"' + (ct.lv === 1 ? ' class="on"' : "") + '>기초 HSK 1–2</button><button type="button" data-ct-lv="2"' + (ct.lv === 2 ? ' class="on"' : "") + ">중급 HSK 3–4</button></div>";
+      '<div class="seg ct-seg ct-lv"><button type="button" data-ct-lv="1"' + (ct.lv === 1 ? ' class="on"' : "") + '>기초 HSK 1–2</button><button type="button" data-ct-lv="2"' + (ct.lv === 2 ? ' class="on"' : "") + ">중급 HSK 3–4</button></div>" + ctMissionHTML();
     var h = "";
     if (ct.mode === "ai" && (!hasKey || ct.setOpen)) h = ctKeyHTML(hasKey);
     else if (ct.mode === "ai" && !ct.log.length && !ct.busy) {
@@ -19000,10 +19512,12 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     box.innerHTML = h;
   }
   function ctClick(e) {
-    var a = e.target.closest("[data-ct-mode],[data-ct-lv],[data-ct-scene],[data-ct-back],[data-ct-again],[data-ct-sugg],[data-ct-say],[data-ct-play],[data-ct-slow],[data-ct-showkr],[data-ct-skip],[data-ct-savekey],[data-ct-forcekey],[data-ct-delkey],[data-ct-set],[data-ct-setclose],[data-ct-aistart],[data-ct-wrong],[data-ct-kr],#ct-mic");
+    var a = e.target.closest("[data-ct-mode],[data-ct-lv],[data-ct-scene],[data-ct-back],[data-ct-again],[data-ct-sugg],[data-ct-say],[data-ct-play],[data-ct-slow],[data-ct-showkr],[data-ct-skip],[data-ct-savekey],[data-ct-forcekey],[data-ct-delkey],[data-ct-set],[data-ct-setclose],[data-ct-aistart],[data-ct-wrong],[data-ct-kr],[data-ct-mission],[data-ct-mission-roll],#ct-mic");
     if (!a) return;
     var g = function (k) { return a.getAttribute(k); };
     if (a.id === "ct-mic") { ctMic(); return; }
+    if (a.hasAttribute("data-ct-mission")) { ct.missionOn = a.getAttribute("data-ct-mission") === "1"; if (ct.missionOn) ctMissionRoll(); ctRender(); return; }
+    if (a.hasAttribute("data-ct-mission-roll")) { ct.missionOn = true; ctMissionRoll(); ctRender(); return; }
     if (a.hasAttribute("data-ct-mode")) {
       ctLeave(); ct.mode = g("data-ct-mode"); ct.scene = null; ct.log = []; ct.busy = false; ct.setOpen = ct.mode === "ai" && !ctKey(); ctSavePref(); ctRender(); return;
     }
