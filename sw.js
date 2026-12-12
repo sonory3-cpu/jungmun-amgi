@@ -1,6 +1,6 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v72";
+const CACHE = "zhlearn-shell-v73";
 /* v54: the page (index.html) is one big file; keep ONE copy of it for every in-scope navigation
    (start_url ./?source=pwa, ./, ./index.html ...) under this key. */
 const PAGE_KEY = new URL("./index.html", self.location).href;
@@ -30,8 +30,21 @@ self.addEventListener("message", (e) => {
 self.addEventListener("activate", (e) => {
   /* v58: every zhlearn cache that is not one of the three current names is a leftover and is deleted:
      old app shells, old artwork caches (zhlearn-art-v19…v39) and any other recorded-voice cache name.
-     The current zhlearn-art-v40 and zhlearn-audio-v1 are never touched here (the saved packs stay). */
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => /^zhlearn-(shell|art|audio)-/.test(k) && k !== CACHE && k !== ART_CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+     The current zhlearn-art-v40 and zhlearn-audio-v1 are never touched here (the saved packs stay).
+     v73: the saved audio/index.json is dropped on every shell update so a phone cannot keep playing
+     a pre-v64 (or any older-generation) index after the app refreshes. Pack files stay; they are immutable. */
+  e.waitUntil((async () => {
+    const ks = await caches.keys();
+    await Promise.all(ks.filter((k) => /^zhlearn-(shell|art|audio)-/.test(k) && k !== CACHE && k !== ART_CACHE && k !== AUDIO_CACHE).map((k) => caches.delete(k)));
+    try {
+      const audio = await caches.open(AUDIO_CACHE);
+      const keys = await audio.keys();
+      await Promise.all(keys.filter((req) => {
+        try { return /\/audio\/index\.json$/.test(new URL(req.url).pathname); } catch (err) { return false; }
+      }).map((req) => audio.delete(req)));
+    } catch (err) {}
+    await self.clients.claim();
+  })());
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -49,8 +62,10 @@ self.addEventListener("fetch", (e) => {
   }
   if (u.origin === self.location.origin && /\/audio\/[^/]+$/.test(u.pathname) && req.method === "GET") {
     if (/\/audio\/index\.json$/.test(u.pathname)) {
-      /* the index is small: network first so a new pack is seen, cache for offline */
-      e.respondWith(fetchRetry(req, 1).then((res) => {
+      /* the index is small: network first, bypassing the HTTP cache, so a version bump is seen.
+         Pack files below stay cache-first. The query (?v=73) does not change the pathname match. */
+      const fresh = new Request(req.url, { cache: "no-store", method: "GET" });
+      e.respondWith(fetchRetry(fresh, 1).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(AUDIO_CACHE).then((c) => c.put(u.pathname, copy)).catch(() => {}); }
         return res;
       }).catch(() => caches.open(AUDIO_CACHE).then((c) => c.match(u.pathname)).then((r) => {

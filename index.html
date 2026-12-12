@@ -3463,7 +3463,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v72 · 2026-12-12</p>
+    <p class="app-ver" id="app-ver">중문 암기 v73 · 2026-12-12</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -6963,7 +6963,7 @@ function cleanSpeechText(text, isKo) {
   var bgv = { idx: null, idxP: null, idxTried: false, bufs: {}, bufOrder: [], urls: {}, urlOrder: [], sil: {}, fin: null, timer: null, beat: 0, clipN: 0, ttsN: 0, src: null, idxAt: 0 };
   /* v59: playback-path state shown on the grey line: the rate the voice element really had, how often it was recreated */
   bgv.voiceN = 1; bgv.voiceAt = 0; bgv.voiceWhy = "처음"; bgv.rate = null; bgv.needPrime = false;
-  var BG_GEN = 2;   /* v58: audio/index.json "gen" of the current (re-recorded, ~41 kbps) packs; an index without it is never used */
+  var BG_GEN = 5;   /* v73: reject any audio/index.json older than this generation so a cached pre-v64/v72 list cannot play */
   function bgOn() { return state.settings.autoBg !== false; }
   function bgPackOn() { return state.settings.autoVoicePack !== false; }
   /* v56/v57: which voice 자동학습 uses. "clip" (default since v57) = recorded packs; "card" = the same device voice as the 🔊 card buttons.
@@ -7025,7 +7025,7 @@ function cleanSpeechText(text, isKo) {
     if (!/^https?:/.test(location.protocol) && !window.__bgAllowFile) return Promise.resolve(null);
     bgv.idxTried = true;
     var net = false, seq = bgv.idxSeq = (bgv.idxSeq || 0) + 1;
-    bgv.idxP = bgFetch(bgUrl("audio/index.json"), { cache: "no-cache" }, 2).then(function (r) {
+    bgv.idxP = bgFetch(bgUrl("audio/index.json?v=73"), { cache: "no-store" }, 2).then(function (r) {
       net = r.ok && r.headers.get("X-Audio-Index") !== "cache";   /* sw.js marks its offline copy */
       return r.ok ? r.json() : null;
     }).then(function (j) {
@@ -15824,7 +15824,7 @@ function cleanSpeechText(text, isKo) {
     while (L.length && L[L.length - 1].t === "") L.pop();
     if (L.length && L[L.length - 1].t === "---") L.pop();
     obsPush(L, "");
-    obsPush(L, "*중문암기 v72에서 자동 정리됨 · " + t + " " + tm + "*");
+    obsPush(L, "*중문암기 v73에서 자동 정리됨 · " + t + " " + tm + "*");
     return { lines: L, md: L.map(function (x) { return x.t; }).join("\n") + "\n", nW: words.length, nS: sents.length };
   }
   /* --- URI --- */
