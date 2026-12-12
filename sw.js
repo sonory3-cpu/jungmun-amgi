@@ -1,6 +1,6 @@
 /* 중문암기 service worker: lets the installed app open offline.
    Network first for the page (so updates arrive), cache as fallback. */
-const CACHE = "zhlearn-shell-v62";
+const CACHE = "zhlearn-shell-v63";
 /* v54: the page (index.html) is one big file; keep ONE copy of it for every in-scope navigation
    (start_url ./?source=pwa, ./, ./index.html ...) under this key. */
 const PAGE_KEY = new URL("./index.html", self.location).href;

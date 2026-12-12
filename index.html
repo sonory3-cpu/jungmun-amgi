@@ -1640,6 +1640,8 @@ html.bk[data-theme="dark"] :is(#bk-p-shelf,#bk-p-desk) .bk-book{background:linea
 #view-obs .obs-row2 .wide{margin-top:0;min-height:48px;font-size:14px}
 #view-obs .obs-help{font-size:12px;color:var(--muted);line-height:1.55;margin:0 2px}
 #view-done #done-obs{margin-top:8px}
+
+#view-obs a.wide{display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}
 .bk-sh-cancel{width:100%;min-height:50px;margin-top:10px;border-radius:16px;background:var(--bg2);font-weight:800}
 /* minimal listening screens */
 .bk-obj{line-height:0}
@@ -14029,15 +14031,15 @@ function cleanSpeechText(text, isKo) {
     if (!S.list.length) { w.hidden = true; act.innerHTML = '<button type="button" class="wide btn-primary" disabled>옵시디언으로 보내기</button>'; }
     else if (!S.long) {
       w.hidden = true;
-      act.innerHTML = '<button type="button" class="wide btn-primary" data-obs-send="all">옵시디언으로 보내기</button>';
+      act.innerHTML = '<a class="wide btn-primary" data-obs-send="all" href="' + esc(S.whole) + '" rel="noopener">옵시디언으로 보내기</a>';
     } else {
       w.hidden = false;
       w.innerHTML = "⚠ 내용이 길어서(" + S.whole.length.toLocaleString() + "자) 한 번에 보내면 안드로이드에서 잘릴 수 있어요. " + S.chunks.length + "번에 나눠 보내거나, 아래 <b>마크다운 복사</b>·<b>.md 파일 저장</b>을 쓰면 가장 안전해요.";
       h = '<p class="obs-note">순서대로 눌러 주세요. 한 번 누를 때마다 옵시디언이 열려요.</p>';
       S.chunks.forEach(function (ch, i) {
-        h += '<button type="button" class="wide ' + (i === 0 ? "btn-primary" : "btn-ghost") + '" data-obs-send="' + i + '">' + (obs.sent[i] ? "✓ " : "") + (i + 1) + "/" + S.chunks.length + " 보내기 · " + ch.ids.length + "개</button>";
+        h += '<a class="wide ' + (i === 0 ? "btn-primary" : "btn-ghost") + '" data-obs-send="' + i + '" href="' + esc(ch.uri) + '" rel="noopener">' + (obs.sent[i] ? "✓ " : "") + (i + 1) + "/" + S.chunks.length + " 보내기 · " + ch.ids.length + "개</a>";
       });
-      h += '<button type="button" class="wide btn-ghost" data-obs-send="clip">한 번에 보내기 (클립보드 방식)</button>';
+      h += '<a class="wide btn-ghost" data-obs-send="clip" href="' + esc(obsUri(c, "", { clipboard: true })) + '" rel="noopener">한 번에 보내기 (클립보드 방식)</a>';
       act.innerHTML = h;
     }
     obsEl("obs-copy").disabled = obsEl("obs-save").disabled = !S.built.md;
@@ -14051,17 +14053,20 @@ function cleanSpeechText(text, isKo) {
     if (keys.length > 3000) keys.sort(function (a, b) { return c.sentAt[a] - c.sentAt[b]; }).slice(0, keys.length - 3000).forEach(function (k) { delete c.sentAt[k]; });
     obsSave();
   }
-  function obsLaunch(uri) {
-    var seen = false, onv = function () { if (document.visibilityState === "hidden") seen = true; };
+  function obsWatchLaunch(uri) {
+    var seen = false;
+    var onv = function () { if (document.visibilityState === "hidden") seen = true; };
+    var onb = function () { seen = true; };
     document.addEventListener("visibilitychange", onv);
-    window.addEventListener("pagehide", function () { seen = true; }, { once: true });
+    window.addEventListener("blur", onb, { once: true });
+    window.addEventListener("pagehide", onb, { once: true });
     clearTimeout(obs.launchT);
     obs.launchT = setTimeout(function () {
       document.removeEventListener("visibilitychange", onv);
+      window.removeEventListener("blur", onb);
       if (!seen && document.visibilityState === "visible") toast("옵시디언이 안 열렸나요? 앱이 설치됐는지 확인하거나 ‘마크다운 복사’를 써 보세요");
-    }, 1800);
+    }, 2200);
     obs.lastUri = uri;
-    window.location.href = uri;
   }
   function obsCopyText(txt, ok) {
     var done = function () { toast(ok || "마크다운을 복사했어요"); };
@@ -14083,24 +14088,38 @@ function cleanSpeechText(text, isKo) {
       obsRefresh();
     } catch (e) { toast("파일로 저장하지 못했어요. ‘마크다운 복사’를 써 보세요"); }
   }
-  function obsSend(which) {
-    var S = obsRefresh();
+  function obsSend(which, el) {
+    var S = obs.S || obsState();
     if (!S.list.length) return;
-    if (which === "all") { obsMark(S.list.map(function (x) { return x.id; })); obsLaunch(S.whole); obsRefresh(); return; }
+    var href = (el && el.getAttribute("href")) || "";
+    clearTimeout(obs.refT);
+    if (which === "all") {
+      obsMark(S.list.map(function (x) { return x.id; }));
+      obsWatchLaunch(href || S.whole);
+      obs.refT = setTimeout(obsRefresh, 600);
+      return;
+    }
     if (which === "clip") {
-      obsCopyText(S.built.md, "복사했어요. 옵시디언으로 넘어가요").then(function () {
-        obsMark(S.list.map(function (x) { return x.id; }));
-        obsLaunch(obsUri(S.cfg, "", { clipboard: true }));
-        obsRefresh();
-      });
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = S.built.md; ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e1) {}
+        document.body.removeChild(ta);
+      } catch (e2) {}
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(S.built.md).catch(function () {}); } catch (e3) {}
+      obsMark(S.list.map(function (x) { return x.id; }));
+      obsWatchLaunch(href || obsUri(S.cfg, "", { clipboard: true }));
+      obs.refT = setTimeout(obsRefresh, 600);
       return;
     }
     var i = +which, ch = S.chunks[i];
     if (!ch) return;
     obs.sent[i] = true;
     obsMark(ch.ids);
-    obsLaunch(ch.uri);
-    obsRefresh();
+    obsWatchLaunch(href || ch.uri);
+    obs.refT = setTimeout(obsRefresh, 600);
   }
   function obsBind() {
     var root = obsEl("view-obs");
@@ -14114,7 +14133,7 @@ function cleanSpeechText(text, isKo) {
       if (b.hasAttribute("data-obs-scope")) { c.scope = b.getAttribute("data-obs-scope"); obs.sent = {}; obsSave(); obsRefresh(); return; }
       if (b.hasAttribute("data-obs-fmt")) { c.fmt = b.getAttribute("data-obs-fmt"); obsSave(); obsRefresh(); return; }
       if (b.hasAttribute("data-obs-mode")) { c.mode = b.getAttribute("data-obs-mode"); obs.sent = {}; obsSave(); obsRefresh(); return; }
-      if (b.hasAttribute("data-obs-send")) { obsSend(b.getAttribute("data-obs-send")); return; }
+      if (b.hasAttribute("data-obs-send")) { obsSend(b.getAttribute("data-obs-send"), b); return; }
       var S = obsRefresh();
       if (b.id === "obs-copy") { obsCopyText(S.built.md).then(function () { obsMark(S.list.map(function (x) { return x.id; })); obsRefresh(); }); return; }
       if (b.id === "obs-save") obsDownload(S);
@@ -14138,6 +14157,12 @@ function cleanSpeechText(text, isKo) {
     });
     var d = obsEl("done-obs"); if (d) d.addEventListener("click", function () { obsOpen("today"); });
     var s = obsEl("obs-open-btn"); if (s) s.addEventListener("click", function () { obsOpen(); });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") {
+        var v = obsEl("view-obs");
+        if (v && !v.classList.contains("hidden")) obsRefresh();
+      }
+    });
   }
   window.__v41Test = {
     cfg: obsCfg, save: obsSave, reset: function () { obs.cfg = null; }, normFolder: obsNormFolder, normVault: obsNormVault, fileName: obsFileName, filePath: obsFilePath,
