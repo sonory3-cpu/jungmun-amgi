@@ -3326,7 +3326,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v61 · 2026-12-10</p>
+    <p class="app-ver" id="app-ver">중문 암기 v64 · 2026-12-12</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -5187,6 +5187,7 @@ function cleanSpeechText(text, isKo) {
   s = s.replace(/\s+/g, " ").replace(/\s+([,.!?，。！？；;])/g, "$1").trim();
   s = s.replace(/,\s*,+/g, ", ");
   s = s.replace(/^[,，;；\s]+|[,，;；\s]+$/g, "");
+  /* v64: a trailing "." is kept. Declarative Korean 요. must not lose it. */
   return s;
 }
 
@@ -5221,6 +5222,19 @@ function cleanSpeechText(text, isKo) {
     var pauses = (String(text || "").match(/[,，.。!?！？;；]/g) || []).length * 250;
     return Math.round((n * per + pauses) / Math.max(0.5, rate || 1));
   }
+  /* v64: phone-voice fallback only (recorded clips keep their own keys).
+     SunHi / Android ko-KR read a bare polite "요" as a question. Declarative
+     sentences must reach SpeechSynthesisUtterance still ending in ".".
+     cleanSpeechText() is also the clip-index key, so the period is enforced
+     here and is never stripped (the trailing cleanup drops commas, not "."). */
+  function koDeclarativeUtterance(text) {
+    var s = String(text || "").trim();
+    if (!s) return s;
+    if (/[?？!！]\s*$/.test(s)) return s;
+    if (/(까요|인가요|건가요|은가요|는가요|을까요|할까요|습니까)\s*$/.test(s)) return s;
+    if (/요\s*[.．。]*\s*$/.test(s)) return s.replace(/\s*[.．。]*\s*$/, "") + ".";
+    return s;
+  }
   function speakText(text, opts, onDone) {
     opts = opts || {};
     var lang = opts.lang || "zh-CN";
@@ -5240,7 +5254,9 @@ function cleanSpeechText(text, isKo) {
       if (onDone) _spk.timer = setTimeout(done, 400);
       return token;
     }
-    var chunks = splitSpeechChunks(cleanSpeechText(text, isKo), isKo);
+    var spoken = cleanSpeechText(text, isKo);
+    if (isKo) spoken = koDeclarativeUtterance(spoken);
+    var chunks = splitSpeechChunks(spoken, isKo);
     if (!chunks.length) { _spk.timer = setTimeout(done, 0); return token; }
 
     var idx = 0;
