@@ -1223,6 +1223,15 @@ body.vd-tapping #vd-player-pane{padding-bottom:180px}
 #mk-secs .mk-sec i{display:block;height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}
 #mk-secs .mk-sec i span{display:block;height:100%;background:var(--brand)}
 .mk-badge{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:var(--brand);border:1px solid var(--brand);border-radius:99px;padding:0 6px;vertical-align:2px}
+
+#mk-secjump{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
+#mk-secjump button{flex:1 1 30%;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:6px 4px;font-size:12px;font-weight:800;cursor:pointer}
+#mk-secjump button.on{border-color:var(--brand);color:var(--brand)}
+#mk-write textarea{width:100%;box-sizing:border-box;min-height:140px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:10px;font:inherit;line-height:1.55}
+#mk-write-count{font-weight:800;color:var(--muted);margin:6px 0}
+#mk-write-model{white-space:pre-wrap;line-height:1.55;padding:10px;border-radius:12px;background:var(--bg)}
+.mk-resume{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#mk-resume-txt{flex:1 1 180px;font-weight:700}
 #mk-blurb{margin:4px 0 8px}
 #mk-order{margin:4px 0 12px}
 #mk-speakbox{margin:8px 0 12px;text-align:center}
@@ -2621,15 +2630,17 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
     <div id="mk-setup">
       <div class="auto-block"><h2>급수 <span class="mk-badge">HSK 3.0</span></h2><div class="opts" id="mk-levels"></div></div>
       <p class="note" id="mk-blurb"></p>
-      <div class="auto-block"><h2>문항 수</h2><div class="opts tight" id="mk-len"><button type="button" class="opt" data-mk-len="20">빠른 모의 (20문항)</button><button type="button" class="opt" data-mk-len="40">실전 모의 (40문항)</button></div></div>
+      <div class="auto-block"><h2>문항 수</h2><div class="opts tight" id="mk-len"><button type="button" class="opt" data-mk-len="20">빠른 모의 (20문항)</button><button type="button" class="opt" data-mk-len="40">중간 모의 (40문항)</button><button type="button" class="opt" data-mk-len="official">실전 공식 규격</button></div></div>
       <div class="auto-block" id="mk-speak-row"><h2>말하기</h2><div class="opts tight" id="mk-speak"><button type="button" class="opt" data-mk-speak="1">말하기 포함</button><button type="button" class="opt" data-mk-speak="0">말하기 제외</button></div></div>
       <div class="auto-block"><h2>시간 제한</h2><div class="opts tight" id="mk-time"><button type="button" class="opt" data-mk-time="0">제한 없음</button><button type="button" class="opt" data-mk-time="10">10분</button><button type="button" class="opt" data-mk-time="20">20분</button><button type="button" class="opt" data-mk-time="40">40분 (실전)</button></div></div>
       <p class="note">HSK 3.0 연습용 모의고사예요. 틀린 단어는 오답 노트에 들어가요. 말하기는 마이크가 없어도 스스로 채점할 수 있어요.</p>
+      <div id="mk-resume" class="mk-resume" hidden><span id="mk-resume-txt"></span><button type="button" class="pr-pri" id="mk-resume-go">▶ 이어서 풀기</button><button type="button" id="mk-resume-drop">지우기</button></div>
       <p class="note" id="mk-best"></p>
       <button type="button" class="pr-pri pr-big" id="mk-start">시작하기</button>
     </div>
     <div id="mk-q" hidden>
       <div class="pr-qtype" id="mk-type"></div>
+      <div id="mk-secjump" class="mk-secjump" hidden></div>
       <div class="q-prompt"><div class="bk-obj bk-only" id="mk-obj"><svg viewBox="0 0 84 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="12" y="18" width="52" height="40" rx="10" fill="var(--honey)"/><rect x="12" y="18" width="52" height="40" rx="10" fill="none" stroke="var(--brand)" stroke-width="2.5"/><circle cx="31" cy="38" r="11" fill="var(--card)" stroke="var(--brand)" stroke-width="2"/><circle cx="31" cy="38" r="4" fill="var(--brand)"/><rect x="47" y="28" width="10" height="4" rx="2" fill="var(--brand)"/><rect x="47" y="36" width="10" height="4" rx="2" fill="var(--brand)" opacity=".6"/><rect x="47" y="44" width="10" height="4" rx="2" fill="var(--brand)" opacity=".35"/><path d="M26 18l10-10" stroke="var(--brand)" stroke-width="2.5" stroke-linecap="round"/><path d="M70 26q6 12 0 24M75 21q9 17 0 34" fill="none" stroke="var(--apricot)" stroke-width="2.5" stroke-linecap="round"/><rect x="18" y="58" width="6" height="5" rx="1" fill="var(--brand)"/><rect x="52" y="58" width="6" height="5" rx="1" fill="var(--brand)"/></svg></div><div class="hanzi" id="mk-hz" lang="zh-CN"></div><div class="pinyin" id="mk-py"></div><div class="pr-kr" id="mk-kr"></div></div>
       <div class="pr-row"><button type="button" class="pr-play" id="mk-play">🔊 다시 듣기</button></div>
       <div id="mk-order" hidden>
@@ -2645,8 +2656,28 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
         <div class="opts tight"><button type="button" class="opt" id="mk-sp-ok">말했어요</button><button type="button" class="opt" id="mk-sp-bad">어려웠어요</button></div>
         <p class="note">마이크가 없거나 조용한 곳이면 아래 버튼으로 채점해요.</p>
       </div>
+      <div id="mk-write" hidden>
+        <p id="mk-write-guide"></p>
+        <p id="mk-write-topic" lang="zh-CN"></p>
+        <p id="mk-write-pass" lang="zh-CN" hidden></p>
+        <p id="mk-write-keys"></p>
+        <textarea id="mk-write-in" rows="8" placeholder="여기에 써 보세요"></textarea>
+        <p id="mk-write-count">0 / 0자</p>
+        <button type="button" class="pr-play" id="mk-ai" hidden>🤖 AI 채점 · 첨삭 받기</button>
+        <p id="mk-ai-out"></p>
+        <button type="button" class="pr-play" id="mk-ai-use" hidden>AI 점수로 넘어가기</button>
+        <p class="note">모범 답안 보기 &amp; 자가 채점</p>
+        <button type="button" class="pr-play" id="mk-model">모범 답안 보기</button>
+        <p id="mk-write-model" lang="zh-CN" hidden></p>
+        <div class="opts tight">
+          <button type="button" class="opt" id="mk-self-good">잘 썼어요</button>
+          <button type="button" class="opt" id="mk-self-mid">보통</button>
+          <button type="button" class="opt" id="mk-self-bad">부족해요</button>
+        </div>
+      </div>
       <div class="choices" id="mk-choices"></div>
       <button type="button" class="bk-ok bk-only" id="mk-ok" hidden disabled>확인</button>
+      <button type="button" class="pr-quit" id="mk-pause">⏸ 일시정지 / 나중에 이어 풀기</button>
       <button type="button" class="pr-quit" id="mk-quit">그만 풀고 채점하기</button>
     </div>
     <div id="mk-result" hidden>
@@ -3358,7 +3389,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v67 · 2026-12-12</p>
+    <p class="app-ver" id="app-ver">중문 암기 v68 · 2026-12-12</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -12374,25 +12405,259 @@ function cleanSpeechText(text, isKo) {
     toast("이 대화는 모두 80% 이상이에요! 다른 대화를 골라 보세요");
   }
 
-  /* ======================= HSK 3.0 모의고사 (v66) ======================= */
+  /* ======================= HSK 3.0 모의고사 (v68 실전 공식 규격) ======================= */
   var MK_TYPES = {
     lm: "듣기 · 뜻 고르기", lh: "듣기 · 한자 고르기", ls: "듣기 · 문장 뜻",
     rm: "독해 · 뜻 고르기", rb: "독해 · 빈칸", rs: "독해 · 문장 뜻",
     wo: "쓰기 · 어순 배열", wb: "쓰기 · 빈칸 완성",
-    tr: "번역 · 고르기", sp: "말하기"
+    wc: "쓰기 · 글자 고르기", wp: "쓰기 · 병음으로 쓰기",
+    essay: "쓰기 · 작문", tr: "번역 · 고르기", tr_write: "번역 · 직접 쓰기", sp: "말하기"
   };
-  var MK_SEC = { lm:"l", lh:"l", ls:"l", rm:"r", rb:"r", rs:"r", wo:"w", wb:"w", tr:"t", sp:"s" };
+  var MK_SEC = { lm:"l", lh:"l", ls:"l", rm:"r", rb:"r", rs:"r", wo:"w", wb:"w", wc:"w", wp:"w", essay:"w", tr:"t", tr_write:"t", sp:"s" };
   var MK_SEC_NAME = { l:"듣기", r:"독해", w:"쓰기", t:"번역", s:"말하기" };
-  var mk = { lv: "hsk1", time: 0, n: 20, speak: true, q: [], i: 0, ans: [], timer: null, left: 0, item: null, locked: false, rec: null, placed: [] };
+  var MK_RESUME_LS = "zhlearn-mock-resume-v1";
+  /* 2025-11 요강 · 2026-07 시행 HSK 3.0. min은 말하기를 뺀 시간, hsk79만 210이 말하기 포함. */
+  var MK_OFF = {
+    hsk1: { l:20, r:20, w:0, t:0, sp:0, min:40, speakExtra:0 },
+    hsk2: { l:25, r:25, w:10, t:0, sp:0, min:60, speakExtra:0, wMix:["wc","wc","wc","wc","wc","wp","wp","wp","wp","wp"] },
+    hsk3: { l:30, r:30, w:10, t:0, sp:5, min:83, speakExtra:15, wMix:["wo","wo","wo","wo","wo","wb","wb","wb","wb","wb"] },
+    hsk4: { l:32, r:32, w:6, t:0, sp:5, min:85, speakExtra:20, wMix:["wo","wo","wo","wb","wb","essay:h4"] },
+    hsk5: { l:35, r:35, w:2, t:0, sp:5, min:110, speakExtra:23, wMix:["essay:h5a","essay:h5b"] },
+    hsk6: { l:40, r:40, w:2, t:0, sp:5, min:125, speakExtra:23, wMix:["essay:h6a","essay:h6b"] },
+    hsk79:{ l:40, r:47, w:2, t:4, sp:5, min:186, speakExtra:24, withSpeak:210, wMix:["essay:h9a","essay:h9b"], tMix:["tr_write:ko","tr_write:zh","tr","tr"] }
+  };
+  var MK_ESSAYS = {
+    h4: { min:80, topic:"请用80个以上的汉字介绍你的一个爱好。", guide:"취미 하나를 80자 이상으로 소개해 보세요. 언제 시작했는지, 왜 좋아하는지, 앞으로의 계획을 넣어 보세요.", model:"我从小就喜欢看书。每天晚上，我都会拿出一本小说，安静地读上半个小时。看书让我认识不同的人，也让我在忙了一天之后慢慢平静下来。周末我常常去图书馆，借两三本新书回家。以后我还想学着写自己的故事，把身边有意思的事情记下来。" },
+    h5a: { min:80, topic:"请用下面的词语写一段话：环保、习惯、未来。", keywords:["环保","习惯","未来"], guide:"제시된 단어를 모두 넣어 80자 이상으로 써 보세요.", model:"保护环境不能只说在嘴上，而要变成每天的习惯。少用一次塑料袋，把灯关掉，把垃圾分类，看起来都是小事，可是如果每个人都这样做，未来的城市就会干净很多。我从今年开始自己带水杯，也提醒家人少开车。习惯一旦养成，环保就不再是负担，而是一种自然的生活方式。" },
+    h5b: { min:80, topic:"请用下面的词语写一段话：朋友、帮助、感谢。", keywords:["朋友","帮助","感谢"], guide:"제시된 단어를 모두 넣어 80자 이상으로 써 보세요.", model:"真正的朋友不是只在顺利的时候出现。去年我生病的时候，一位朋友每天下课后都来看我，帮我抄笔记，还陪我去医院。那时候我才明白，帮助不一定是很大的事情，一句问候、一点时间就已经足够。我一直想好好感谢他，所以今年他生日的时候，我写了一封长信，把这些话说了出来。" },
+    h6a: { min:80, topic:"请阅读短文，用自己的话概括，不少于80个汉字。", passage:"最近，很多办公室开始允许员工每周有两天在家工作。支持的人觉得这样可以减少通勤，让人有更多时间陪伴家人。反对的人则担心在家容易分心，团队也不容易一起讨论问题。公司后来规定，重要的会议必须见面，普通的工作可以在家完成。", guide:"짧은 글을 읽고 자기 말로 80자 이상 요약해 보세요. 글을 그대로 베끼지 않아도 돼요.", model:"这篇文章说的是在家工作的好处和问题。好处是少了路上的时间，可以多陪家人。问题是在家容易分心，同事也不方便一起讨论。公司的办法是，重要的会一定要见面开，平常的工作则可以在家做。这样既保留了灵活性，也没有丢掉面对面交流的必要。" },
+    h6b: { min:80, topic:"请谈谈网络对学习的影响，不少于80个汉字。", guide:"인터넷이 공부에 주는 영향과 자기 생각을 80자 이상으로 써 보세요.", model:"网络已经深深地改变了学习。学生可以随时找到课程、词典和练习，也可以跟远方的老师说话。不过，信息太多的时候，人很容易只看短视频，而忘记把一件事情学完。我觉得网络是很好的工具，但需要自己定一个计划，先关掉没用的通知，再专心学完今天的内容。这样，网络才会帮到学习，而不是把时间悄悄拿走。" },
+    h9a: { min:200, topic:"请就“城市生活与心理健康”写一篇短文，不少于200个汉字。", guide:"도시 생활과 마음 건강을 200자 이상으로 논해 보세요. 문제와 해결을 모두 넣어 보세요.", model:"城市生活给人们带来了方便，也带来了看不见的压力。地铁很挤，工作很长，邻居虽然住得很近，却常常互不相识。一个人如果总是处在这样的节奏里，心情就容易变紧，晚上也睡不好。我认为，心理健康和身体一样需要每天照顾。首先，要给自己留出不被打扰的时间，哪怕只有二十分钟，用来走路、看书或者什么都不做。其次，要有可以说话的人。朋友不一定能解决所有问题，但认真听完已经是一种支持。最后，城市也该提供安静的公共空间，让人在忙碌之外还有地方喘口气。方便不等于幸福。只有当城市既有效率，也容得下休息和交流，生活才会真正稳得住。" },
+    h9b: { min:600, topic:"请就“人工智能与教育”写一篇议论文，不少于600个汉字。", guide:"인공지능과 교육을 600자 이상으로 논해 보세요. 장점, 한계, 학교와 학생의 역할을 넣어 보세요.", model:"人工智能进入课堂以后，学习的方式正在发生深刻的变化。对学生来说，它最大的好处是可以随时回答问题，并根据每个人的错误给出不同的练习。过去，一个老师面对几十个学生，很难在同一节课里照顾到所有人的进度。现在，一个学生如果在语法上反复出错，系统就可以只推送这一类题目，直到他真正明白为止。这并不是说老师变得不重要了。相反，老师的工作从反复讲解基础知识，转向了引导学生思考、判断和表达。机器可以指出一个句子哪里不通顺，却很难代替老师发现一个学生为什么失去了兴趣，也不该代替学生自己完成思考。因此，学校在引入人工智能时，应当先定下清楚的边界。可以利用它来查资料、改错和安排复习，但作文的观点、实验的设计和课堂上的讨论，仍然应该由学生独立完成。如果什么都交给机器，分数也许会好看一些，可是真正的能力并不会因此增长。对教师而言，新的任务是教会学生如何向机器提问，以及如何检查机器给出的答案。一个看起来很流畅的解释，未必就是正确的解释。学生需要学会比较不同的说法，找出证据，而不是直接抄下第一段回答。对学校而言，还要考虑到公平。如果只有一部分家庭买得起更好的工具，技术就会扩大差距，而不是缩小差距。公共的平台、清楚的使用规则和教师培训，应当一起推进。我的看法是，人工智能适合做耐心的助手，不适合做思考的主人。它可以帮助我们节省查找和重复练习的时间，把省下来的时间用在阅读、讨论和写作上。未来的教育不该是人和机器比赛谁记得多，而该是人借助机器，把问题想得更深，把话说得更清楚，并对自己的判断负责。只有这样，技术的进步才会变成学习的进步，而不是用更快的速度生产出更多没有经过思考的答案。" }
+  };
+  var mk = { lv: "hsk1", time: 0, n: 20, mode: "20", speak: true, timeLock: "", q: [], i: 0, ans: [], timer: null, left: 0, item: null, locked: false, rec: null, placed: [] };
   function mkElemLv(lv) { return lv === "hsk1" || lv === "hsk2"; }
   function mkLvRank(lv) { var i = WORD_LEVELS.indexOf(lv); return i < 0 ? 1 : i + 1; }
+  function mkSpeakOn(lv) { return mkElemLv(lv) ? false : !!mk.speak; }
+  function mkOfficialMinutes(lv, speak) {
+    var s = MK_OFF[lv];
+    if (!s) return 40;
+    if (lv === "hsk79") return speak ? (s.withSpeak || 210) : s.min;
+    return s.min + (speak && s.sp ? s.speakExtra : 0);
+  }
+  function mkOfficialCounts(lv, speak) {
+    var s = MK_OFF[lv] || MK_OFF.hsk1;
+    var sp = speak && s.sp ? s.sp : 0;
+    return { l:s.l, r:s.r, w:s.w, t:s.t || 0, s:sp, n:s.l + s.r + s.w + (s.t || 0) + sp, min: mkOfficialMinutes(lv, speak) };
+  }
+  function mkFillTypes(n, types) {
+    var out = [], i, k, base = types.length ? Math.floor(n / types.length) : 0, rem = types.length ? n % types.length : 0;
+    for (i = 0; i < types.length; i++) for (k = 0; k < base + (i < rem ? 1 : 0); k++) out.push(types[i]);
+    return out;
+  }
+  function mkOfficialPlan(lv, speak) {
+    var s = MK_OFF[lv] || MK_OFF.hsk1, plan = [];
+    mkFillTypes(s.l, ["lm", "lh", "ls"]).forEach(function (t) { plan.push(t); });
+    mkFillTypes(s.r, ["rm", "rb", "rs"]).forEach(function (t) { plan.push(t); });
+    (s.wMix || mkFillTypes(s.w, ["wo", "wb"])).forEach(function (t) { plan.push(t); });
+    (s.tMix || []).forEach(function (t) { plan.push(t); });
+    if (speak && s.sp) for (var i = 0; i < s.sp; i++) plan.push("sp");
+    return plan;
+  }
+  function mkSlot(slot) {
+    if (slot && typeof slot === "object") return slot;
+    var p = String(slot || "rm").split(":");
+    return { t: p[0], kind: p[1] || "" };
+  }
   function mkBlurb() {
-    var lv = mk.lv, speak = mk.speak && !mkElemLv(lv);
-    var bits = ["듣기", "독해"];
-    if (!mkElemLv(lv)) bits.push("쓰기");
-    if (lv === "hsk79") bits.push("번역");
-    if (speak) bits.push("말하기");
-    return lvName(lv) + " (HSK 3.0): " + bits.join(" · ");
+    var speak = mkSpeakOn(mk.lv);
+    if (mk.mode === "official") {
+      var c = mkOfficialCounts(mk.lv, speak);
+      var bits = [];
+      if (c.l) bits.push("듣기 " + c.l);
+      if (c.r) bits.push("독해 " + c.r);
+      if (c.w) bits.push("쓰기 " + c.w);
+      if (c.t) bits.push("번역 " + c.t);
+      if (c.s) bits.push("말하기 " + c.s);
+      var line = lvName(mk.lv) + " 실전 규격 · " + c.n + "문항 · " + c.min + "분 (" + bits.join(" · ") + ")";
+      if (mk.lv === "hsk79") line += speak ? " · 듣기 30분 · 독해 60분 · 쓰기 55분 · 번역 41분 · 말하기 24분" : " · 말하기 24분을 뺀 186분";
+      else if (MK_OFF[mk.lv] && MK_OFF[mk.lv].sp) line += speak ? " · 말하기 포함" : " · 말하기 제외";
+      if (mk.lv === "hsk2") line += " · 쓰기 10 (글자 5 + 병음 5)";
+      return line;
+    }
+    var bits2 = ["듣기", "독해"];
+    if (!mkElemLv(mk.lv)) bits2.push("쓰기");
+    if (mk.lv === "hsk79") bits2.push("번역");
+    if (speak) bits2.push("말하기");
+    return lvName(mk.lv) + " (HSK 3.0): " + bits2.join(" · ");
+  }
+  function mkApplyOfficialTime() {
+    if (mk.mode !== "official" || mk.timeLock === "free" || mk.timeLock === "pick") return;
+    mk.time = mkOfficialMinutes(mk.lv, mkSpeakOn(mk.lv));
+  }
+  function mkPaintTimeButtons() {
+    var box = prEl("mk-time");
+    if (!box) return;
+    var speak = mkSpeakOn(mk.lv);
+    var off = mk.mode === "official" ? mkOfficialMinutes(mk.lv, speak) : 0;
+    var mins = [0, 10, 20, 40];
+    if (off && mins.indexOf(off) < 0) mins.push(off);
+    box.innerHTML = mins.map(function (m) {
+      var label = m === 0 ? "제한 없음" : (m + "분" + (off && m === off ? " (공식)" : ""));
+      return '<button type="button" class="opt' + (m === mk.time ? " on" : "") + '" data-mk-time="' + m + '">' + label + '</button>';
+    }).join("");
+  }
+  function mkReadResume() {
+    try {
+      var o = JSON.parse(localStorage.getItem(MK_RESUME_LS) || "null");
+      if (!o || !o.items || !o.items.length) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function mkClearResume() { try { localStorage.removeItem(MK_RESUME_LS); } catch (e) {} }
+  function mkCaptureDraft() {
+    var q = mk.item, box = prEl("mk-write-in");
+    if (q && box && (q.t === "essay" || q.t === "tr_write")) q.draft = box.value || "";
+  }
+  function mkPause(keepView) {
+    if (mk.done || !mk.q || !mk.q.length || mk.i >= mk.q.length) return false;
+    mkCaptureDraft();
+    mkStopTimer();
+    mkStopRec();
+    try {
+      localStorage.setItem(MK_RESUME_LS, JSON.stringify({
+        lv: mk.lv, mode: mk.mode, n: mk.n, speak: !!mk.speak, time: mk.time,
+        items: mk.q, answers: mk.ans, i: mk.i, left: mk.left || 0, at: Date.now()
+      }));
+    } catch (e) { if (!keepView && typeof toast === "function") toast("저장하지 못했어요"); return false; }
+    if (!keepView) {
+      if (typeof toast === "function") toast("이어서 풀 수 있게 저장했어요");
+      mk.q = [];
+      mkSetup();
+    }
+    return true;
+  }
+  function mkCharLen(s) { return Array.from(String(s || "").replace(/\s/g, "")).length; }
+  function mkPaintResume() {
+    var box = prEl("mk-resume"), o = mkReadResume();
+    if (!box) return;
+    box.hidden = !o;
+    if (!o) return;
+    var c = o.items.length, name = (typeof lvName === "function" ? lvName(o.lv) : o.lv);
+    var mode = o.mode === "official" ? "실전 공식 규격" : (o.mode === "40" ? "중간 모의" : "빠른 모의");
+    var txt = prEl("mk-resume-txt");
+    if (txt) txt.textContent = name + " · " + mode + " · " + (o.i || 0) + "/" + c + "문항까지 저장됨";
+  }
+  function mkResumeGo() {
+    var o = mkReadResume();
+    if (!o) return;
+    mk.done = false;
+    mk.lv = o.lv || mk.lv;
+    mk.mode = o.mode || "20";
+    mk.n = o.n === 40 ? 40 : 20;
+    mk.speak = !!o.speak;
+    mk.time = o.time || 0;
+    mk.q = o.items;
+    mk.ans = o.answers || [];
+    mk.i = Math.max(0, Math.min(o.i || 0, mk.q.length - 1));
+    mk.left = o.left || 0;
+    prEl("mk-setup").hidden = true;
+    prEl("mk-result").hidden = true;
+    prEl("mk-q").hidden = false;
+    mkStopTimer();
+    if (mk.left > 0) {
+      mkTick();
+      mk.timer = setInterval(function () { mk.left--; mkTick(); if (mk.left <= 0) mkFinish(true); }, 1000);
+    } else prEl("mk-timer").textContent = "";
+    mkRender();
+  }
+  function mkPaintWrite(q) {
+    var box = prEl("mk-write");
+    if (!box) return;
+    var guide = prEl("mk-write-guide"), topic = prEl("mk-write-topic"), pass = prEl("mk-write-pass");
+    var input = prEl("mk-write-in"), model = prEl("mk-write-model");
+    if (guide) guide.textContent = q.guide || "";
+    if (topic) topic.textContent = q.t === "essay" ? (q.hz || "") : "";
+    if (pass) { pass.hidden = !q.passage; pass.textContent = q.passage || ""; }
+    var keys = prEl("mk-write-keys");
+    if (keys) keys.textContent = (q.keywords && q.keywords.length) ? ("핵심어: " + q.keywords.join(" · ")) : (q.t === "tr_write" ? (q.hz || "") : "");
+    if (q.t === "tr_write" && keys) keys.setAttribute("lang", q.toKo ? "zh-CN" : "ko");
+    if (input) input.value = q.draft || "";
+    if (model) { model.hidden = true; model.textContent = ""; }
+    var fb = prEl("mk-ai-out");
+    if (fb) fb.textContent = "";
+    var ai = prEl("mk-ai");
+    var hasKey = false;
+    try { hasKey = typeof ctKey === "function" && !!ctKey(); } catch (e) { hasKey = false; }
+    if (ai) ai.hidden = !hasKey;
+    var use = prEl("mk-ai-use");
+    if (use) use.hidden = true;
+    mkPaintCount();
+  }
+  function mkPaintCount() {
+    var q = mk.item, el = prEl("mk-write-count"), input = prEl("mk-write-in");
+    if (!el || !q) return;
+    el.textContent = mkCharLen(input && input.value) + " / " + (q.min || 0) + "자";
+  }
+  function mkSubmitWrite(pts, label) {
+    var q = mk.item;
+    if (!q || mk.locked) return;
+    mkCaptureDraft();
+    var n = mkCharLen(q.draft || "");
+    mkGrade(pts >= 0.6, label + " · " + n + "자", pts);
+  }
+  function mkShowModel() {
+    var q = mk.item, box = prEl("mk-write-model");
+    if (!q || !box) return;
+    box.hidden = false;
+    box.textContent = (q.model || "모범 답안이 없어요.");
+  }
+  function mkAiGrade() {
+    var q = mk.item, out = prEl("mk-ai-out");
+    if (!q) return;
+    mkCaptureDraft();
+    var text = q.draft || "";
+    var key = "";
+    try { key = typeof ctKey === "function" ? ctKey() : ""; } catch (e0) { key = ""; }
+    if (!key) { if (out) out.textContent = "저장된 Gemini 키가 없어요. 아래 자가 채점을 이용해 주세요."; return; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { if (out) out.textContent = "오프라인이에요. 모범 답안을 보고 자가 채점해 주세요."; return; }
+    if (out) out.textContent = "채점하고 있어요…";
+    var models = [];
+    if (typeof CT_MODEL === "string" && CT_MODEL) models.push(CT_MODEL);
+    if (typeof CT_MODEL_FALLBACK !== "undefined" && CT_MODEL_FALLBACK) models = models.concat(CT_MODEL_FALLBACK);
+    if (models.indexOf("gemini-2.5-flash") < 0) models.push("gemini-2.5-flash");
+    var sys = "당신은 HSK 작문·번역 채점관입니다. JSON만 출력하세요. 형식: {\"score\":0부터100까지의정수,\"feedback\":\"한국어 첨삭 3문장 이내\",\"corrected\":\"고쳐 쓴 중국어 또는 번역\"}. 점수만 말하고 다른 설명은 JSON 안에만 넣으세요.";
+    var user = "유형: " + (q.t === "tr_write" ? "번역" : "작문") + "\n안내: " + (q.guide || "") + "\n과제: " + (q.hz || "") + (q.passage ? "\n지문: " + q.passage : "") + "\n최소 글자: " + (q.min || 0) + "\n수험생 답:\n" + (text || "(비어 있음)");
+    var body = JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 800, responseMimeType: "application/json" } });
+    var api = (typeof CT_API === "string" && CT_API) ? CT_API : "https://generativelanguage.googleapis.com/v1beta/models/";
+    function attempt(i) {
+      if (i >= models.length) return Promise.reject({ kind: "model" });
+      return fetch(api + models[i] + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: body }).then(function (res) {
+        return res.text().then(function (txt) {
+          var j = null; try { j = JSON.parse(txt); } catch (e1) {}
+          if (res.ok) return j;
+          if (res.status === 404 && i + 1 < models.length) return attempt(i + 1);
+          var gr = (typeof gmReason === "function") ? gmReason(res.status, j) : { kind: "server" };
+          if (gr.kind === "model" && i + 1 < models.length) return attempt(i + 1);
+          throw gr;
+        });
+      }, function () { throw { kind: "offline" }; });
+    }
+    attempt(0).then(function (j) {
+      var raw = "";
+      try { raw = j.candidates[0].content.parts.map(function (p) { return p.text || ""; }).join(""); } catch (e2) { raw = ""; }
+      raw = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+      var o = null;
+      try { o = JSON.parse(raw); } catch (e3) { var m = raw.match(/\{[\s\S]*\}/); if (m) { try { o = JSON.parse(m[0]); } catch (e4) { o = null; } } }
+      if (!o || o.score == null) { if (out) out.textContent = "채점 결과를 읽지 못했어요. 자가 채점을 이용해 주세요."; return; }
+      var score = Math.max(0, Math.min(100, Math.round(+o.score || 0)));
+      q.aiScore = score;
+      if (out) out.textContent = "AI " + score + "점. " + (o.feedback || "") + (o.corrected ? "\n고쳐 쓴 문장: " + o.corrected : "");
+      var use = prEl("mk-ai-use");
+      if (use) use.hidden = false;
+    }).catch(function () {
+      if (out) out.textContent = "지금은 AI 채점을 받지 못했어요. 모범 답안을 보고 자가 채점해 주세요.";
+    });
   }
   function openMock() {
     cancelSpeech();
@@ -12403,20 +12668,25 @@ function cleanSpeechText(text, isKo) {
   function mkSetup() {
     mkStopTimer();
     mkStopRec();
+    mkApplyOfficialTime();
     prEl("mk-setup").hidden = false;
     prEl("mk-q").hidden = true;
     prEl("mk-result").hidden = true;
     prEl("mk-timer").textContent = "";
-    prEl("mk-sub").textContent = (mk.n === 40 ? "실전 " : "빠른 ") + mk.n + "문항";
+    var speak = mkSpeakOn(mk.lv);
+    if (mk.mode === "official") {
+      var c = mkOfficialCounts(mk.lv, speak);
+      prEl("mk-sub").textContent = "실전 공식 규격 · " + c.n + "문항 · " + c.min + "분";
+    } else prEl("mk-sub").textContent = (mk.mode === "40" ? "중간 " : "빠른 ") + (mk.mode === "40" ? 40 : 20) + "문항";
     prEl("mk-fill").style.width = "0%";
     var lv = prEl("mk-levels");
     lv.innerHTML = WORD_LEVELS.map(function (k) {
       var b = prState().mock[k];
       return '<button type="button" class="opt sm' + (k === mk.lv ? " on" : "") + '" data-mk-lv="' + k + '">' + lvName(k) + (b && b.best != null ? '<small>최고 ' + b.best + '점</small>' : '') + '</button>';
     }).join("");
-    prEl("mk-time").querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-mk-time") === mk.time); });
+    mkPaintTimeButtons();
     var lenBox = prEl("mk-len");
-    if (lenBox) lenBox.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-mk-len") === mk.n); });
+    if (lenBox) lenBox.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mk-len") === (mk.mode === "official" ? "official" : mk.mode)); });
     var spBox = prEl("mk-speak");
     if (spBox) spBox.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", (+b.getAttribute("data-mk-speak") === 1) === !!mk.speak); });
     var row = prEl("mk-speak-row");
@@ -12425,6 +12695,7 @@ function cleanSpeechText(text, isKo) {
     if (blurb) blurb.textContent = mkBlurb();
     var m = prState().mock[mk.lv];
     prEl("mk-best").textContent = m && m.last ? lvName(mk.lv) + " 지난번 " + m.last.s + "점 (" + m.last.d + ") · 최고 " + m.best + "점 · " + (m.runs || 1) + "회 응시" : "아직 응시 기록이 없어요.";
+    mkPaintResume();
   }
   function mkBlankFor(w) {
     var exs = [];
@@ -12557,36 +12828,54 @@ function cleanSpeechText(text, isKo) {
   }
   function mkBuild(lv, opt) {
     opt = opt || {};
+    var official = opt.mode === "official" || opt.official === true;
     var n = opt.n === 40 ? 40 : 20;
     var speakOn = opt.speak != null ? !!opt.speak : true;
-    if (mkElemLv(lv)) speakOn = false;
+    if (lv === "hsk1" || lv === "hsk2") speakOn = false;
     var pool = prItemPool([lv]).filter(function (w) { return w && w.zh && w.kr && w.py && !/[,，\/]/.test(w.py); });
+    if (pool.length < 4) pool = prItemPool([lv]).filter(function (w) { return w && w.zh && w.kr; });
     var words = shuffle(pool);
     var sents = mkSentencePool(lv, pool);
-    var q = [], used = {}, si = 0;
+    var q = [], used = {}, si = 0, wi = 0;
     function takeWord() {
-      for (var i = 0; i < words.length; i++) {
-        var w = words[i];
-        if (!used[w.id]) { used[w.id] = 1; return w; }
+      var i, w;
+      for (i = 0; i < words.length; i++) {
+        w = words[i];
+        if (w && !used[w.id]) { used[w.id] = 1; return w; }
       }
+      if (words.length) { w = words[wi % words.length]; wi++; return w; }
       return null;
     }
     function takeSent() {
-      for (var k = 0; k < sents.length; k++) {
-        var s = sents[(si + k) % sents.length];
-        var id = "s:" + s.zh;
+      var k, s, id;
+      for (k = 0; k < sents.length; k++) {
+        s = sents[(si + k) % sents.length];
+        id = "s:" + s.zh;
         if (!used[id]) { used[id] = 1; si = (si + k + 1) % Math.max(1, sents.length); return s; }
       }
+      if (sents.length) { s = sents[si % sents.length]; si++; return s; }
       return null;
     }
     function wordMc(w, field) {
-      var ds = mkDistract(pool, w, 3, field);
+      var ds = mkDistract(pool.length ? pool : [w], w, 3, field);
       var opts = mkMc(w[field], ds.map(function (x) { return x[field]; }));
       if (!opts) return null;
       return { t: "", sec: "", w: w, say: w.zh, hz: w.zh, py: prPy1(w.py), kr: w.kr, opts: opts };
     }
-    function make(type) {
-      var w, item, blank, s, parts, opts, ds;
+    function make(type, meta) {
+      var w, item, blank, s, parts, opts, ds, chars, at, missing, shown, bag, kind, spec, toKo;
+      meta = meta || { t: type, kind: "" };
+      if (type === "essay") {
+        kind = meta.kind || "h4";
+        spec = MK_ESSAYS[kind] || MK_ESSAYS.h4;
+        return { t: "essay", sec: "w", kind: kind, w: null, say: "", hz: spec.topic, py: "", kr: "", guide: spec.guide, model: spec.model, passage: spec.passage || "", keywords: spec.keywords || [], min: spec.min, opts: [] };
+      }
+      if (type === "tr_write") {
+        s = takeSent();
+        toKo = meta.kind !== "zh";
+        if (!s) s = { zh: "我喜欢在周末看书。", py: "Wǒ xǐhuan zài zhōumò kàn shū.", kr: "저는 주말에 책 읽는 것을 좋아해요.", w: null };
+        return { t: "tr_write", sec: "t", toKo: toKo, w: s.w || null, say: s.zh, hz: toKo ? s.zh : s.kr, py: toKo ? (s.py || "") : "", kr: s.kr, model: toKo ? s.kr : s.zh, guide: toKo ? "중국어를 자연스러운 한국어로 번역해 보세요." : "한국어를 자연스러운 중국어로 번역해 보세요.", min: toKo ? 6 : 4, opts: [] };
+      }
       if (type === "lm" || type === "lh" || type === "rm" || type === "sp") {
         w = takeWord(); if (!w) return null;
         if (type === "sp") {
@@ -12603,12 +12892,46 @@ function cleanSpeechText(text, isKo) {
       if (type === "ls" || type === "rs" || type === "tr") {
         s = takeSent(); if (!s) return null;
         var others = sents.map(function (x) { return type === "tr" && Math.random() < 0.5 ? x.zh : x.kr; });
-        var toKo = type !== "tr" || Math.random() < 0.5;
+        toKo = type !== "tr" || Math.random() < 0.5;
         if (type === "tr") others = sents.map(function (x) { return toKo ? x.kr : x.zh; });
         var correct = type === "tr" ? (toKo ? s.kr : s.zh) : s.kr;
         opts = mkMc(correct, others);
         if (!opts) return null;
         return { t: type, sec: MK_SEC[type], w: s.w, say: s.zh, hz: type === "tr" && !toKo ? s.kr : s.zh, py: s.py || "", kr: s.kr, toKo: toKo, opts: opts };
+      }
+      if (type === "wc") {
+        w = null;
+        for (var ctry = 0; ctry < 12 && !w; ctry++) {
+          var cand = takeWord();
+          if (cand && Array.from(cand.zh).length >= 2) w = cand;
+        }
+        if (!w) w = takeWord();
+        if (!w) return null;
+        chars = Array.from(w.zh);
+        at = chars.length > 1 ? Math.floor(Math.random() * chars.length) : 0;
+        missing = chars[at];
+        shown = chars.slice();
+        if (chars.length > 1) shown[at] = "（　）";
+        ds = mkDistract(pool, w, 8, "zh");
+        bag = [missing];
+        ds.forEach(function (x) { Array.from(x.zh).forEach(function (ch) { if (bag.length < 4 && bag.indexOf(ch) < 0) bag.push(ch); }); });
+        "的了吗呢吧在是不很也都和我你他她".split("").forEach(function (ch) { if (bag.length < 4 && bag.indexOf(ch) < 0 && ch !== missing) bag.push(ch); });
+        opts = mkMc(missing, bag.slice(1));
+        if (!opts) return null;
+        return { t: "wc", sec: "w", w: w, say: "", hz: chars.length > 1 ? shown.join("") : "（　）", py: prPy1(w.py), kr: w.kr, opts: opts, answer: missing };
+      }
+      if (type === "wp") {
+        w = null;
+        for (var ptry = 0; ptry < 12 && !w; ptry++) {
+          var cand2 = takeWord();
+          if (cand2 && Array.from(cand2.zh).length >= 2) w = cand2;
+        }
+        if (!w) return null;
+        parts = Array.from(w.zh);
+        ds = mkDistract(pool, w, 4, "zh");
+        var extra = [];
+        ds.forEach(function (x) { Array.from(x.zh).forEach(function (ch) { if (extra.length < 2 && parts.indexOf(ch) < 0 && extra.indexOf(ch) < 0) extra.push(ch); }); });
+        return { t: "wp", sec: "w", w: w, say: "", hz: w.zh, py: prPy1(w.py), kr: w.kr, parts: parts, extra: extra, opts: [] };
       }
       if (type === "rb" || type === "wb") {
         blank = null; w = null;
@@ -12621,34 +12944,65 @@ function cleanSpeechText(text, isKo) {
         ds = mkDistract(pool, w, 3, "zh");
         opts = mkMc(w.zh, ds.map(function (x) { return x.zh; }));
         if (!opts) return null;
-        return { t: type, sec: MK_SEC[type], w: w, say: "", hz: blank.zh, py: "", kr: blank.kr || "", opts: opts, answer: w.zh };
+        return { t: type, sec: MK_SEC[type], w: w, say: "", hz: blank.zh, py: (lv === "hsk1" || lv === "hsk2") ? (blank.py || prPy1(w.py)) : "", kr: blank.kr || "", opts: opts, answer: w.zh };
       }
       if (type === "wo") {
         var dict = pool.map(function (x) { return x.zh; });
         for (var t2 = 0; t2 < 18; t2++) {
           s = takeSent(); if (!s) break;
           parts = mkSplitZh(s.zh, dict);
-          if (parts) {
-            return { t: "wo", sec: "w", w: s.w, say: "", hz: s.zh, py: s.py || "", kr: s.kr, parts: parts, opts: [] };
-          }
+          if (parts) return { t: "wo", sec: "w", w: s.w, say: "", hz: s.zh, py: s.py || "", kr: s.kr, parts: parts, opts: [] };
         }
         return null;
       }
       return null;
     }
-    var fallback = { ls: "lm", rs: "rm", rb: "rm", wb: "rb", wo: "wb", tr: "rs", sp: "lm", lm: "rm", lh: "lm", rm: "lm" };
-    mkPlan(lv, n, speakOn).forEach(function (type) {
-      var item = make(type), guard = 0;
-      while (!item && fallback[type] && guard < 4) { type = fallback[type]; item = make(type); guard++; }
-      if (!item) return;
-      item.t = item.t || type;
-      item.sec = item.sec || MK_SEC[item.t] || "r";
+    function mkStubItem(type, meta) {
+      meta = meta || { t: type, kind: "" };
+      if (type === "essay" || type === "tr_write" || type === "wc" || type === "wp" || type === "sp") {
+        var again = make(type, meta);
+        if (again) return again;
+      }
+      var stubs = [
+        { id: "mk-stub-1", zh: "你好", py: "nǐ hǎo", kr: "안녕하세요" },
+        { id: "mk-stub-2", zh: "谢谢", py: "xièxie", kr: "감사합니다" },
+        { id: "mk-stub-3", zh: "再见", py: "zàijiàn", kr: "안녕히 가세요" },
+        { id: "mk-stub-4", zh: "学生", py: "xuésheng", kr: "학생" }
+      ];
+      var w = stubs[0];
+      if (type === "essay") {
+        var spec = MK_ESSAYS[(meta && meta.kind) || "h4"] || MK_ESSAYS.h4;
+        return { t: "essay", sec: "w", hz: spec.topic, guide: spec.guide, model: spec.model, min: spec.min, py: "", kr: "", opts: [], w: null, say: "" };
+      }
+      if (type === "tr_write") return { t: "tr_write", sec: "t", toKo: true, hz: "我喜欢看书。", py: "Wǒ xǐhuan kàn shū.", kr: "저는 책 읽는 것을 좋아해요.", model: "저는 책 읽는 것을 좋아해요.", guide: "중국어를 자연스러운 한국어로 번역해 보세요.", min: 6, opts: [], w: null, say: "我喜欢看书。" };
+      if (type === "wp") return { t: "wp", sec: "w", w: w, hz: "你好", py: "nǐ hǎo", kr: w.kr, parts: ["你", "好"], extra: ["我"], opts: [], say: "" };
+      if (type === "sp") return { t: "sp", sec: "s", w: w, say: w.zh, hz: w.zh, py: w.py, kr: w.kr, target: w.zh, repeat: true, opts: [] };
+      if (type === "wo") return { t: "wo", sec: "w", w: w, hz: "我是学生", py: "", kr: "저는 학생이에요.", parts: ["我", "是", "学生"], opts: [], say: "" };
+      var field = (type === "lh" || type === "wc" || type === "wb" || type === "rb") ? "zh" : "kr";
+      var opts = mkMc(w[field], stubs.slice(1).map(function (x) { return x[field]; }));
+      return { t: type === "wc" ? "wc" : (MK_SEC[type] ? type : "rm"), sec: MK_SEC[type] || "r", w: w, say: w.zh, hz: type === "wc" ? "（　）" : w.zh, py: w.py, kr: w.kr, opts: opts || [], answer: w.zh };
+    }
+    var plan = official ? mkOfficialPlan(lv, speakOn) : mkPlan(lv, n, speakOn);
+    var fallback = { ls: "lm", rs: "rm", rb: "rm", wb: "rb", wo: "wb", tr: "rs", sp: "lm", lm: "rm", lh: "lm", rm: "lm", wc: "wb", wp: "wo" };
+    var keep = { essay: 1, tr_write: 1 };
+    plan.forEach(function (slot) {
+      var meta = mkSlot(slot);
+      var type = meta.t;
+      var intended = MK_SEC[meta.t] || "r";
+      var item = make(type, meta), guard = 0;
+      while (!item && !keep[meta.t] && fallback[type] && MK_SEC[fallback[type]] === intended && guard < 4) { type = fallback[type]; item = make(type, meta); guard++; }
+      if (!item || (item.sec && item.sec !== intended)) item = mkStubItem(meta.t, meta);
+      item.t = item.t || meta.t;
+      item.sec = intended;
       q.push(item);
     });
     return q;
   }
   function mkStart() {
-    mk.q = mkBuild(mk.lv, { n: mk.n, speak: mk.speak });
+    mk.done = false;
+    mkClearResume();
+    var speak = mkSpeakOn(mk.lv);
+    mk.q = mkBuild(mk.lv, { n: mk.mode === "40" ? 40 : 20, speak: speak, mode: mk.mode });
     if (!mk.q.length) { toast("문제를 만들지 못했어요"); return; }
     mk.i = 0; mk.ans = [];
     prEl("mk-setup").hidden = true;
@@ -12666,6 +13020,124 @@ function cleanSpeechText(text, isKo) {
     } else prEl("mk-timer").textContent = "";
     mkRender();
   }
+  function mkShowPy(q) {
+    if (!q) return false;
+    if (q.t === "wp" || q.t === "wc") return !!(q.py);
+    if (q.t === "lm" || q.t === "lh" || q.t === "ls") return false;
+    if (q.t === "tr_write") return !!(q.toKo && q.py);
+    if (mk.lv === "hsk1" || mk.lv === "hsk2") return !!(q.py && (q.t === "rm" || q.t === "rs" || q.t === "rb" || q.t === "tr"));
+    return false;
+  }
+  function mkPaintSecs() {
+    var box = prEl("mk-secjump");
+    if (!box) return;
+    if (mk.mode !== "official" || !mk.q || !mk.q.length) { box.hidden = true; return; }
+    box.hidden = false;
+    var order = [], seen = {}, cur = mk.q[mk.i] ? mk.q[mk.i].sec : "";
+    mk.q.forEach(function (q, i) {
+      var k = q.sec || "r";
+      if (!seen[k]) { seen[k] = { k: k, i: i, n: 0, done: 0 }; order.push(seen[k]); }
+      seen[k].n++;
+      if (mk.ans[i]) seen[k].done++;
+    });
+    box.innerHTML = order.map(function (s) {
+      return '<button type="button" data-mk-jump="' + s.i + '"' + (s.k === cur ? ' class="on"' : "") + ">" + (MK_SEC_NAME[s.k] || s.k) + " " + s.done + "/" + s.n + "</button>";
+    }).join("");
+  }
+  function mkRender() {
+    if (mk.i >= mk.q.length) { mkFinish(false); return; }
+    mk.locked = false;
+    mkStopRec();
+    try { cancelSpeech(); } catch (e0) {}
+    var q = mk.q[mk.i];
+    mk.item = q;
+    mk.placed = [];
+    var pos = { at: 0, n: 0 };
+    mk.q.forEach(function (it, idx) { if ((it.sec || "") === (q.sec || "")) { pos.n++; if (idx === mk.i) pos.at = pos.n; } });
+    prEl("mk-sub").textContent = (MK_SEC_NAME[q.sec] || "") + " " + pos.at + "/" + pos.n + " · " + (mk.i + 1) + " / " + mk.q.length;
+    prEl("mk-fill").style.width = Math.round(mk.i / mk.q.length * 100) + "%";
+    prEl("mk-type").textContent = (MK_SEC_NAME[q.sec] || "") + " · " + (MK_TYPES[q.t] || "");
+    mkPaintSecs();
+    prEl("mk-play").hidden = !(q.t === "lm" || q.t === "lh" || q.t === "ls" || (q.t === "sp" && q.repeat));
+    prEl("view-mock").classList.toggle("mk-listen", q.t === "lm" || q.t === "lh" || q.t === "ls");
+    var hz = prEl("mk-hz"), py = prEl("mk-py"), kr = prEl("mk-kr");
+    hz.classList.toggle("sent", q.t === "rb" || q.t === "wb" || q.t === "rs" || q.t === "ls" || q.t === "wo" || q.t === "tr" || q.t === "sp" || q.t === "tr_write" || q.t === "essay");
+    var orderBox = prEl("mk-order"), speakBox = prEl("mk-speakbox"), choices = prEl("mk-choices"), writeBox = prEl("mk-write");
+    var written = q.t === "essay" || q.t === "tr_write";
+    var ordering = q.t === "wo" || q.t === "wp";
+    if (orderBox) orderBox.hidden = !ordering;
+    if (speakBox) speakBox.hidden = q.t !== "sp";
+    if (choices) choices.hidden = ordering || q.t === "sp" || written;
+    if (writeBox) writeBox.hidden = !written;
+    if (q.t === "lm" || q.t === "lh" || q.t === "ls") {
+      hz.textContent = "🎧"; py.textContent = ""; kr.textContent = q.t === "ls" ? "문장을 듣고 뜻을 고르세요" : "잘 듣고 고르세요";
+    } else if (q.t === "rb" || q.t === "wb") {
+      hz.textContent = q.hz || "";
+      if (mkShowPy(q)) setPinyin(py, q.py || ""); else py.textContent = "";
+      kr.textContent = (mk.lv === "hsk1" || mk.lv === "hsk2") ? (q.kr || "") : (q.t === "wb" ? "빈칸에 들어갈 말을 고르세요" : "");
+    } else if (q.t === "wc") {
+      hz.textContent = q.hz || "（　）";
+      if (mkShowPy(q)) setPinyin(py, q.py || ""); else py.textContent = "";
+      kr.textContent = (q.kr || "") + " · 빈칸에 들어갈 글자를 고르세요";
+    } else if (q.t === "wo" || q.t === "wp") {
+      hz.textContent = "";
+      if (q.t === "wp") setPinyin(py, q.py || ""); else py.textContent = "";
+      kr.textContent = "";
+      var prompt = prEl("mk-order-kr");
+      if (prompt) prompt.textContent = q.t === "wp" ? ((q.kr ? q.kr + " · " : "") + "병음을 보고 한자를 순서대로 놓으세요") : (q.kr || "");
+      if (!q.bag) {
+        var chips = (q.parts || []).map(function (part, i) { return { id: i, t: part }; });
+        (q.extra || []).forEach(function (ch, i) { chips.push({ id: 100 + i, t: ch }); });
+        q.bag = shuffle(chips);
+      }
+      mkPaintOrder();
+    } else if (q.t === "sp") {
+      hz.textContent = q.hz || "";
+      py.textContent = "";
+      kr.textContent = q.repeat ? "듣고 따라 말해 보세요" : "보고 말해 보세요";
+      var hint = prEl("mk-sp-hint");
+      if (hint) hint.textContent = q.repeat ? "따라 말하기" : "보고 말하기";
+      var heard = prEl("mk-sp-heard");
+      if (heard) heard.textContent = "";
+    } else if (written) {
+      hz.textContent = q.t === "tr_write" ? (q.hz || "") : "";
+      if (q.t === "tr_write" && q.toKo && q.py) setPinyin(py, q.py); else py.textContent = "";
+      kr.textContent = q.t === "tr_write" ? (q.toKo ? "중국어를 한국어로 번역하세요" : "한국어를 중국어로 번역하세요") : "작문";
+      mkPaintWrite(q);
+    } else if (q.t === "tr" && q.toKo === false) {
+      hz.textContent = q.kr || ""; py.textContent = ""; kr.textContent = "한국어를 보고 중국어를 고르세요";
+    } else {
+      hz.textContent = q.hz || (q.w && q.w.zh) || "";
+      if (mkShowPy(q)) setPinyin(py, q.py || ""); else py.textContent = "";
+      kr.textContent = "";
+    }
+    if (choices) {
+      choices.innerHTML = "";
+      (q.opts || []).forEach(function (o) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = o.label;
+        if (q.t === "lh" || q.t === "rb" || q.t === "wb" || q.t === "wc" || (q.t === "tr" && q.toKo === false)) b.setAttribute("lang", "zh-CN");
+        b.addEventListener("click", function () { mkGrade(!!o.ok, o.label); });
+        choices.appendChild(b);
+      });
+    }
+    if (q.t === "lm" || q.t === "lh" || q.t === "ls" || (q.t === "sp" && q.repeat)) {
+      setTimeout(function () { if (state.view === "mock" && mk.item === q) prSpeak(q.say || (q.w && q.w.zh) || ""); }, 280);
+    }
+  }
+  function mkGrade(ok, label, pts) {
+    if (mk.locked) return;
+    mk.locked = true;
+    mkStopRec();
+    mkCaptureDraft();
+    try { bump(); } catch (eB) {}
+    var rec = { ok: !!ok, label: label || (ok ? "정답" : "오답") };
+    if (pts != null) rec.pts = pts;
+    mk.ans[mk.i] = rec;
+    setTimeout(function () { if (state.view !== "mock") return; mk.i++; mkRender(); }, 280);
+  }
+
   function mkTick() {
     var m = Math.max(0, mk.left), s = m % 60;
     prEl("mk-timer").textContent = "⏱ " + Math.floor(m / 60) + ":" + (s < 10 ? "0" : "") + s;
@@ -12677,15 +13149,9 @@ function cleanSpeechText(text, isKo) {
     try { mk.rec.onresult = mk.rec.onerror = mk.rec.onend = null; mk.rec.abort(); } catch (e) {}
     mk.rec = null;
   }
-  function mkShowPy(q) {
-    if (!q) return false;
-    if (q.t === "lm" || q.t === "lh" || q.t === "ls") return false;
-    if (mk.lv === "hsk1" || mk.lv === "hsk2") return !!(q.py && (q.t === "rm" || q.t === "rs" || q.t === "tr"));
-    return false;
-  }
   function mkPaintOrder() {
     var q = mk.item;
-    if (!q || q.t !== "wo") return;
+    if (!q || (q.t !== "wo" && q.t !== "wp")) return;
     var ans = prEl("mk-order-ans"), bank = prEl("mk-order-bank");
     ans.innerHTML = ""; bank.innerHTML = "";
     function tile(chip, from) {
@@ -12711,75 +13177,9 @@ function cleanSpeechText(text, isKo) {
       bank.appendChild(tile(chip, "bank"));
     });
   }
-  function mkRender() {
-    if (mk.i >= mk.q.length) { mkFinish(false); return; }
-    mk.locked = false;
-    mkStopRec();
-    try { cancelSpeech(); } catch (e0) {}
-    var q = mk.q[mk.i];
-    mk.item = q;
-    mk.placed = [];
-    var listen = q.t === "lm" || q.t === "lh" || q.t === "ls" || (q.t === "sp" && q.repeat);
-    prEl("mk-sub").textContent = (mk.i + 1) + " / " + mk.q.length;
-    prEl("mk-fill").style.width = Math.round(mk.i / mk.q.length * 100) + "%";
-    prEl("mk-type").textContent = (MK_SEC_NAME[q.sec] || "") + " · " + (MK_TYPES[q.t] || "");
-    prEl("mk-play").hidden = !(q.t === "lm" || q.t === "lh" || q.t === "ls" || (q.t === "sp" && q.repeat));
-    prEl("view-mock").classList.toggle("mk-listen", q.t === "lm" || q.t === "lh" || q.t === "ls");
-    var hz = prEl("mk-hz"), py = prEl("mk-py"), kr = prEl("mk-kr");
-    hz.classList.toggle("sent", q.t === "rb" || q.t === "wb" || q.t === "rs" || q.t === "ls" || q.t === "wo" || q.t === "tr" || q.t === "sp");
-    var orderBox = prEl("mk-order"), speakBox = prEl("mk-speakbox"), choices = prEl("mk-choices");
-    if (orderBox) orderBox.hidden = q.t !== "wo";
-    if (speakBox) speakBox.hidden = q.t !== "sp";
-    if (choices) choices.hidden = q.t === "wo" || q.t === "sp";
-    if (q.t === "lm" || q.t === "lh" || q.t === "ls") {
-      hz.textContent = "🎧"; py.textContent = ""; kr.textContent = q.t === "ls" ? "문장을 듣고 뜻을 고르세요" : "잘 듣고 고르세요";
-    } else if (q.t === "rb" || q.t === "wb") {
-      hz.textContent = q.hz || ""; py.textContent = "";
-      kr.textContent = (mk.lv === "hsk1" || mk.lv === "hsk2") ? (q.kr || "") : (q.t === "wb" ? "빈칸에 들어갈 말을 고르세요" : "");
-    } else if (q.t === "wo") {
-      hz.textContent = ""; py.textContent = ""; kr.textContent = "";
-      prEl("mk-order-kr").textContent = q.kr || "";
-      q.bag = shuffle((q.parts || []).map(function (part, i) { return { id: i, t: part }; }));
-      mkPaintOrder();
-    } else if (q.t === "sp") {
-      hz.textContent = q.hz || "";
-      py.textContent = "";
-      kr.textContent = q.repeat ? "듣고 따라 말해 보세요" : "보고 말해 보세요";
-      var hint = prEl("mk-sp-hint");
-      if (hint) hint.textContent = q.repeat ? "따라 말하기" : "보고 말하기";
-      var heard = prEl("mk-sp-heard");
-      if (heard) heard.textContent = "";
-    } else if (q.t === "tr" && q.toKo === false) {
-      hz.textContent = q.kr || ""; py.textContent = ""; kr.textContent = "한국어를 보고 중국어를 고르세요";
-    } else {
-      hz.textContent = q.hz || (q.w && q.w.zh) || "";
-      if (mkShowPy(q)) setPinyin(py, q.py || ""); else py.textContent = "";
-      kr.textContent = q.t === "rs" ? "" : "";
-    }
-    choices.innerHTML = "";
-    (q.opts || []).forEach(function (o) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.textContent = o.label;
-      if (q.t === "lh" || q.t === "rb" || q.t === "wb" || (q.t === "tr" && q.toKo === false)) b.setAttribute("lang", "zh-CN");
-      b.addEventListener("click", function () { mkGrade(!!o.ok, o.label); });
-      choices.appendChild(b);
-    });
-    if (q.t === "lm" || q.t === "lh" || q.t === "ls" || (q.t === "sp" && q.repeat)) {
-      setTimeout(function () { if (state.view === "mock" && mk.item === q) prSpeak(q.say || (q.w && q.w.zh) || ""); }, 280);
-    }
-  }
-  function mkGrade(ok, label) {
-    if (mk.locked) return;
-    mk.locked = true;
-    mkStopRec();
-    bump();
-    mk.ans[mk.i] = { ok: !!ok, label: label || (ok ? "정답" : "오답") };
-    setTimeout(function () { if (state.view !== "mock") return; mk.i++; mkRender(); }, 280);
-  }
   function mkOrderCheck() {
     var q = mk.item;
-    if (!q || q.t !== "wo" || mk.locked) return;
+    if (!q || (q.t !== "wo" && q.t !== "wp") || mk.locked) return;
     if (mk.placed.length < (q.parts || []).length) { toast("조각을 모두 놓아 주세요"); return; }
     var text = mk.placed.map(function (id) {
       for (var i = 0; i < q.bag.length; i++) if (q.bag[i].id === id) return q.bag[i].t;
@@ -12826,29 +13226,38 @@ function cleanSpeechText(text, isKo) {
   }
   function mkRightText(q) {
     if (!q) return "";
-    if (q.t === "wo") return (q.parts || []).join("");
+    if (q.t === "wo" || q.t === "wp") return (q.parts || []).join("");
     if (q.t === "sp") return q.target || q.hz || "";
+    if (q.t === "essay" || q.t === "tr_write") return q.model || "";
+    if (q.t === "wc") return q.answer || "";
     var right = (q.opts || []).filter(function (o) { return o.ok; })[0];
     return right ? right.label : (q.answer || "");
   }
   function mkFinish(timeUp) {
+    mk.done = true;
     mkStopTimer();
     mkStopRec();
+    mkClearResume();
     prEl("mk-timer").textContent = "";
     try { cancelSpeech(); } catch (e0) {}
-    var n = mk.q.length, right = 0, sec = { l:[0,0], r:[0,0], w:[0,0], t:[0,0], s:[0,0] };
+    var n = mk.q.length, got = 0, sec = { l:[0,0], r:[0,0], w:[0,0], t:[0,0], s:[0,0] };
     mk.q.forEach(function (q, i) {
-      var a = mk.ans[i], ok = !!(a && a.ok), key = q.sec || "r";
+      var a = mk.ans[i];
+      var pts = a && a.pts != null ? +a.pts : (a && a.ok ? 1 : 0);
+      if (pts < 0) pts = 0;
+      if (pts > 1) pts = 1;
+      got += pts;
+      var ok = pts >= 0.6;
+      var key = q.sec || "r";
       if (!sec[key]) sec[key] = [0, 0];
       sec[key][1]++;
-      if (ok) right++;
       if (ok) sec[key][0]++;
-      if (q.w && q.w.id) { if (ok) prMarkRight(q.w.id); else prAddWrong(q.w, "mock"); }
+      if (q.w && q.w.id && String(q.w.id).indexOf("mk-stub") !== 0) { if (ok) prMarkRight(q.w.id); else prAddWrong(q.w, "mock"); }
     });
-    var score = n ? Math.round(right / n * 100) : 0;
+    var score = n ? Math.round(got / n * 100) : 0;
     var band = mkBand(mk.lv, score);
     var m = prState().mock, old = m[mk.lv] && !m[mk.lv].del ? m[mk.lv] : null;
-    m[mk.lv] = { t: Date.now(), last: { s: score, n: n, r: right, d: todayStr(), sec: sec }, best: Math.max(score, old && old.best || 0), runs: (old && old.runs || 0) + 1 };
+    m[mk.lv] = { t: Date.now(), last: { s: score, n: n, r: Math.round(got), d: todayStr(), sec: sec }, best: Math.max(score, old && old.best || 0), runs: (old && old.runs || 0) + 1 };
     save();
     prEl("mk-q").hidden = true;
     prEl("mk-result").hidden = false;
@@ -12859,6 +13268,7 @@ function cleanSpeechText(text, isKo) {
     var bits = (timeUp ? "시간 종료 · " : "") + band.name;
     if (mk.lv !== "hsk79") bits += score >= 60 ? " (60% 이상)" : " (60% 미만)";
     bits += " · 최고 " + m[mk.lv].best + "점";
+    if (mk.mode === "official") bits = "실전 공식 규격 · " + bits;
     prEl("mk-summary").textContent = bits;
     var bars = prEl("mk-secs");
     if (bars) {
@@ -12870,7 +13280,7 @@ function cleanSpeechText(text, isKo) {
       }).join("");
     }
     var rev = mk.q.map(function (q, i) {
-      var a = mk.ans[i], ok = !!(a && a.ok);
+      var a = mk.ans[i], pts = a && a.pts != null ? +a.pts : (a && a.ok ? 1 : 0), ok = pts >= 0.6;
       if (ok) return "";
       var zh = q.hz || (q.w && q.w.zh) || q.target || "";
       var say = q.say || (q.w && q.w.zh) || zh;
@@ -12995,7 +13405,7 @@ function cleanSpeechText(text, isKo) {
     }
   }
   function prLeave(v) {
-    if (v === "mock") mkStopTimer();
+    if (v === "mock") { if (typeof mkPause === "function") mkPause(true); mkStopTimer(); }
     if (v === "shadow") { sh.gen++; sh.playing = -1; }
     if (v === "tone" || v === "dict" || v === "mock" || v === "wrong" || v === "shadow" || v === "stats" || v === "songs" || v === "chat") cancelSpeech();
   }
@@ -13073,13 +13483,53 @@ function cleanSpeechText(text, isKo) {
     prEl("sh-all").addEventListener("click", shPlayAll);
     prEl("sh-next").addEventListener("click", shNextUnscored);
     /* 모의고사 */
-    prEl("mk-levels").addEventListener("click", function (ev) { var b = ev.target.closest("[data-mk-lv]"); if (b) { mk.lv = b.getAttribute("data-mk-lv"); mkSetup(); } });
-    prEl("mk-time").addEventListener("click", function (ev) { var b = ev.target.closest("[data-mk-time]"); if (b) { mk.time = +b.getAttribute("data-mk-time"); mkSetup(); } });
+    prEl("mk-levels").addEventListener("click", function (ev) { var b = ev.target.closest("[data-mk-lv]"); if (b) { mk.lv = b.getAttribute("data-mk-lv"); if (mk.mode === "official" && mk.timeLock !== "free") mk.timeLock = ""; mkSetup(); } });
+    prEl("mk-time").addEventListener("click", function (ev) { var b = ev.target.closest("[data-mk-time]"); if (b) { mk.time = +b.getAttribute("data-mk-time") || 0; mk.timeLock = mk.time === 0 ? "free" : "pick"; mkSetup(); } });
     var mkLen = prEl("mk-len");
-    if (mkLen) mkLen.addEventListener("click", function (ev) { var b = ev.target.closest("[data-mk-len]"); if (b) { mk.n = +b.getAttribute("data-mk-len") === 40 ? 40 : 20; mkSetup(); } });
+    if (mkLen) mkLen.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-mk-len]"); if (!b) return;
+      var mode = b.getAttribute("data-mk-len");
+      if (mode === "official") { mk.mode = "official"; mk.timeLock = ""; }
+      else { mk.mode = mode === "40" ? "40" : "20"; mk.n = mk.mode === "40" ? 40 : 20; if ([0, 10, 20, 40].indexOf(mk.time) < 0) { mk.time = 0; mk.timeLock = ""; } }
+      mkSetup();
+    });
     var mkSp = prEl("mk-speak");
-    if (mkSp) mkSp.addEventListener("click", function (ev) { var b = ev.target.closest("[data-mk-speak]"); if (b) { mk.speak = b.getAttribute("data-mk-speak") !== "0"; mkSetup(); } });
+    if (mkSp) mkSp.addEventListener("click", function (ev) { var b = ev.target.closest("[data-mk-speak]"); if (b) { mk.speak = b.getAttribute("data-mk-speak") !== "0"; if (mk.mode === "official" && mk.timeLock !== "free") mk.timeLock = ""; mkSetup(); } });
     prEl("mk-start").addEventListener("click", mkStart);
+
+    var mkPauseBtn = prEl("mk-pause");
+    if (mkPauseBtn) mkPauseBtn.addEventListener("click", function () { mkPause(false); });
+    var mkResumeGoBtn = prEl("mk-resume-go");
+    if (mkResumeGoBtn) mkResumeGoBtn.addEventListener("click", mkResumeGo);
+    var mkResumeDrop = prEl("mk-resume-drop");
+    if (mkResumeDrop) mkResumeDrop.addEventListener("click", function () { mkClearResume(); mkPaintResume(); });
+    var mkJump = prEl("mk-secjump");
+    if (mkJump) mkJump.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-mk-jump]");
+      if (!b) return;
+      mkCaptureDraft();
+      mk.i = +b.getAttribute("data-mk-jump") || 0;
+      mk.locked = false;
+      mkRender();
+    });
+    var mkWriteIn = prEl("mk-write-in");
+    if (mkWriteIn) mkWriteIn.addEventListener("input", mkPaintCount);
+    var mkAiBtn = prEl("mk-ai");
+    if (mkAiBtn) mkAiBtn.addEventListener("click", mkAiGrade);
+    var mkAiUse = prEl("mk-ai-use");
+    if (mkAiUse) mkAiUse.addEventListener("click", function () {
+      var q = mk.item;
+      if (!q || q.aiScore == null) return;
+      mkSubmitWrite(q.aiScore / 100, "AI " + q.aiScore + "점");
+    });
+    var mkModelBtn = prEl("mk-model");
+    if (mkModelBtn) mkModelBtn.addEventListener("click", mkShowModel);
+    var mkGood = prEl("mk-self-good");
+    if (mkGood) mkGood.addEventListener("click", function () { mkSubmitWrite(1, "잘 썼어요"); });
+    var mkMid = prEl("mk-self-mid");
+    if (mkMid) mkMid.addEventListener("click", function () { mkSubmitWrite(0.6, "보통"); });
+    var mkBad = prEl("mk-self-bad");
+    if (mkBad) mkBad.addEventListener("click", function () { mkSubmitWrite(0.25, "부족해요"); });
     prEl("mk-play").addEventListener("click", function () { if (!mk.item) return; prSpeak(mk.item.say || (mk.item.w && mk.item.w.zh) || ""); });
     var mkOrd = prEl("mk-order-ok");
     if (mkOrd) mkOrd.addEventListener("click", mkOrderCheck);
@@ -13096,7 +13546,7 @@ function cleanSpeechText(text, isKo) {
     window.__prTest = {
       state: function () { return JSON.parse(JSON.stringify(prState())); },
       addWrong: prAddWrong, markRight: prMarkRight, list: prWrongList,
-      tnPool: tnPool, tnPairs: tnPairs, judge: dcJudge, mkBuild: mkBuild, mkPlan: mkPlan, mkSplitZh: mkSplitZh, mk: function () { return mk; },
+      tnPool: tnPool, tnPairs: tnPairs, judge: dcJudge, mkBuild: mkBuild, mkPlan: mkPlan, mkSplitZh: mkSplitZh, mkOfficialMinutes: mkOfficialMinutes, mkOfficialCounts: mkOfficialCounts, mk: function () { return mk; },
       tn: function () { return tn; }, dc: function () { return dc; }, sh: function () { return sh; },
       dialogs: shDialogs, home: prHome,
       weak: prWeakList, stuckToNote: prStuckToNote, stats: stRender, toneAgg: prToneAgg, wrf: function () { return wrf; }, krOverlap: prKrOverlap, erAlt: prErAlt,
