@@ -3463,7 +3463,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v69 · 2026-12-12</p>
+    <p class="app-ver" id="app-ver">중문 암기 v70 · 2026-12-12</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -15662,44 +15662,169 @@ function cleanSpeechText(text, isKo) {
   }
   /* --- 마크다운 --- */
   function obsOne1(s) { return String(s == null ? "" : s).replace(/\s*[\r\n]+\s*/g, " ").trim(); }
-  function obsLine(it, showEx, showN) {
-    var l = [{ t: "- **" + obsOne1(it.zh) + "**" + (it.py ? " (" + obsOne1(it.py) + ")" : "") + " — " + obsOne1(it.kr) + (showN && it.n > 0 ? " ✗" + it.n : ""), id: it.id }];
-    if (showEx && it.kind === "word" && it.src) {
-      try {
-        var e = examplesFor(it.src, 1)[0];
-        if (e && e.zh && e.zh !== it.zh && e.zh.length <= 24) l.push({ t: "  - 例 " + obsOne1(e.zh) + (e.py ? " (" + obsOne1(e.py) + ")" : "") + " — " + obsOne1(e.kr), id: "" });
-      } catch (e3) {}
-    }
-    return l;
+  function obsCell(s) {
+    return obsOne1(s).replace(/\|/g, "／").replace(/\\/g, "");
   }
-  var OBS_SCOPE_NAME = { today: "오늘 공부한 내용", hard: "어려운·틀린 항목", week: "최근 7일 공부 기록" };
+  function obsLvOf(id, lvMap) {
+    if (lvMap && lvMap[id]) return lvMap[id];
+    if (String(id || "").indexOf("u-") === 0) return "내 단어";
+    return "";
+  }
+  function obsExText(it) {
+    if (!it || it.kind === "sent" || !it.src) return "";
+    try {
+      var e = examplesFor(it.src, 1)[0];
+      if (e && e.zh && e.zh !== it.zh && e.zh.length <= 40) return obsCell(e.zh);
+    } catch (e1) {}
+    return "";
+  }
+  function obsTable(headers, rows) {
+    if (!rows.length) return [];
+    var out = ["| " + headers.join(" | ") + " |", "| " + headers.map(function () { return "---"; }).join(" | ") + " |"];
+    rows.forEach(function (r) { out.push("| " + r.map(obsCell).join(" | ") + " |"); });
+    return out;
+  }
+  function obsPush(L, text, id) { L.push({ t: text, id: id || "" }); }
   function obsBuild(list, cfg, now) {
-    var t = todayStr(), tm = now || new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" });
-    var words = list.filter(function (x) { return x.kind === "word"; }), sents = list.filter(function (x) { return x.kind === "sent"; });
+    var t = todayStr();
+    var tm = now || new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" });
+    var words = list.filter(function (x) { return x.kind !== "sent"; });
+    var sents = list.filter(function (x) { return x.kind === "sent"; });
     var L = [];
     if (!list.length) return { lines: L, md: "", nW: 0, nS: 0 };
-    L.push({ t: "# 중문암기 · " + t + (cfg.mode === "append" ? " " + tm : ""), id: "" });
-    L.push({ t: "#중국어 #중문암기", id: "" });
-    L.push({ t: "", id: "" });
-    L.push({ t: "> " + OBS_SCOPE_NAME[cfg.scope] + " · 단어 " + words.length + "개 · 문장 " + sents.length + "개", id: "" });
-    L.push({ t: "", id: "" });
-    var exOpt = !!cfg.ex, hard = cfg.scope === "hard";
-    function block(h, arr, kind) {
-      if (!arr.length) return;
-      L.push({ t: h + " (" + arr.length + ")", id: "" });
-      arr.forEach(function (it) { obsLine(it, exOpt && kind === "word", hard).forEach(function (x) { L.push(x); }); });
-      L.push({ t: "", id: "" });
+    var lvMap = {}, k, i;
+    WORD_LEVELS.forEach(function (lv) { (DATA[lv] || []).forEach(function (w) { if (!lvMap[w.id]) lvMap[w.id] = lvName(lv); }); });
+    var itemMap = null;
+    function enrich(it) {
+      if (!it || it.src) return it;
+      if (!itemMap) itemMap = obsItemMap();
+      var b = itemMap[it.id];
+      if (b) { it.src = b.src; if (!it.py) it.py = b.py || ""; if (!it.kr) it.kr = b.kr || ""; if (!it.kind) it.kind = b.kind; }
+      return it;
     }
-    if (cfg.scope === "week") {
-      var days = [];
-      list.forEach(function (x) { if (days.indexOf(x.day) < 0) days.push(x.day); });
-      days.forEach(function (d) {
-        var dw = words.filter(function (x) { return x.day === d; }), ds = sents.filter(function (x) { return x.day === d; });
-        L.push({ t: "## " + d + " (단어 " + dw.length + " · 문장 " + ds.length + ")", id: "" });
-        block("### 단어", dw, "word"); block("### 문장", ds, "sent");
+    list.forEach(enrich);
+    var streak = (state.stats && state.stats.streak) || 0;
+    var studied = 0;
+    try { studied = todayCount(); } catch (eS) { studied = 0; }
+    var mastered = 0, lvRows = [];
+    WORD_LEVELS.forEach(function (lv) {
+      var c = countsFor(DATA[lv] || []);
+      mastered += c.learned;
+      lvRows.push([lvName(lv), String(c.learned) + "/" + c.total]);
+    });
+    var wrong = [];
+    try { wrong = prWrongList(); } catch (eW) { wrong = []; }
+    var flags = [];
+    try { flags = flLive().filter(function (e) { return e && e.zh && (e.type || "word") !== "sent"; }); } catch (eF) { flags = []; }
+    var mocks = [];
+    try {
+      var mm = prState().mock || {};
+      WORD_LEVELS.forEach(function (lv) {
+        var e = mm[lv];
+        if (e && !e.del && e.last) mocks.push([lvName(lv), String(e.last.s != null ? e.last.s : ""), String(e.best != null ? e.best : ""), String(e.runs || 1), e.last.d || ""]);
       });
-    } else { block("## 단어", words, "word"); block("## 문장", sents, "sent"); }
+    } catch (eM) {}
+    var bestBits = mocks.slice().sort(function (a, b) { return (+b[2] || 0) - (+a[2] || 0); })[0];
+    var customs = words.filter(function (x) { return obsLvOf(x.id, lvMap) === "내 단어" || String(x.id || "").indexOf("u-") === 0; });
+    var studiedWords = words.filter(function (x) { return customs.indexOf(x) < 0; });
+    function yamlNum(n) { n = +n || 0; return String(n); }
+    obsPush(L, "---");
+    obsPush(L, 'title: "중문암기 학습노트 ' + t + '"');
+    obsPush(L, "date: " + t);
+    obsPush(L, "type: 중국어-학습노트");
+    obsPush(L, "source: 중문암기");
+    obsPush(L, "streak: " + yamlNum(streak));
+    obsPush(L, "studied_today: " + yamlNum(studied));
+    obsPush(L, "mastered: " + yamlNum(mastered));
+    obsPush(L, "tags:");
+    obsPush(L, "  - 중국어");
+    obsPush(L, "  - HSK");
+    obsPush(L, "  - 중문암기");
+    obsPush(L, "---");
+    obsPush(L, "");
+    obsPush(L, "# 📘 중문암기 학습노트 (" + t + ")");
+    obsPush(L, "");
+    obsPush(L, "> [!summary] 오늘의 학습 요약");
+    obsPush(L, "> - **오늘 학습량:** " + yamlNum(studied) + "개");
+    obsPush(L, "> - **연속 학습일:** 🔥 " + yamlNum(streak) + "일");
+    obsPush(L, "> - **전체 암기:** " + yamlNum(mastered) + "개");
+    obsPush(L, "> - **오답 노트:** " + wrong.length + "개");
+    if (bestBits) obsPush(L, "> - **모의고사 최고:** " + bestBits[0] + " " + bestBits[2] + "점");
+    obsPush(L, ">");
+    obsPush(L, "> | 급수 | 암기 |");
+    obsPush(L, "> | --- | --- |");
+    lvRows.forEach(function (r) { obsPush(L, "> | " + obsCell(r[0]) + " | " + obsCell(r[1]) + " |"); });
+    obsPush(L, "");
+    obsPush(L, "---");
+    obsPush(L, "");
+    if (wrong.length) {
+      var topW = wrong.slice(0, 30);
+      obsPush(L, "## ⚠️ 오답 · 집중 복습");
+      obsPush(L, "");
+      obsPush(L, "> [!warning] 틀린 항목 " + wrong.length + "개");
+      obsPush(L, "> 표에서 뜻을 확인하고, 아래 체크리스트로 옵시디언 안에서 복습을 지워 나가면 돼요.");
+      obsPush(L, "");
+      obsTable(["급수", "한자", "병음", "뜻", "예문"], topW.map(function (e) {
+        var it = enrich({ id: e.id, zh: e.zh, py: e.py || "", kr: e.kr || "", kind: e.k === "sent" ? "sent" : "word" });
+        return [obsLvOf(it.id, lvMap) || (it.kind === "sent" ? "문장" : ""), it.zh, it.py, it.kr, cfg.ex ? obsExText(it) : ""];
+      })).forEach(function (line) { obsPush(L, line, ""); });
+      obsPush(L, "");
+      obsPush(L, "### 복습 체크리스트");
+      obsPush(L, "");
+      topW.slice(0, 15).forEach(function (e) {
+        obsPush(L, "- [ ] **" + obsCell(e.zh) + "**" + (e.py ? " (*" + obsCell(e.py) + "*)" : "") + " — " + obsCell(e.kr), e.id);
+      });
+      obsPush(L, "");
+      obsPush(L, "---");
+      obsPush(L, "");
+    }
+    function wordTable(title, arr) {
+      if (!arr.length) return;
+      obsPush(L, "## " + title + " `" + arr.length + "`");
+      obsPush(L, "");
+      obsTable(["급수", "한자", "병음", "뜻"], arr.slice(0, 80).map(function (it) {
+        return [obsLvOf(it.id, lvMap) || (it.kind === "sent" ? "문장" : ""), it.zh, it.py, it.kr];
+      })).forEach(function (line) { obsPush(L, line); });
+      if (cfg.ex) {
+        arr.slice(0, 12).forEach(function (it) {
+          var ex = obsExText(it);
+          if (ex) obsPush(L, "- **" + obsCell(it.zh) + "** — " + ex, it.id);
+        });
+      }
+      obsPush(L, "");
+      obsPush(L, "---");
+      obsPush(L, "");
+    }
+    var flagItems = flags.slice(0, 30).map(function (e) {
+      return enrich({ id: e.id || "", zh: e.zh, py: e.py || "", kr: e.kr || "", kind: "word" });
+    });
+    wordTable("⭐ 플래그(중요 표시) 단어", flagItems);
+    var scopeTitle = cfg.scope === "week" ? "최근 7일 공부한 단어" : (cfg.scope === "hard" ? "어려운·틀린 단어" : "오늘 공부한 단어");
+    wordTable(scopeTitle, studiedWords);
+    wordTable("내 단어장", customs);
+    if (sents.length) {
+      obsPush(L, "## 💬 예문 · 문장 노트 `" + sents.length + "`");
+      obsPush(L, "");
+      sents.forEach(function (it) {
+        obsPush(L, "- **" + obsCell(it.zh) + "**", it.id);
+        obsPush(L, "  - *" + obsCell(it.py) + "* · " + obsCell(it.kr));
+      });
+      obsPush(L, "");
+      obsPush(L, "---");
+      obsPush(L, "");
+    }
+    if (mocks.length) {
+      obsPush(L, "## 📝 HSK 3.0 모의고사 기록");
+      obsPush(L, "");
+      obsTable(["급수", "최근 점수", "최고 점수", "응시 횟수", "최근 응시일"], mocks).forEach(function (line) { obsPush(L, line); });
+      obsPush(L, "");
+      obsPush(L, "---");
+      obsPush(L, "");
+    }
     while (L.length && L[L.length - 1].t === "") L.pop();
+    if (L.length && L[L.length - 1].t === "---") L.pop();
+    obsPush(L, "");
+    obsPush(L, "*중문암기 v70에서 자동 정리됨 · " + t + " " + tm + "*");
     return { lines: L, md: L.map(function (x) { return x.t; }).join("\n") + "\n", nW: words.length, nS: sents.length };
   }
   /* --- URI --- */
@@ -15912,6 +16037,7 @@ function cleanSpeechText(text, isKo) {
   window.__v41Test = {
     cfg: obsCfg, save: obsSave, reset: function () { obs.cfg = null; }, normFolder: obsNormFolder, normVault: obsNormVault, fileName: obsFileName, filePath: obsFilePath,
     gather: obsGather, build: function (scope, opt) { var c = Object.assign({}, obsCfg(), opt || {}, { scope: scope }); return obsBuild(obsFilter(obsGather(scope), c), c, "09:30"); },
+    md: function (list, opt) { var c = Object.assign({}, obsCfg(), opt || {}); return obsBuild(list || [], c, "09:30"); },
     uri: obsUri, chunks: function (scope, opt) { var c = Object.assign({}, obsCfg(), opt || {}, { scope: scope }); var b = obsBuild(obsFilter(obsGather(scope), c), c, "09:30"); return obsChunks(c, b); },
     state: obsState, open: obsOpen, lastUri: function () { return obs.lastUri || ""; }, refresh: obsRefresh, limit: OBS_LIMIT
   };
