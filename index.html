@@ -2370,6 +2370,21 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
 #view-speak .sp-mic-label:empty{display:none}
 .tb-page .tv-pan.inline{box-shadow:none;padding:4px 0 0}
 #view-speak .sp-interim:empty{display:none}
+/* v78: 성조 그래프는 화면 안에 바로, 버튼 줄은 화면 아래 고정 */
+.tv-dock{position:fixed;left:0;right:0;bottom:0;z-index:65;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.14);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+.tv-dock[hidden]{display:none!important}
+.tv-dock .tv-rowb{max-width:560px;margin:0 auto;gap:6px}
+.tv-dock .tv-ib{min-height:58px;font-size:11.5px;padding:5px 1px}
+.tv-dock .tv-ib i{font-size:20px}
+.tv-dock .tv-ib[hidden]{display:none!important}
+.tv-dock .tv-ib:disabled{opacity:.42}
+body.tv-docked section.stage{padding-bottom:calc(var(--tv-dock-h,76px) + 18px)}
+body.tv-docked .toast{bottom:calc(var(--tv-dock-h,76px) + 14px)}
+.tv-slot{margin-top:8px}
+.tv-slot .tv-pan.inline{box-shadow:none;background:transparent;padding:2px 0 0}
+.tv-slot .tv-pan.inline .tv-cv{height:130px}
+.tv-host.tv-act{outline:none}
+.gs-fab.tv-fab-hide{display:none!important}
 </style>
 </head>
 <body>
@@ -2825,7 +2840,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div id="mk-speakbox" hidden>
         <p id="mk-sp-hint"></p>
         <button type="button" class="pr-play" id="mk-sp-mic">🎤 말해 보기</button>
-        <div class="tv-row"><button type="button" class="tv-mini" data-tv-get="mock">📈 성조 그림</button></div>
+        <div id="mk-tv" class="tv-inl"></div>
         <p id="mk-sp-heard"></p>
         <div class="opts tight"><button type="button" class="opt" id="mk-sp-ok">말했어요</button><button type="button" class="opt" id="mk-sp-bad">어려웠어요</button></div>
         <p class="note">마이크가 없거나 조용한 곳이면 아래 버튼으로 채점해요.</p>
@@ -2942,7 +2957,6 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
           <div class="hj-back" id="back-hj" hidden></div>
           <button type="button" class="write-entry" id="card-write-btn">쓰기 · 획순 연습</button>
           <button type="button" class="mic-mini" id="card-mic-btn">🎤 말하기 연습</button>
-          <div class="tv-row"><button type="button" class="tv-mini" data-tv-get="card">📈 성조 그림으로 비교</button></div>
         </div>
       </div>
     </div>
@@ -3229,8 +3243,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
     <div id="sp-tv" class="tv-inl"></div>
     <p class="note warn" id="sp-msg" hidden></p>
     <div class="sp-live" id="sp-live">
-      <button type="button" class="sp-mic" id="sp-mic" aria-label="탭해서 말하기" aria-pressed="false"><span class="sp-mic-ic">🎤</span></button>
-      <div class="sp-mic-label" id="sp-mic-label">탭해서 말하기</div>
+      <div class="sp-mic-label" id="sp-mic-label"></div>
       <div class="sp-interim" id="sp-interim"></div>
     </div>
     <div class="sp-self" id="sp-self" hidden>
@@ -3279,7 +3292,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="hanzi" id="ap-zh"></div>
       <div class="pinyin" id="ap-py"></div>
       <div class="meaning" id="ap-kr"></div>
-      <div class="tv-row"><button type="button" class="tv-mini" data-tv-get="auto">📈 성조 그림</button></div>
+      <div id="ap-tv" class="tv-inl" hidden></div>
       <div class="ap-note" id="ap-note" hidden></div>
       <div class="ap-ex" id="ap-ex" hidden>
         <span class="ap-ex-tag">예문</span>
@@ -3365,13 +3378,13 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
           <span class="ab-g"><button type="button" id="vd-ab-bm" aria-label="B 1초 앞으로">−1</button><button type="button" id="vd-ab-b" class="ab-set" aria-label="지금 위치를 B(끝)로">B <b>--:--</b></button><button type="button" id="vd-ab-bp" aria-label="B 1초 뒤로">+1</button></span>
           <button type="button" id="vd-ab-on" aria-pressed="false" aria-label="A-B 구간 반복 켜기/끄기">🔂</button>
         </div>
+        <div id="vd-tv" class="tv-inl"></div>
         <div class="vd-ctrl" id="vd-ctrl2">
           <button type="button" id="vd-tg-py" class="on" aria-pressed="true">병음</button>
           <button type="button" id="vd-tg-kr" class="on" aria-pressed="true">뜻</button>
           <button type="button" id="vd-sp-75" aria-label="0.75배속">0.75×</button>
           <button type="button" id="vd-sp-100" class="on" aria-label="보통 속도">1×</button>
           <button type="button" id="vd-shadow" class="mic">🎤 따라 말하기</button>
-          <button type="button" class="tv-mini" data-tv-get="video">📈 성조</button>
         </div>
         <div class="vd-lts" id="vd-lts" role="group" aria-label="가사 빠르기 조절" hidden>
           <span class="vd-lts-lab">가사 빠르기</span>
@@ -3624,7 +3637,7 @@ button,a,summary,select,label,[role="button"],[role="tab"]{touch-action:manipula
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v77 · 2026-12-15</p>
+    <p class="app-ver" id="app-ver">중문 암기 v78 · 2026-12-15</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -4435,7 +4448,6 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
         '<p class="pat-ex-zh">' + highlightMark(ex.mark || ex.zh) + "</p>" +
         '<p class="pat-ex-py">' + pinyinHTML(ex.py) + "</p>" +
         '<p class="pat-ex-kr">' + esc(ex.kr) + "</p>" +
-        (window.zhToneBtn ? '<div class="pat-ex-tv">' + window.zhToneBtn(ex) + "</div>" : "") +
         (window.zhFlagBtn && p ? '<div class="pat-ex-fl">' + window.zhFlagBtn({ type: "pat", id: (p.id || p.pattern) + "|" + ex.zh, zh: ex.zh, py: ex.py || "", kr: ex.kr || "" }, "fl-mini") + "</div>" : "") +
       "</div>"
     );
@@ -4570,7 +4582,7 @@ window.PATTERN_DATA = {"version":1,"title":"중국어 문형 학습","license":"
           ? '<div class="zh">' + highlightMark(ex.mark || ex.zh) + "</div>" +
             "<div>" + pinyinHTML(ex.py) + "</div>" +
             '<div class="kr">' + esc(ex.kr) + "</div>" +
-            (window.openSpeakPractice ? '<button type="button" class="mic-mini" id="pat-mic">🎤 말하기 연습</button>' : "") + (window.zhToneBtn ? '<div class="tv-row">' + window.zhToneBtn(ex, "", "📈 성조 그림으로 비교") + "</div>" : "")
+            (window.openSpeakPractice ? '<button type="button" class="mic-mini" id="pat-mic">🎤 말하기 연습</button>' : "") + '<div id="pat-tv" class="tv-inl"></div>'
           : '<div class="kr">' + esc(ex.kr) + "</div>" +
             '<p style="color:var(--muted);font-size:13px;margin:8px 0 0">한국어를 보고 중국어 문장을 떠올려 보세요</p>') +
       "</div>" +
@@ -9445,14 +9457,13 @@ function cleanSpeechText(text, isKo) {
   }
   function spSetMic(on) {
     SP.listening = on;
-    var b = spEl("sp-mic");
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", on ? "true" : "false");
+    var b = spEl("sp-mic");   /* v78: 옛 큰 🎤 버튼은 없앴어요 */
+    if (b) { b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
     spEl("sp-mic-label").textContent = on ? (SP.ready ? "듣는 중… 지금 말하세요 · ⏹ 평가 끝내기를 누르면 종료" : "준비 중… 잠깐만요") : "";
-    b.setAttribute("aria-label", on ? "음성 입력 종료" : "탭해서 말하기");
-    var ic = b.querySelector(".sp-mic-ic");
+    if (b) b.setAttribute("aria-label", on ? "음성 입력 종료" : "탭해서 말하기");
+    var ic = b && b.querySelector(".sp-mic-ic");
     if (ic) ic.textContent = on ? "■" : "🎤";
-    try { if (TVP && TVP.setEval && TVP.box.id === "sp-tv") TVP.setEval(on); } catch (eTv) {}
+    try { var tvA = tvInlineActive("sp-tv"); if (tvA && tvA.setEval) tvA.setEval(on); } catch (eTv) {}
   }
   function spClearTimers() {
     if (SP.timer) { clearTimeout(SP.timer); SP.timer = null; }
@@ -9880,7 +9891,7 @@ function cleanSpeechText(text, isKo) {
         spBuildQueue(); spRender();
       });
     });
-    spEl("sp-mic").addEventListener("click", spListen);
+    if (spEl("sp-mic")) spEl("sp-mic").addEventListener("click", spListen);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden" && SP.listening) { SP.gen++; spAbort(); }
     });
@@ -16302,7 +16313,7 @@ function cleanSpeechText(text, isKo) {
     while (L.length && L[L.length - 1].t === "") L.pop();
     if (L.length && L[L.length - 1].t === "---") L.pop();
     obsPush(L, "");
-    obsPush(L, "*중문암기 v77에서 자동 정리됨 · " + t + " " + tm + "*");
+    obsPush(L, "*중문암기 v78에서 자동 정리됨 · " + t + " " + tm + "*");
     return { lines: L, md: L.map(function (x) { return x.t; }).join("\n") + "\n", nW: words.length, nS: sents.length };
   }
   /* --- URI --- */
@@ -17242,7 +17253,7 @@ function cleanSpeechText(text, isKo) {
       h += '<div class="wd-stroke' + (rev ? " sd-sec" : "") + '"><div class="wd-sh"><b>쓰기 획순</b><button type="button" class="wd-sbtn" data-wd-anim>▶ 획순 보기</button></div><div class="wd-sboxes">' +
         chs.slice(0, 4).map(function (c, i) { return '<span class="wd-sbox" data-wd-ch="' + i + '" aria-label="' + esc(c) + ' 획순"></span>'; }).join("") + "</div></div>";
     }
-    h += '<div class="wd-tools' + (rev ? " sd-sec" : "") + '">' + (chs.length ? '<button type="button" class="dy-play wd-tool" data-wd-write>✍ 쓰기 연습</button>' : "") + '<button type="button" class="dy-play wd-tool" data-sd-mic>🎤 말하기</button>' + tvBtn(item, "wd-tool", "📈 성조 그림") + '</div>';
+    h += '<div class="wd-tools' + (rev ? " sd-sec" : "") + '">' + (chs.length ? '<button type="button" class="dy-play wd-tool" data-wd-write>✍ 쓰기 연습</button>' : "") + '<button type="button" class="dy-play wd-tool" data-sd-mic>🎤 말하기</button>' + '</div><div class="tv-inl tv-slot wd-tv"></div>';
     h += '<div class="dy-hero-foot"><span class="dy-ctr">1 / ' + N + "</span>" + (N > 1 ? '<button type="button" class="dy-nextp" data-dy-go="1">' + esc(navLbl) + " →</button>" : "") + "</div></div></article>";
     pages.push(h);
     var tail = '<p class="wd-tail">' + (N > 1 ? "<b>마지막 장이에요</b><br>" : "") + "아래에서 기억 정도를 고르면 다음 단어로 넘어가요</p>";
@@ -17811,7 +17822,7 @@ function cleanSpeechText(text, isKo) {
     h += '<div class="dy-big' + (rev ? " sd-sec" : "") + '" lang="zh-CN">' + zhH + "</div>";
     h += '<div class="dy-py' + (study ? " sd-sec" : "") + '">' + esc(d.py) + "</div>";
     h += '<div class="dy-kr' + (study ? (rev ? " dy-kr-front" : " sd-sec") : "") + '">' + esc(d.kr) + "</div>";
-    h += '<div class="dy-hero-act' + (rev ? " sd-sec" : "") + '"><button type="button" class="dy-play" data-dy-speak="' + esc(d.zh) + '">▶ 듣기</button><button type="button" class="dy-play" data-dy-slow="' + esc(d.zh) + '">천천히</button>' + (study ? '<button type="button" class="dy-play sd-sec" data-sd-mic>🎤 말하기</button>' : "") + tvBtn(d, study ? "sd-sec" : "", "📈 성조 그림") + "</div>";
+    h += '<div class="dy-hero-act' + (rev ? " sd-sec" : "") + '"><button type="button" class="dy-play" data-dy-speak="' + esc(d.zh) + '">▶ 듣기</button><button type="button" class="dy-play" data-dy-slow="' + esc(d.zh) + '">천천히</button>' + (study ? '<button type="button" class="dy-play sd-sec" data-sd-mic>🎤 말하기</button>' : "") + "</div>" + (study ? '<div class="tv-inl tv-slot wd-tv"></div>' : "");
     if (study) h += '<button type="button" class="sd-reveal sd-front" data-sd-reveal>' + (rev ? "중국어 보기" : "뜻 보기") + "</button>";
     h += '<div class="dy-hero-foot"><span class="dy-ctr">1 / ' + N + "</span>" + (N > 1 ? '<button type="button" class="dy-nextp" data-dy-go="1">' + navLbl + " →</button>" : "") + "</div></div></article>";
     pages.push(h);
@@ -20098,11 +20109,11 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     var box = v2El("ct-log"); if (!box) return;
     box.innerHTML = ct.log.map(function (e, i) {
       if (e.who === "p") return '<div class="pr-bub a ct-p"><div class="pr-bub-who" lang="zh-CN">' + esc(ct.scene ? ct.scene.g : "AI") + '</div><div class="pr-bub-body"><b lang="zh-CN">' + esc(e.zh) + '</b><i class="pinyin pr-bub-py">' + pinyinHTML(e.py) + "</i>" +
-        ((ct.krOn || e.showKr) && e.kr ? "<span>" + esc(e.kr) + "</span>" : "") + '<div class="pr-bub-btns"><button type="button" data-ct-play="' + i + '">🔊 듣기</button><button type="button" data-ct-slow="' + i + '">천천히</button>' + tvBtn(e, "", "📈 성조") + (!ct.krOn && !e.showKr && e.kr ? '<button type="button" data-ct-showkr="' + i + '">뜻</button>' : "") + "</div></div></div>";
+        ((ct.krOn || e.showKr) && e.kr ? "<span>" + esc(e.kr) + "</span>" : "") + '<div class="pr-bub-btns"><button type="button" data-ct-play="' + i + '">🔊 듣기</button><button type="button" data-ct-slow="' + i + '">천천히</button>' + (!ct.krOn && !e.showKr && e.kr ? '<button type="button" data-ct-showkr="' + i + '">뜻</button>' : "") + "</div>" + (e.zh ? '<div class="tv-inl tv-slot" data-tvg="cp:' + i + '"></div>' : "") + "</div></div>";
       if (e.who === "me") return '<div class="pr-bub b ct-me"><div class="pr-bub-body"><b lang="zh-CN">' + esc(e.text) + "</b></div></div>";
       var m = e.m ? '<button type="button" class="ct-model" data-ct-say="' + esc(e.m.zh) + '"><b lang="zh-CN">' + esc(e.m.zh) + "</b>" + (e.m.py ? "<i>" + esc(e.m.py) + "</i>" : "") + (e.m.kr ? "<small>" + esc(e.m.kr) + "</small>" : "") + "</button>" : "";
       var alts = (e.alts || []).map(function (a) { return '<button type="button" class="ct-model alt" data-ct-say="' + esc(a.zh) + '"><b lang="zh-CN">' + esc(a.zh) + "</b><small>" + esc(a.kr) + "</small></button>"; }).join("");
-      return '<div class="ct-fb ' + esc(e.kind) + '"><p>' + esc(e.msg) + "</p>" + m + (e.m && e.m.zh ? '<div class="tv-row">' + tvBtn(e.m, "", "📈 모범 답 성조 그림") + "</div>" : "") + alts + "</div>";
+      return '<div class="ct-fb ' + esc(e.kind) + '"><p>' + esc(e.msg) + "</p>" + m + (e.m && e.m.zh ? '<div class="tv-inl tv-slot" data-tvg="cm:' + i + '"></div>' : "") + alts + "</div>";
     }).join("") + (ct.busy ? '<div class="ct-fb wait"><p>AI가 생각 중이에요…</p></div>' : "");
     try { box.lastElementChild && box.lastElementChild.scrollIntoView({ block: "nearest" }); } catch (e) {}
   }
@@ -21635,7 +21646,6 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     if (inline) return '<div class="tv-pan compact inline">' +
       '<div class="tv-cv-wrap"><canvas class="tv-cv" aria-label="성조 그림"></canvas><div class="tv-wait">원어민 그림을 불러오는 중…</div></div>' +
       '<div class="tv-legend"><span><i class="lg-g"></i>성조 모양</span><span><i class="lg-n"></i>원어민</span><span><i class="lg-m"></i>내 목소리</span></div>' +
-      '<div class="tv-rowb' + (hasEval ? " five" : "") + '">' + tvIb("nat", "🔊", "원어민") + tvIb("rec", "🎙", "녹음", "tv-recb") + tvIb("mine", "▶", "내 목소리").replace("<button ", "<button disabled ") + tvIb("alt", "🔁", "번갈아").replace("<button ", "<button disabled ") + (hasEval ? tvIb("eval", "✅", "말하기 평가", "tv-evb") : "") + "</div>" +
       '<p class="tv-st" aria-live="polite"></p><ol class="tv-fb"></ol></div>';
     return '<div class="tv-pan' + (compact ? " compact" : "") + '">' +
       '<div class="tv-cv-wrap"><canvas class="tv-cv" aria-label="성조 그림"></canvas><div class="tv-wait">원어민 그림을 불러오는 중…</div></div>' +
@@ -21646,16 +21656,21 @@ if (typeof module !== "undefined") module.exports = sdxMake;
   }
   function tvPanel(box, item, opt) {
     opt = opt || {};
-    if (TVP) TVP.destroy();
+    if (opt.inline && opt.multi) tvKillBox(box); else tvKillAll();
     box.innerHTML = tvPanelHTML(opt.compact, opt.inline, !!opt.onEval);
-    var P = { box: box, item: item, T: tvText(item), nat: null, me: null, blob: null, js: null, dead: false, opt: opt };
-    TVP = P;
+    if (opt.inline) box.classList.add("tv-host");
+    var P = { box: box, item: item, T: tvText(item), nat: null, me: null, blob: null, js: null, dead: false, opt: opt, inline: !!opt.inline };
+    if (P.inline) { TVPS.push(P); tvSetActive(P); } else TVP = P;
     var q = function (sel) { return box.querySelector(sel); };
-    var cv = q(".tv-cv"), st = q(".tv-st"), fb = q(".tv-fb"), recB = q('[data-tvp="rec"]');
+    var cv = q(".tv-cv"), st = q(".tv-st"), fb = q(".tv-fb");
+    var recB = P.inline ? tvDockBtn("rec") : q('[data-tvp="rec"]');
     var redraw = function () { if (!P.dead) tvDraw(cv, P.T, P.nat, P.me, P.js); };
     P.redraw = redraw;
     var setSt = function (t) { st.textContent = t || ""; };
-    var enable = function () { q('[data-tvp="mine"]').disabled = !P.blob; q('[data-tvp="alt"]').disabled = !P.blob; };
+    var enable = function () {
+      if (P.inline) { if (TVACT === P) tvDockSync(P); return; }
+      q('[data-tvp="mine"]').disabled = !P.blob; q('[data-tvp="alt"]').disabled = !P.blob;
+    };
     if (!P.T.chars.length) { setSt("중국어 글자가 있는 문장에서 쓸 수 있어요."); q(".tv-wait").hidden = true; }
     redraw();
     var natP = P.T.chars.length ? tvNatAnalysis(P.T) : Promise.resolve(null);
@@ -21690,6 +21705,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       P.blob = e.blob; enable(); analyze(e.blob, false);
     });
     var recUi = function (on, left) {
+      if (!recB || (P.inline && TVACT !== P)) return;
       recB.classList.toggle("on", !!on);
       if (opt.inline) { recB.innerHTML = on ? "<i>⏹</i><span>멈추기</span>" : "<i>🎙</i><span>녹음</span>"; if (on && left != null) setSt("녹음 중… " + left + " · 다 말하면 ⏹ 멈추기"); return; }
       recB.textContent = on ? "■ 멈추기" + (left != null ? " " + left : "") : "🎤 녹음";
@@ -21699,7 +21715,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       var est = P.nat && P.nat.ms ? P.nat.ms : P.T.chars.length * 450 + 800, maxMs = Math.max(2500, Math.min(15000, est * 2 + 1500));
       setSt("마이크를 여는 중…");
       tvRecStart(maxMs, function (blob, why) {
-        clearInterval(tick); recUi(false);
+        clearInterval(tick); P.recOn = false; recUi(false);
         if (P.dead) return;
         if (!blob) { setSt(tvRecMsg(why)); return; }
         P.blob = blob; enable();
@@ -21709,32 +21725,45 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       }, function (me) {
         if (P.dead) { tvRecStop(true); return; }
         var end = Date.now() + maxMs;
+        P.recOn = true;
         recUi(true, Math.ceil(maxMs / 1000) + "초");
         setSt("녹음 중이에요. 원어민처럼 말해 보세요.");
         tick = setInterval(function () { recUi(true, Math.max(0, Math.ceil((end - Date.now()) / 1000)) + "초"); }, 250);
       });
     };
-    box.addEventListener("click", P.onClick = function (e) {
-      var b = e.target.closest("[data-tvp]");
-      if (!b || !box.contains(b) || b.disabled) return;
-      var a = b.getAttribute("data-tvp");
-      if (a === "rec") { if (tvRecOn()) tvRecStop(false); else startRec(); return; }
+    var act = P.act = function (a) {
+      if (P.dead) return;
+      if (a === "rec") { if (P.inline) tvSetActive(P); if (tvRecOn() && (!P.inline || P.recOn)) tvRecStop(false); else { if (P.inline) tvStopRecAll(P); startRec(); } return; }
       if (a === "eval") { if (tvRecOn()) { tvRecStop(true); recUi(false); clearInterval(tick); } tvStopPlay(); setSt(""); if (opt.onEval) opt.onEval(P); return; }
       if (tvRecOn()) tvRecStop(true), recUi(false), clearInterval(tick);
       if (a === "nat") tvPlayNative(P.T.zh || item.zh);
-      else if (a === "mine") tvPlayBlob(P.blob);
-      else if (a === "alt") tvAlternate(P.T.zh || item.zh, P.blob, function (k) { setSt(k === "n" ? "▶ 원어민" : "▶ 내 목소리"); });
+      else if (a === "mine") { if (P.blob) tvPlayBlob(P.blob); }
+      else if (a === "alt") { if (P.blob) tvAlternate(P.T.zh || item.zh, P.blob, function (k) { setSt(k === "n" ? "▶ 원어민" : "▶ 내 목소리"); }); }
+    };
+    if (P.inline) box.addEventListener("click", P.onClick = function () { tvSetActive(P); });
+    else box.addEventListener("click", P.onClick = function (e) {
+      var b = e.target.closest("[data-tvp]");
+      if (!b || !box.contains(b) || b.disabled) return;
+      act(b.getAttribute("data-tvp"));
     });
+    P.stopUi = function () { recUi(false); clearInterval(tick); };
+    P.hasBlob = function () { return !!P.blob; };
+    P.setBlob = function (blob) { if (P.dead || !blob) return; P.blob = blob; enable(); analyze(blob, true); };
     P.destroy = function () {
       if (P.dead) return;
       P.dead = true; clearInterval(tick);
-      if (tvRecOn()) tvRecStop(true);
+      if (tvRecOn() && (!P.inline || P.recOn || TVPS.length <= 1)) tvRecStop(true);
       tvStopPlay();
       box.removeEventListener("click", P.onClick);
+      box.classList.remove("tv-host", "tv-act");
       if (TVP === P) TVP = null;
+      var k = TVPS.indexOf(P); if (k >= 0) TVPS.splice(k, 1);
+      if (P.inline) { if (TVACT === P) TVACT = null; tvDockSync(); }
+      if (opt.onDestroy) try { opt.onDestroy(); } catch (eD) {}
     };
     P.record = startRec;
-    P.setEval = function (on) { var e = q('[data-tvp="eval"]'); if (e) { e.classList.toggle("on", !!on); e.innerHTML = on ? "<i>⏹</i><span>평가 끝내기</span>" : "<i>✅</i><span>말하기 평가</span>"; } };
+    P.evalOn = false;
+    P.setEval = function (on) { P.evalOn = !!on; if (P.inline) { tvDockSync(); return; } var e = q('[data-tvp="eval"]'); if (e) { e.classList.toggle("on", !!on); e.innerHTML = on ? "<i>⏹</i><span>평가 끝내기</span>" : "<i>✅</i><span>말하기 평가</span>"; } };
     var onR = function () { if (P.dead) { window.removeEventListener("resize", onR); return; } redraw(); };
     window.addEventListener("resize", onR);
     return P;
@@ -21745,16 +21774,27 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     if (!box) return null;
     cfg = cfg || {};
     if (!item || !item.zh) { tvInlineKill(boxId); return null; }
-    return tvPanel(box, { zh: item.zh, py: item.py || "", kr: item.kr || "", id: item.id || "" }, { inline: true, loadLast: !!cfg.loadLast, onEval: cfg.onEval || null, onScore: cfg.onScore || null });
+    return tvPanel(box, { zh: item.zh, py: item.py || "", kr: item.kr || "", id: item.id || "" }, { inline: true, multi: !!cfg.multi, loadLast: cfg.loadLast !== false, onEval: cfg.onEval || null, onScore: cfg.onScore || null });
+  }
+  function tvKillBox(box) {
+    TVPS.slice().forEach(function (P) { if (P.box === box) { P.destroy(); } });
+    if (box) box.innerHTML = "";
+  }
+  function tvKillAll() {
+    if (TVP) TVP.destroy();
+    TVPS.slice().forEach(function (P) { P.destroy(); if (P.box) P.box.innerHTML = ""; });
+    TVACT = null; tvDockSync();
   }
   function tvInlineKill(boxId) {
     var box = document.getElementById(boxId);
-    if (TVP && box && TVP.box === box) TVP.destroy();
-    if (box) box.innerHTML = "";
+    if (box) tvKillBox(box);
+    tvDockSync();
   }
   /* leaving a screen: its graph must not keep a mic or playback alive */
   function tvInlineLeave(view) {
-    if (TVP && TVP.box && TVP.box.id !== "tv-body" && !TVP.box.closest("#view-" + view)) { var b = TVP.box; TVP.destroy(); b.innerHTML = ""; }
+    TVPS.slice().forEach(function (P) { if (P.box && !P.box.closest("#view-" + view)) { var b = P.box; P.destroy(); b.innerHTML = ""; } });
+    tvDockSync();
+    tvDockFit();
   }
   /* ----- 어디서나 여는 성조 그림 시트 ----- */
   var tvSheet = { open: false, prevAuto: false };
@@ -21822,13 +21862,89 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     }
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && tvRecOn()) tvRecStop(false); });
   }
+  /* ----- v78: 화면 아래 고정 버튼 줄 (🔊 원어민 · 🎙 녹음 · ▶ 내 목소리 · 🔁 번갈아 · ✅ 말하기 평가) ----- */
+  var TVPS = [], TVACT = null, tvDockEl = null, tvDockRO = null;
+  function tvDock() {
+    if (tvDockEl) return tvDockEl;
+    var d = document.createElement("div");
+    d.id = "tv-dock"; d.className = "tv-dock"; d.hidden = true;
+    d.innerHTML = '<div class="tv-rowb">' + tvIb("nat", "🔊", "원어민") + tvIb("rec", "🎙", "녹음", "tv-recb") + tvIb("mine", "▶", "내 목소리") + tvIb("alt", "🔁", "번갈아") + tvIb("eval", "✅", "말하기 평가", "tv-evb") + "</div>";
+    d.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tvp]");
+      if (!b || b.disabled || !TVACT || TVACT.dead) return;
+      TVACT.act(b.getAttribute("data-tvp"));
+    });
+    document.body.appendChild(d);
+    tvDockEl = d;
+    try { tvDockRO = new ResizeObserver(function () { tvDockFit(); }); tvDockRO.observe(d); } catch (eR) {}
+    window.addEventListener("resize", tvDockFit);
+    return d;
+  }
+  function tvDockBtn(a) { return tvDock().querySelector('[data-tvp="' + a + '"]'); }
+  function tvSetActive(P) {
+    if (!P || !P.inline || P.dead) return;
+    if (TVACT && TVACT !== P && TVACT.recOn && tvRecOn()) { tvRecStop(true); TVACT.stopUi(); }
+    TVACT = P;
+    TVPS.forEach(function (x) { x.box.classList.toggle("tv-act", x === P); });
+    tvDockSync();
+  }
+  function tvStopRecAll(except) {
+    TVPS.forEach(function (x) { if (x !== except) x.stopUi(); });
+  }
+  function tvVisibleInline() {
+    return TVPS.filter(function (P) { return !P.dead && P.box && P.box.isConnected && P.box.offsetParent !== null; });
+  }
+  function tvDockSync() {
+    var d = tvDock(), vis = tvVisibleInline();
+    if (!TVACT || TVACT.dead || vis.indexOf(TVACT) < 0) TVACT = vis.length ? vis[vis.length - 1] : null;
+    var on = !!TVACT;
+    d.hidden = !on;
+    document.body.classList.toggle("tv-docked", on);
+    if (!on) { document.body.style.removeProperty("--tv-dock-h"); tvFab(); return; }
+    var P = TVACT, ev = !!P.opt.onEval;
+    d.querySelector(".tv-rowb").classList.toggle("five", ev);
+    d.querySelector('[data-tvp="eval"]').hidden = !ev;
+    d.querySelector('[data-tvp="mine"]').disabled = !P.blob;
+    d.querySelector('[data-tvp="alt"]').disabled = !P.blob;
+    var eb = d.querySelector('[data-tvp="eval"]');
+    eb.classList.toggle("on", !!P.evalOn); eb.innerHTML = P.evalOn ? "<i>⏹</i><span>평가 끝내기</span>" : "<i>✅</i><span>말하기 평가</span>";
+    var rb = d.querySelector('[data-tvp="rec"]'), ron = !!(P.recOn && tvRecOn());
+    rb.classList.toggle("on", ron); rb.innerHTML = ron ? "<i>⏹</i><span>멈추기</span>" : "<i>🎙</i><span>녹음</span>";
+    tvDockFit();
+  }
+  function tvDockFit() {
+    var d = tvDockEl;
+    if (!d || d.hidden) { document.body.style.removeProperty("--tv-dock-h"); tvFab(); return; }
+    document.body.style.setProperty("--tv-dock-h", d.offsetHeight + "px");
+    tvFab();
+  }
+  function tvFab() {
+    var f = document.getElementById("gs-fab");
+    if (!f) return;
+    /* v78: 아래 버튼 줄이 있는 화면에서는 🔍 버튼을 숨겨요 (버튼 줄과 겹치지 않게) */
+    f.classList.toggle("tv-fab-hide", !!(document.body.classList.contains("tv-docked") && tvDockEl && !tvDockEl.hidden));
+  }
+  function tvInlineActive(boxId) { return TVACT && !TVACT.dead && TVACT.box && TVACT.box.id === boxId ? TVACT : null; }
+  function tvFindPanel(box) { for (var i = 0; i < TVPS.length; i++) if (TVPS[i].box === box) return TVPS[i]; return null; }
+  /* graph-only inline panel (lists: 역할 바꿔 말하기 결과, 시험형 결과, 내 녹음). blob = this session's recording, if any */
+  function tvGraphMount(box, item, blob, multi) {
+    if (!box || !item || !item.zh) return null;
+    var P = tvPanel(box, { zh: item.zh, py: item.py || "", kr: item.kr || "", id: item.id || "" }, { inline: true, multi: multi !== false, loadLast: !blob });
+    if (blob && P) P.setBlob(blob);
+    return P;
+  }
+  /* watch inline boxes becoming visible (e.g. answer revealed) */
+  try {
+    var tvMoT = null;
+    new MutationObserver(function () { if (tvMoT) return; tvMoT = setTimeout(function () { tvMoT = null; if (TVPS.length || (tvDockEl && !tvDockEl.hidden)) tvDockSync(); }, 60); }).observe(document.documentElement, { attributes: true, subtree: true, childList: true, attributeFilter: ["hidden", "class", "style"] });
+  } catch (eO) {}
   /* ===== v76 말하기 교실 (view-talk): 출퇴근 따라 말하기 · 역할 바꿔 말하기 · HSK 말하기 시험형 · 성조 그림 책 · 내 녹음 ===== */
   var V76D = {"tb":[{"id":"t1","g":"ˉ","t":"1성 · 높고 평평하게","tip":"내 목소리에서 편하게 낼 수 있는 높은 음으로 시작해서 끝까지 같은 높이로 쭉 끌어요. 노래의 '솔~' 하고 길게 내는 느낌이에요.","items":[["妈","mā","엄마"],["八","bā","여덟"],["飞","fēi","날다"],["天","tiān","하늘, 날"],["书","shū","책"],["高","gāo","높다"],["喝","hē","마시다"],["开","kāi","열다"]]},{"id":"t2","g":"ˊ","t":"2성 · 아래에서 위로","tip":"중간 높이에서 시작해 끝을 쭉 올려요. 한국어로 놀라서 \"네?\" 하고 되물을 때처럼 끝이 올라가요.","items":[["麻","má","삼, 저리다"],["来","lái","오다"],["茶","chá","차"],["学","xué","배우다"],["人","rén","사람"],["白","bái","하얗다"],["钱","qián","돈"],["门","mén","문"]]},{"id":"t3","g":"ˇ","t":"3성 · 낮게 내렸다가","tip":"낮게 내려가서 바닥을 찍고, 혼자 말할 때는 끝을 살짝 올려요. 핵심은 '낮게'예요. 올리는 부분보다 낮은 부분을 길게 내세요.","items":[["马","mǎ","말"],["好","hǎo","좋다"],["我","wǒ","나"],["你","nǐ","너"],["水","shuǐ","물"],["买","mǎi","사다"],["有","yǒu","있다"],["小","xiǎo","작다"]]},{"id":"t4","g":"ˋ","t":"4성 · 위에서 아래로 뚝","tip":"가장 높은 곳에서 시작해 아래로 짧고 세게 떨어뜨려요. 단호하게 \"안 돼!\" 할 때의 느낌이에요.","items":[["骂","mà","욕하다"],["去","qù","가다"],["大","dà","크다"],["是","shì","~이다"],["看","kàn","보다"],["四","sì","넷"],["卖","mài","팔다"],["爱","ài","사랑하다"]]},{"id":"t5","g":"·","t":"경성 · 짧고 가볍게","tip":"경성은 정해진 높이가 없어요. 앞 글자에 붙어서 짧고 가볍게 내요. 앞이 1·2·4성이면 낮게, 3성이면 약간 높게 들려요.","items":[["妈妈","māma","엄마"],["爸爸","bàba","아빠"],["哥哥","gēge","형, 오빠"],["姐姐","jiějie","언니, 누나"],["谢谢","xièxie","고맙습니다"],["朋友","péngyou","친구"],["桌子","zhuōzi","탁자"],["你好吗？","nǐ hǎo ma?","잘 지내요?"]]},{"id":"tc","g":"四","t":"네 성조 한 번에 비교","tip":"같은 소리를 네 가지 높낮이로 말해 봐요. 그림의 선 모양이 1성 ─, 2성 ／, 3성 ∨, 4성 ＼ 처럼 나오면 성공이에요.","items":[["妈","mā","엄마"],["麻","má","삼, 저리다"],["马","mǎ","말"],["骂","mà","욕하다"],["八","bā","여덟"],["拔","bá","뽑다"],["把","bǎ","~을/를 (손잡이)"],["爸","bà","아빠"],["汤","tāng","국, 탕"],["糖","táng","사탕, 설탕"],["躺","tǎng","눕다"],["烫","tàng","뜨겁다"]]},{"id":"p1","g":"一","t":"성조 짝 ① 1성으로 시작","tip":"앞 글자 1성은 높게 유지하고, 뒤 글자의 모양을 또렷하게 내 보세요. 두 글자를 한 덩어리로 이어서 말해요.","items":[["飞机","fēijī","비행기 (1+1)"],["今天","jīntiān","오늘 (1+1)"],["中国","Zhōngguó","중국 (1+2)"],["欢迎","huānyíng","환영하다 (1+2)"],["铅笔","qiānbǐ","연필 (1+3)"],["机场","jīchǎng","공항 (1+3)"],["工作","gōngzuò","일하다 (1+4)"],["音乐","yīnyuè","음악 (1+4)"],["他们","tāmen","그들 (1+경성)"],["衣服","yīfu","옷 (1+경성)"]]},{"id":"p2","g":"二","t":"성조 짝 ② 2성으로 시작","tip":"앞 글자 2성은 끝까지 올린 뒤에 다음 글자로 넘어가요. 2성이 짧게 끊기면 1성처럼 들려요.","items":[["昨天","zuótiān","어제 (2+1)"],["明天","míngtiān","내일 (2+1)"],["学习","xuéxí","공부하다 (2+2)"],["银行","yínháng","은행 (2+2)"],["苹果","píngguǒ","사과 (2+3)"],["牛奶","niúnǎi","우유 (2+3)"],["学校","xuéxiào","학교 (2+4)"],["同事","tóngshì","동료 (2+4)"],["朋友","péngyou","친구 (2+경성)"],["时候","shíhou","때 (2+경성)"]]},{"id":"p3","g":"三","t":"성조 짝 ③ 3성으로 시작","tip":"3성 뒤에 다른 글자가 오면 '반3성'이에요. 낮게만 누르고 올리지 않아요. 3성 두 개가 이어지면 앞 글자는 2성처럼 말해요.","items":[["老师","lǎoshī","선생님 (3+1)"],["北京","Běijīng","베이징 (3+1)"],["美国","Měiguó","미국 (3+2)"],["旅游","lǚyóu","여행하다 (3+2)"],["你好","nǐ hǎo","안녕하세요 (3+3 → 2+3)"],["水果","shuǐguǒ","과일 (3+3 → 2+3)"],["考试","kǎoshì","시험 (3+4)"],["比赛","bǐsài","경기 (3+4)"],["姐姐","jiějie","언니, 누나 (3+경성)"],["喜欢","xǐhuan","좋아하다 (3+경성)"]]},{"id":"p4","g":"四","t":"성조 짝 ④ 4성으로 시작","tip":"앞 글자 4성은 높은 데서 시작해 떨어지되, 뒤 글자가 4성이면 앞은 덜 떨어뜨리고 뒤를 더 크게 떨어뜨려요.","items":[["面包","miànbāo","빵 (4+1)"],["汽车","qìchē","자동차 (4+1)"],["去年","qùnián","작년 (4+2)"],["问题","wèntí","문제 (4+2)"],["电脑","diànnǎo","컴퓨터 (4+3)"],["地铁","dìtiě","지하철 (4+3)"],["再见","zàijiàn","안녕히 가세요 (4+4)"],["电视","diànshì","텔레비전 (4+4)"],["爸爸","bàba","아빠 (4+경성)"],["谢谢","xièxie","고맙습니다 (4+경성)"]]},{"id":"s3","g":"变","t":"3성 변조 · 반3성","tip":"3성+3성은 앞을 2성으로 바꿔 말해요 (你好 → ní hǎo). 3성 뒤에 1·2·4성이나 경성이 오면 낮게 누르기만 하는 반3성이에요. 그림의 회색 띠는 바뀐 성조로 그려져요.","items":[["你好","nǐ hǎo","안녕하세요"],["很好","hěn hǎo","아주 좋아요"],["可以","kěyǐ","~해도 된다"],["洗澡","xǐzǎo","목욕하다"],["我也很好。","wǒ yě hěn hǎo.","저도 잘 지내요."],["好吃","hǎochī","맛있다 (반3성)"],["很忙","hěn máng","바쁘다 (반3성)"],["很累","hěn lèi","피곤하다 (반3성)"]]},{"id":"s1","g":"一","t":"一 변조","tip":"一는 혼자 말하거나 숫자·순서(第一)일 때 1성이에요. 뒤에 4성(경성 个 포함)이 오면 2성, 1·2·3성이 오면 4성으로 바뀌어요.","items":[["一","yī","하나"],["第一","dì yī","첫 번째"],["一天","yì tiān","하루"],["一年","yì nián","1년"],["一起","yìqǐ","함께"],["一个","yí ge","한 개"],["一样","yíyàng","같다"],["一下","yíxià","좀, 한번"]]},{"id":"s2","g":"不","t":"不 변조","tip":"不는 원래 4성이에요. 뒤에 4성이 오면 2성(bú)으로 바뀌어요. 1·2·3성 앞에서는 그대로 4성이에요.","items":[["不","bù","아니다"],["不吃","bù chī","안 먹다"],["不来","bù lái","안 오다"],["不好","bù hǎo","좋지 않다"],["不是","bú shì","~가 아니다"],["不去","bú qù","안 가다"],["不对","bú duì","틀리다"],["不客气","bú kèqi","천만에요"]]}],"hk":{"qa":[["你叫什么名字？","Nǐ jiào shénme míngzi?","이름이 뭐예요?","我叫金美英。","Wǒ jiào Jīn Měiyīng.","저는 김미영이에요."],["你是哪国人？","Nǐ shì nǎ guó rén?","어느 나라 사람이에요?","我是韩国人。","Wǒ shì Hánguó rén.","저는 한국 사람이에요."],["你今年多大？","Nǐ jīnnián duō dà?","올해 몇 살이에요?","我今年三十岁。","Wǒ jīnnián sānshí suì.","저는 올해 서른 살이에요."],["你家有几口人？","Nǐ jiā yǒu jǐ kǒu rén?","가족이 몇 명이에요?","我家有四口人。","Wǒ jiā yǒu sì kǒu rén.","우리 가족은 네 명이에요."],["你喜欢喝什么？","Nǐ xǐhuan hē shénme?","무엇을 마시는 걸 좋아해요?","我喜欢喝咖啡。","Wǒ xǐhuan hē kāfēi.","저는 커피 마시는 걸 좋아해요."],["今天星期几？","Jīntiān xīngqī jǐ?","오늘은 무슨 요일이에요?","今天星期二。","Jīntiān xīngqī'èr.","오늘은 화요일이에요."],["你每天几点起床？","Nǐ měi tiān jǐ diǎn qǐchuáng?","매일 몇 시에 일어나요?","我每天七点起床。","Wǒ měi tiān qī diǎn qǐchuáng.","저는 매일 7시에 일어나요."],["你怎么去公司？","Nǐ zěnme qù gōngsī?","회사에 어떻게 가요?","我坐地铁去公司。","Wǒ zuò dìtiě qù gōngsī.","저는 지하철을 타고 회사에 가요."],["你周末做什么？","Nǐ zhōumò zuò shénme?","주말에 뭐 해요?","周末我在家看书。","Zhōumò wǒ zài jiā kàn shū.","주말에는 집에서 책을 읽어요."],["你会说汉语吗？","Nǐ huì shuō Hànyǔ ma?","중국어 할 줄 알아요?","我会说一点儿汉语。","Wǒ huì shuō yìdiǎnr Hànyǔ.","중국어를 조금 할 줄 알아요."]],"topic":{"lo":[["请介绍一下你自己。","Qǐng jièshào yíxià nǐ zìjǐ.","자기소개를 해 보세요.","大家好！我叫金美英，我是韩国人。我今年三十岁，是公司职员。我喜欢看电影，也喜欢学习汉语。认识你们很高兴！","여러분 안녕하세요! 저는 김미영이고 한국 사람이에요. 올해 서른 살이고 회사원이에요. 영화 보는 걸 좋아하고 중국어 공부도 좋아해요. 만나서 반가워요!"],["说一说你的家。","Shuō yi shuō nǐ de jiā.","가족에 대해 말해 보세요.","我家有四口人：爸爸、妈妈、哥哥和我。爸爸是医生，妈妈是老师。哥哥在北京工作。我很爱我的家。","우리 가족은 네 명이에요. 아빠, 엄마, 오빠 그리고 저예요. 아빠는 의사이고 엄마는 선생님이에요. 오빠는 베이징에서 일해요. 저는 우리 가족을 아주 사랑해요."],["你喜欢吃什么？","Nǐ xǐhuan chī shénme?","무엇을 먹는 걸 좋아해요?","我喜欢吃中国菜，特别是饺子。周末我常常和朋友一起去饭馆吃饭。我也喜欢喝茶。","저는 중국 음식을 좋아하는데, 특히 만두를 좋아해요. 주말에는 자주 친구와 함께 식당에 가서 밥을 먹어요. 차 마시는 것도 좋아해요."]],"mid":[["你周末一般做什么？请说一说。","Nǐ zhōumò yìbān zuò shénme? Qǐng shuō yi shuō.","주말에 보통 무엇을 하는지 말해 보세요.","我周末一般比较轻松。星期六上午我会去公园跑步，下午跟朋友见面，一起喝咖啡、聊天。星期天我喜欢在家做饭、看书，有时候也会看一部电影。这样，下个星期我就有精神工作了。","저는 주말에 보통 비교적 여유롭게 지내요. 토요일 오전에는 공원에 가서 달리기를 하고, 오후에는 친구를 만나 커피를 마시며 이야기해요. 일요일에는 집에서 요리하고 책 읽는 걸 좋아하고, 가끔 영화도 한 편 봐요. 그러면 다음 주에 힘내서 일할 수 있어요."],["你最喜欢哪个季节？为什么？","Nǐ zuì xǐhuan nǎge jìjié? Wèi shénme?","가장 좋아하는 계절과 그 이유를 말해 보세요.","我最喜欢秋天。秋天的天气不冷也不热，非常舒服。公园里的树叶变成了红色和黄色，特别漂亮。秋天还有很多好吃的水果。所以每到秋天，我都喜欢出去走走。","저는 가을을 가장 좋아해요. 가을 날씨는 춥지도 덥지도 않아서 아주 편해요. 공원의 나뭇잎이 빨갛고 노랗게 물들어 정말 예뻐요. 가을에는 맛있는 과일도 많아요. 그래서 가을이 되면 늘 밖에 나가 걷는 걸 좋아해요."],["学汉语的时候，你觉得什么最难？","Xué Hànyǔ de shíhou, nǐ juéde shénme zuì nán?","중국어를 배울 때 무엇이 가장 어렵다고 생각하나요?","我觉得学汉语最难的是声调。有时候我说的话中国人听不懂，就是因为声调不对。所以我每天都听录音，跟着读，还把自己的声音录下来比较。现在我的发音比以前好多了。","저는 중국어를 배울 때 성조가 가장 어렵다고 생각해요. 가끔 제 말을 중국 사람이 못 알아듣는데, 성조가 틀렸기 때문이에요. 그래서 매일 녹음을 듣고 따라 읽고, 제 목소리를 녹음해서 비교도 해요. 지금은 발음이 예전보다 훨씬 좋아졌어요."]],"hi":[["你认为手机给我们的生活带来了哪些影响？","Nǐ rènwéi shǒujī gěi wǒmen de shēnghuó dài lái le nǎxiē yǐngxiǎng?","휴대폰이 우리 생활에 어떤 영향을 주었다고 생각하나요?","我认为手机给我们的生活带来了很大的变化。一方面，手机让生活变得更方便了，我们可以随时联系家人和朋友，还可以在网上购物、学习和工作。另一方面，很多人花太多时间看手机，跟身边的人交流反而少了，对身体健康也不好。所以，我觉得我们应该合理地使用手机，让它成为生活的帮手，而不是让它控制我们的生活。","저는 휴대폰이 우리 생활에 큰 변화를 가져왔다고 생각해요. 한편으로 휴대폰 덕분에 생활이 더 편리해져서 언제든 가족과 친구에게 연락하고 인터넷으로 쇼핑, 공부, 일도 할 수 있어요. 다른 한편으로 많은 사람이 휴대폰을 너무 오래 봐서 오히려 주변 사람과의 대화가 줄고 건강에도 좋지 않아요. 그래서 휴대폰을 합리적으로 써서 생활의 도우미로 삼아야지, 휴대폰이 우리 생활을 지배하게 해서는 안 된다고 생각해요."],["如果有一个月的假期，你打算怎么安排？","Rúguǒ yǒu yí ge yuè de jiàqī, nǐ dǎsuàn zěnme ānpái?","한 달 휴가가 생긴다면 어떻게 보낼 계획인가요?","如果有一个月的假期，我想先花一个星期好好休息，睡个懒觉，陪陪家人。然后，我打算去中国旅行两个星期，去北京、西安和成都，一边欣赏风景，一边练习汉语。最后一个星期，我会整理旅行的照片，总结这次的收获，为新的工作做好准备。","한 달 휴가가 생긴다면 먼저 일주일은 푹 쉬면서 늦잠도 자고 가족과 시간을 보내고 싶어요. 그다음 2주 동안은 중국에 가서 베이징, 시안, 청두를 여행하며 풍경도 감상하고 중국어도 연습할 계획이에요. 마지막 일주일에는 여행 사진을 정리하고 이번에 얻은 것을 돌아보며 새 일을 준비하겠어요."],["你觉得学习外语最重要的是什么？","Nǐ juéde xuéxí wàiyǔ zuì zhòngyào de shì shénme?","외국어 공부에서 가장 중요한 것은 무엇이라고 생각하나요?","我觉得学习外语最重要的是坚持和敢于开口。很多人学了很多年外语，却不敢说，因为怕说错。其实，说错并不可怕，每一次错误都是进步的机会。另外，每天坚持听和说，哪怕只有二十分钟，时间长了也会有明显的效果。所以，我每天都会花一些时间练习口语。","저는 외국어 공부에서 가장 중요한 것은 꾸준함과 용기 있게 입을 여는 것이라고 생각해요. 많은 사람이 외국어를 여러 해 배우고도 틀릴까 봐 말을 못 해요. 사실 틀리는 건 전혀 무섭지 않고, 실수 하나하나가 발전의 기회예요. 또 하루 20분이라도 매일 꾸준히 듣고 말하면 시간이 지나 분명한 효과가 있어요. 그래서 저는 매일 시간을 내서 말하기를 연습해요."]]}}};
   var tk = { scr: "hub", entry: "hub", rl: null, hk: null, tb: { ch: 0, pg: 0 }, gen: 0 };
   function tkEl(id) { return document.getElementById(id); }
   function tkHas(zh) { return !!(bgv.idx && bgv.idx.clips[bgKey("zh", zh)]); }
   function tkClipMs(zh) { var c = bgv.idx && bgv.idx.clips[bgKey("zh", zh)]; return c && c[3] ? c[3] : Array.from(String(zh || "")).length * 330 + 500; }
-  function tkStopAll() { tk.gen++; if (tvRecOn()) tvRecStop(true); tvStopPlay(); if (TVP && TVP.box && TVP.box.id !== "tv-body") TVP.destroy(); clearInterval(tk.tick); clearTimeout(tk.tmo); }
+  function tkStopAll() { tk.gen++; if (tvRecOn()) tvRecStop(true); tvStopPlay(); tvKillAll(); clearInterval(tk.tick); clearTimeout(tk.tmo); }
   var TK_TITLE = { hub: "말하기 교실", cm: "출퇴근 따라 말하기", rl: "역할 바꿔 말하기", "rl-play": "역할 바꿔 말하기", "rl-done": "역할 바꿔 말하기", hk: "HSK 말하기 시험형 연습", "hk-run": "HSK 말하기 시험형 연습", "hk-done": "HSK 말하기 시험형 연습", tb: "성조 그림 책", "tb-ch": "성조 그림 책", "tb-pg": "성조 그림 책", my: "내 목소리 녹음 비교" };
   function tkOpen(scr, fromOutside) {
     tkStopAll();
@@ -21860,7 +21976,7 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       ["hk", "考", "HSK 말하기 시험형 연습", "듣고 따라 하기 · 그림 · 주제 말하기", "#f1c676"], ["tb", "声", "성조 그림 책", "성조를 그림으로 보며 하나씩 연습", "#efd2c4"], ["my", "录", "내 목소리 녹음 비교", "녹음한 문장을 원어민과 번갈아 듣기", "#e8cfb0"]];
     tkSet("듣고 · 따라 하고 · 녹음해서 비교해요", 0);
     tkBody('<div class="tk-list">' + it.map(function (x) { return '<button type="button" class="bk-li tk-li" data-tk-go="' + x[0] + '"><span class="bk-ico" style="--c:' + x[4] + '" lang="zh-CN">' + x[1] + "</span><span><b>" + esc(x[2]) + "</b><small>" + esc(x[3]) + "</small></span></button>"; }).join("") + "</div>" +
-      '<p class="note">단어 카드, 말하기 연습, 회화, 문형 예문 등 말하기 화면마다 <b>📈 성조 그림</b> 버튼이 있어요. 누르면 내 목소리를 녹음해 원어민의 높낮이 그림과 겹쳐 보여 줘요. 녹음과 분석은 모두 이 폰 안에서만 해요.</p>');
+      '<p class="note">말하기 화면에서는 단어 카드 밑에 <b>성조 그림</b>이 바로 나와요. 화면 아래 버튼으로 원어민을 듣고, 녹음하고, 내 목소리를 원어민과 겹쳐 볼 수 있어요. 녹음과 분석은 모두 이 폰 안에서만 해요.</p>');
   }
   /* ---------- 출퇴근 따라 말하기 (자동학습 엔진 그대로) ---------- */
   var cm = { launch: false, resume: false };
@@ -22011,10 +22127,11 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       '<div class="tk-list">' + mine.map(function (m) {
         var l = m[0], k = m[1];
         return '<div class="tk-card"><b lang="zh-CN">' + esc(l.zh) + '</b><i class="pinyin">' + pinyinHTML(l.py || "") + "</i><small>" + esc(l.kr) + '</small><div class="tk-acts"><button type="button" class="tv-b" data-rl-nat="' + k + '">▶ 원어민</button>' +
-          (R.recs && R.recs[k] ? '<button type="button" class="tv-b" data-rl-mine="' + k + '">▶ 내 녹음</button>' : "") + tvBtn(l, "tv-b") + "</div></div>";
+          (R.recs && R.recs[k] ? '<button type="button" class="tv-b" data-rl-mine="' + k + '">▶ 내 녹음</button>' : "") + '</div><div class="tv-inl tv-slot" data-tvg="rl:' + k + '"></div></div>';
       }).join("") + "</div>" +
       '<button type="button" class="pr-pri pr-big" data-rl-swap>🔄 역할 바꿔서 다시 (' + esc("내가 " + d.roles[1 - me]) + ")</button>" +
       '<div class="pr-actions"><button type="button" data-rl-again>같은 역할 다시</button><button type="button" data-rl-list>다른 대화</button></div>');
+    mine.forEach(function (m) { tvGraphMount(tkEl("tk-body").querySelector('[data-tvg="rl:' + m[1] + '"]'), m[0], R.recs && R.recs[m[1]]); });
   }
   /* ---------- HSK 말하기 시험형 ---------- */
   var HK_LV = { lo: { t: "초급", hsk: "HSK 1–2", lv: [1, 2] }, mid: { t: "중급", hsk: "HSK 3–4", lv: [3, 4] }, hi: { t: "고급", hsk: "HSK 5–6 · 7~9", lv: [5, 7] } };
@@ -22126,12 +22243,18 @@ if (typeof module !== "undefined") module.exports = sdxMake;
         (t.k === "pic" ? '<img class="tk-thumb" alt="" src="' + esc(t.img) + '">' : '<b lang="zh-CN">' + esc(t.it.zh) + "</b><small>" + esc(t.it.kr || "") + "</small>") +
         '<details class="tk-model"><summary>모범 답안 보기</summary>' + m.map(function (x) { return '<p lang="zh-CN">' + esc(x.zh) + "</p>" + (x.kr ? "<small>" + esc(x.kr) + "</small>" : ""); }).join("") + "</details>" +
         '<div class="tk-acts">' + (t.blob ? '<button type="button" class="tv-b" data-hk-mine="' + i + '">▶ 내 답</button>' : '<span class="tk-none">' + (t.err ? "녹음 안 됨" : "답 없음") + "</span>") +
-        '<button type="button" class="tv-b" data-hk-model="' + i + '">▶ 모범 답안</button>' + ((t.k === "rep" || t.k === "read") ? tvBtn(t.it, "tv-b") : (m[0] && m[0].zh && Array.from(m[0].zh).length <= 40 ? tvBtn(m[0], "tv-b", "📈 모범 답 성조") : "")) + "</div>" +
+        '<button type="button" class="tv-b" data-hk-model="' + i + '">▶ 모범 답안</button></div>' + (hkGraphItem(t) ? '<div class="tv-inl tv-slot" data-tvg="hk:' + i + '"></div>' : "") +
         '<div class="opts tight tk-self">' + [[3, "잘했어요"], [2, "보통"], [1, "부족해요"]].map(function (g) { return '<button type="button" class="opt' + (t.self === g[0] ? " on" : "") + '" data-hk-self="' + i + ":" + g[0] + '">' + g[1] + "</button>"; }).join("") + "</div></div>";
     });
     h += '</div><p class="tk-total" id="hk-total"></p><div class="pr-actions"><button type="button" class="pr-pri" data-hk-again>다시 풀기</button><button type="button" data-hk-list>급수 고르기</button></div>';
     tkBody(h);
+    H.T.forEach(function (t, i) { var g = hkGraphItem(t); if (g) tvGraphMount(tkEl("tk-body").querySelector('[data-tvg="hk:' + i + '"]'), g, t.blob); });
     hkTotal();
+  }
+  function hkGraphItem(t) {
+    if (t.k === "rep" || t.k === "read") return t.it && t.it.zh ? t.it : null;
+    var m = t.model || [];
+    return m[0] && m[0].zh && Array.from(m[0].zh).length <= 40 ? m[0] : null;
   }
   function hkTotal() {
     var H = tk.hk, n = H.T.length, g = 0, c = 0;
@@ -22228,12 +22351,13 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     tvListRec().then(function (all) {
       if (tk.scr !== "my") return;
       tk.my = all;
-      if (!all.length) { tkBody('<div class="tk-tip"><b>아직 녹음이 없어요</b><p>말하기 화면의 📈 성조 그림 버튼, 역할 바꿔 말하기, 성조 그림 책에서 녹음하면 여기에 모여요.</p></div><button type="button" class="pr-pri pr-big" data-tk-go="tb">성조 그림 책 펼치기</button>'); return; }
+      if (!all.length) { tkBody('<div class="tk-tip"><b>아직 녹음이 없어요</b><p>말하기 화면의 🎙 녹음 버튼, 역할 바꿔 말하기, 성조 그림 책에서 녹음하면 여기에 모여요.</p></div><button type="button" class="pr-pri pr-big" data-tk-go="tb">성조 그림 책 펼치기</button>'); return; }
       tkSet(all.length + "개 · 항목마다 마지막 녹음 1개", 0);
       tkBody('<div class="tk-list">' + all.map(function (e, i) {
         var d = new Date(e.t);
-        return '<div class="tk-card"><b lang="zh-CN">' + esc(e.zh) + "</b><small>" + esc(e.kr || "") + " · " + (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + '</small><div class="tk-acts"><button type="button" class="tv-b" data-my-nat="' + i + '">▶ 원어민</button><button type="button" class="tv-b" data-my-mine="' + i + '">▶ 내 녹음</button><button type="button" class="tv-b" data-my-alt="' + i + '">🔁 번갈아</button>' + tvBtn(e, "tv-b") + '<button type="button" class="tv-b tk-del" data-my-del="' + i + '" aria-label="지우기">🗑</button></div></div>';
+        return '<div class="tk-card"><b lang="zh-CN">' + esc(e.zh) + "</b><small>" + esc(e.kr || "") + " · " + (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + '</small><div class="tk-acts"><button type="button" class="tv-b" data-my-nat="' + i + '">▶ 원어민</button><button type="button" class="tv-b" data-my-mine="' + i + '">▶ 내 녹음</button><button type="button" class="tv-b" data-my-alt="' + i + '">🔁 번갈아</button><button type="button" class="tv-b tk-del" data-my-del="' + i + '" aria-label="지우기">🗑</button></div><div class="tv-inl tv-slot" data-tvg="my:' + i + '"></div></div>';
       }).join("") + "</div>");
+      all.forEach(function (e, i) { tvGraphMount(tkEl("tk-body").querySelector('[data-tvg="my:' + i + '"]'), e, e.blob); });
     });
   }
   /* ---------- 클릭 ---------- */
@@ -22296,6 +22420,127 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     });
     window.__v76 = { open: tvOpen, close: tvClose, tk: tk, tkOpen: tkOpen, text: tvText, analyze: tvAnalyze, judge: tvJudgeAll, score: tvScore, rec: function () { return TVR; }, panel: function () { return TVP; }, list: tvListRec, tb: tbChapters, hk: hkBuild, rl: rlDialogs, cmSteps: cmSteps, cmCfg: cmCfg, decode: tvDecode, native: tvNatAnalysis };
   }
+  /* ----- v78: 책 쪽(단어·문장 학습) · 모의고사 말하기 · 출퇴근 따라 말하기 · 문형 카드에 성조 그래프를 바로 ----- */
+  var v78sd = { box: null, key: "" };
+  function v78StudySync() {
+    try {
+      var v = document.getElementById("view-study");
+      var on = state.view === "study" && v && v.classList.contains("sd-on") && sd.on;
+      var pg = on ? document.querySelectorAll("#sd-pager .dy-page")[sd.page] : null;
+      var slot = pg ? pg.querySelector(".wd-tv") : null;
+      if (slot && slot.offsetParent === null) slot = null;   /* 뜻이 먼저 나오는 방향: 정답을 보기 전에는 숨김 */
+      var it = on ? currentItem() : null;
+      if (!slot || !it || !it.zh) { if (v78sd.box) { tvInlineKill2(v78sd.box); v78sd.box = null; v78sd.key = ""; } return; }
+      var key = String(it.id || "") + "|" + it.zh + "|" + sd.page;
+      if (v78sd.box === slot && v78sd.key === key && slot.querySelector("canvas")) return;
+      if (v78sd.box && v78sd.box !== slot) tvInlineKill2(v78sd.box);
+      v78sd.box = slot; v78sd.key = key;
+      tvPanel(slot, { zh: it.zh, py: it.py || "", kr: it.kr || "", id: it.id || "" }, { inline: true });
+    } catch (eS) { if (window.console) console.error("v78 study", eS); }
+  }
+  function tvInlineKill2(box) { if (box) tvKillBox(box); tvDockSync(); }
+  var v78sdT = null;
+  function v78StudySoon() { clearTimeout(v78sdT); v78sdT = setTimeout(v78StudySync, 80); }
+  try { sd.onPage = function () { v78StudySoon(); }; } catch (eP) {}
+  var v78sdOnCard = sdOnCard;
+  sdOnCard = function () { var r = v78sdOnCard.apply(this, arguments); v78StudySoon(); return r; };
+  var v78sdReveal = sdReveal;
+  sdReveal = function () { var r = v78sdReveal.apply(this, arguments); v78StudySoon(); return r; };
+  var v78renderCard = renderCard;
+  renderCard = function () { var r = v78renderCard.apply(this, arguments); v78StudySoon(); return r; };
+
+  /* 모의고사 말하기 문제 */
+  var v78mk = { key: "" };
+  function v78MockSync() {
+    try {
+      var box = document.getElementById("mk-tv");
+      if (!box) return;
+      var sb = document.getElementById("mk-speakbox");
+      var q = mk.q && mk.q[mk.i];
+      var on = state.view === "mock" && sb && !sb.hidden && q && q.t === "sp";
+      var it = on ? { zh: q.hz || (q.w && q.w.zh) || "", py: q.py || (q.w && q.w.py) || "", kr: q.kr || (q.w && q.w.kr) || "" } : null;
+      if (!it || !it.zh) { if (v78mk.key) { tvInlineKill("mk-tv"); v78mk.key = ""; } return; }
+      var key = mk.i + "|" + it.zh;
+      if (v78mk.key === key && box.querySelector("canvas")) return;
+      v78mk.key = key;
+      tvInlineMount("mk-tv", it, {});
+    } catch (eM) { if (window.console) console.error("v78 mock", eM); }
+  }
+  var v78mkRender = mkRender;
+  mkRender = function () { var r = v78mkRender.apply(this, arguments); try { v78MockSync(); } catch (e) {} return r; };
+
+  /* 출퇴근 따라 말하기 (자동학습 화면을 같이 써요). 보통 자동학습에는 그래프를 두지 않아요 */
+  var v78ap = { key: "" };
+  function v78AutoSync() {
+    try {
+      var box = document.getElementById("ap-tv");
+      if (!box) return;
+      var it = auto.queue && auto.queue[auto.index];
+      var on = state.view === "autoplay" && cm.on && it && it.zh;
+      if (!on) { box.hidden = true; if (v78ap.key) { tvInlineKill("ap-tv"); v78ap.key = ""; } return; }
+      box.hidden = false;
+      var key = auto.index + "|" + it.zh;
+      if (v78ap.key === key && box.querySelector("canvas")) return;
+      v78ap.key = key;
+      tvInlineMount("ap-tv", it, {});
+    } catch (eA) { if (window.console) console.error("v78 auto", eA); }
+  }
+  var v78renderAutoItem = renderAutoItem;
+  renderAutoItem = function () { var r = v78renderAutoItem.apply(this, arguments); v78AutoSync(); return r; };
+
+  /* 문형 카드 (PatternStudy 가 따로 그려요) */
+  var v78pat = { zh: "" };
+  function v78PatSync() {
+    var box = document.getElementById("pat-tv");
+    if (!box) { v78pat.zh = ""; return; }
+    if (box.offsetParent === null) return;
+    var card = box.parentNode, z = card.querySelector(".zh");
+    var zh = z ? (z.textContent || "").trim() : "";
+    if (!zh) return;
+    if (v78pat.zh === zh && box.querySelector("canvas")) return;
+    v78pat.zh = zh;
+    var py = card.querySelector(".zh + div");
+    tvPanel(box, { zh: zh, py: py ? (py.textContent || "").trim() : "", kr: "", id: "" }, { inline: true });
+  }
+  try { new MutationObserver(function () { clearTimeout(v78pat.t); v78pat.t = setTimeout(v78PatSync, 80); }).observe(document.body, { childList: true, subtree: true }); } catch (eO2) {}
+  var v78ShowView = showView;
+  showView = function (name) { var r = v78ShowView.apply(this, arguments); setTimeout(function () { v78StudySync(); v78MockSync(); v78AutoSync(); v78VideoSync(); v78ChatSync(); tvDockSync(); }, 90); return r; };
+
+  /* 영상·노래: 가사 목록 위에 지금 줄의 성조 그래프 */
+  var v78vd = { key: "" };
+  function v78VideoSync() {
+    try {
+      var box = document.getElementById("vd-tv");
+      if (!box) return;
+      var v = vd.v, i = v && v.lines ? (vd.cur >= 0 ? vd.cur : 0) : -1, ln = i >= 0 ? v.lines[i] : null;
+      var on = state.view === "video" && ln && ln[2] && box.offsetParent !== null;
+      if (!on) { if (v78vd.key) { tvInlineKill("vd-tv"); v78vd.key = ""; } return; }
+      var key = i + "|" + ln[2];
+      if (v78vd.key === key && box.querySelector("canvas")) return;
+      v78vd.key = key;
+      tvInlineMount("vd-tv", { zh: ln[2], py: ln[3] || "", kr: ln[4] || "" }, {});
+    } catch (eV) { if (window.console) console.error("v78 video", eV); }
+  }
+  var v78vdSetCur = vdSetCur;
+  vdSetCur = function () { var r = v78vdSetCur.apply(this, arguments); v78VideoSync(); return r; };
+  var v78vdLines = vdRenderLines;
+  vdRenderLines = function () { var r = v78vdLines.apply(this, arguments); setTimeout(v78VideoSync, 50); return r; };
+
+  /* AI 회화: 모범 답 밑에 성조 그래프 */
+  function v78ChatSync() {
+    try {
+      var cv = document.getElementById("view-chat");
+      if (!cv || cv.classList.contains("hidden")) return;
+      document.querySelectorAll('#ct-log [data-tvg^="cm:"], #ct-log [data-tvg^="cp:"]').forEach(function (slot) {
+        if (slot.querySelector("canvas")) return;
+        var g = slot.getAttribute("data-tvg"), i = +g.slice(3), e = ct.log[i];
+        var m = g.charAt(1) === "p" ? (e && e.who === "p" ? e : null) : (e && e.m);
+        if (m && m.zh) tvGraphMount(slot, m, null);
+      });
+    } catch (eC) { if (window.console) console.error("v78 chat", eC); }
+  }
+  var v78ctRenderLog = ctRenderLog;
+  ctRenderLog = function () { var r = v78ctRenderLog.apply(this, arguments); v78ChatSync(); setTimeout(tvDockSync, 80); return r; };
   var v76Init0 = init;
   init = function () { v76Init0.apply(this, arguments); try { v76Init(); } catch (eV76) { if (window.console) console.error("v76", eV76); } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
