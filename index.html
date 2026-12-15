@@ -3676,7 +3676,7 @@ html:not(.memo-off) .grades{grid-template-columns:repeat(4,minmax(0,1fr))!import
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v80 · 2026-12-15</p>
+    <p class="app-ver" id="app-ver">중문 암기 v81 · 2026-12-15</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -7699,6 +7699,34 @@ function cleanSpeechText(text, isKo) {
     }
     return bgv.bufs["p:" + nm];
   }
+  /* v81: last resort before the phone voice: the same words with different punctuation / spacing / full-width characters
+     (e.g. "你真好。" vs "你真好！"). A '?' and a statement never match each other (intonation). */
+  function bgLooseNorm(t) {
+    var x = String(t || "");
+    try { x = x.normalize("NFKC"); } catch (e) {}
+    return x.toLowerCase().replace(/[\s\u3000，,。.！!？?、；;：:…·~～"'“”‘’「」『』（）()\[\]【】《》<>\-—_]/g, "");
+  }
+  function bgLooseFind(idx, lang, key) {
+    var L = bgv.loose;
+    if (!L || L.idx !== idx) {
+      L = bgv.loose = { idx: idx, map: {} };
+      Object.keys(idx.clips).forEach(function (kk) {
+        var t = kk.slice(2), id = kk.charAt(0) + (/[?？]\s*$/.test(t) ? "?" : "") + bgLooseNorm(t);
+        if (!L.map[id]) L.map[id] = kk;
+      });
+    }
+    var t0 = key.slice(2), id0 = key.charAt(0) + (/[?？]\s*$/.test(t0) ? "?" : "") + bgLooseNorm(t0);
+    return L.map[id0] || null;
+  }
+  function bgPrefetchTexts(list, max) {
+    if (!bgPackOn() || !cardClipWanted()) return;
+    bgLoadIndex().then(function (idx) {
+      if (!idx) return;
+      var want = {}, n = 0;
+      list.forEach(function (t) { var c = idx.clips[bgKey(t[0], t[1])]; if (c && !bgv.bufs[idx.files[c[0]]] && !want[c[0]] && n < (max || 6)) { want[c[0]] = 1; n++; } });
+      Object.keys(want).forEach(function (fi) { bgChunk(+fi); });
+    });
+  }
   function bgHasClip(lang, text) { return !!(bgPackOn() && bgv.idx && bgv.idx.clips[bgKey(lang, text)]); }
   function bgClip(lang, text, retried) {
     if (!bgPackOn()) return Promise.resolve(null);
@@ -7706,6 +7734,7 @@ function cleanSpeechText(text, isKo) {
       if (!idx) return null;
       var k = bgKey(lang, text), c = idx.clips[k];
       bgv.clipWhy = null;
+      if (!c) { var lk = bgLooseFind(idx, lang, k); if (lk) { k = lk; c = idx.clips[k]; bgv.looseN = (bgv.looseN || 0) + 1; } }
       if (!c) { bgv.clipWhy = "nokey"; return null; }
       var kbps = c[3] ? Math.round(c[2] * 8 / c[3] * 10) / 10 : 0, pk = idx.files[c[0]] || "";
       /* v58: the old (pre-v45) recordings were 16–24 kbps, the current ones 33.6–48.3 kbps: a clip below 29 kbps is never played */
@@ -8870,7 +8899,8 @@ function cleanSpeechText(text, isKo) {
     br.left = br.total;
     var bar = document.getElementById("br-bar");
     if (bar) bar.style.width = "100%";
-    try { speakText(koDeclarativeUtterance(q.kr || ""), { lang: "ko-KR" }); } catch (e) {}
+    try { koSpeak(q.kr || "", 1500); } catch (e) {}
+    try { bgPrefetchTexts(br.q.slice(br.i + 1, br.i + 7).map(function (x) { return ["ko", x.kr]; }), 3); } catch (e2) {}
     br.timer = setInterval(brTick, 100);
   }
   function brBegin() {
@@ -8880,6 +8910,7 @@ function cleanSpeechText(text, isKo) {
     document.getElementById("br-setup").hidden = true;
     document.getElementById("br-done").hidden = true;
     document.getElementById("br-play").hidden = false;
+    try { bgPrefetchTexts(br.q.slice(0, 6).map(function (x) { return ["ko", x.kr]; }), 3); } catch (e) {}
     brShow();
   }
   function brReveal() {
@@ -14776,7 +14807,7 @@ function cleanSpeechText(text, isKo) {
   function gsSpeak(zh, kr) {
     try {
       if (zh && /[\u3400-\u9fff]/.test(zh)) { prSpeak(zh); return; }
-      if (kr && typeof speakText === "function") { speakText(kr, { lang: "ko-KR" }); return; }
+      if (kr && typeof speakText === "function") { koSpeak(kr); return; }
       if (zh && typeof speakText === "function") speakText(zh, { lang: /[\uac00-\ud7a3]/.test(zh) ? "ko-KR" : "zh-CN" });
     } catch (e) {}
   }
@@ -18603,11 +18634,13 @@ if (typeof module !== "undefined") module.exports = sdxMake;
   function v2Speak(text, slow, onDone) {
     recSpeak(text, slow, onDone, cardClipWanted(), prSpeakPhone, "zh");
   }
-  /* v59: one-item recorded player shared by card 🔊, quiz, practice, songs, chat. A clip that is not ready within 1.5 s
-     (pack still downloading) is skipped for THIS tap (phone voice, small note); the pack keeps loading so the next tap is instant. */
+  /* v59: one-item recorded player shared by card 🔊, quiz, practice, songs, chat. A clip that is not ready in time
+     (pack still downloading) is skipped for THIS tap (phone voice, small note); the pack keeps loading so the next tap is instant.
+     v81: 1.5 s was too short on a slow mobile connection (a 0.5–1 MB pack): the phone voice came out although the recording existed.
+     Now 4 s, and a small "불러오는 중" note after 0.7 s so the wait is not silent. */
   function recStop() { v2Stop(); }
-  var REC_WAIT_MS = 1500;
-  function recSpeak(text, slow, onDone, wantClip, phone, lang) {
+  var REC_WAIT_MS = 4000;
+  function recSpeak(text, slow, onDone, wantClip, phone, lang, waitMs) {
     v2Stop();
     try { cancelSpeech(); } catch (e0) {}
     var tok = v2a.tok, fin = false, settled = false, timer = null;
@@ -18620,8 +18653,11 @@ if (typeof module !== "undefined") module.exports = sdxMake;
       phone(text, slow, done);
     };
     if (!wantClip) { fall(bgPackOn() ? "휴대폰 음성 설정" : "녹음 음성 허용 꺼짐", false); return; }
-    timer = setTimeout(function () { if (settled) return; settled = true; fall("녹음 음성을 받는 중이라 이번에는 휴대폰 음성", true); }, REC_WAIT_MS);
+    var wms = waitMs > 0 ? waitMs : REC_WAIT_MS, noteT = null;
+    timer = setTimeout(function () { clearTimeout(noteT); if (settled) return; settled = true; fall("녹음 음성을 받는 중이라 이번에는 휴대폰 음성", true); }, wms);
+    if (wms > 1800) noteT = setTimeout(function () { if (!settled && !fin && tok === v2a.tok) cardNote("녹음 음성을 불러오는 중…"); }, 700);
     bgClip(lang || "zh", text).then(function (c) {
+      clearTimeout(noteT);
       if (settled) return;   /* timed out: the clip stays cached for the next tap */
       settled = true; clearTimeout(timer);
       if (fin || tok !== v2a.tok) return;
@@ -18646,7 +18682,13 @@ if (typeof module !== "undefined") module.exports = sdxMake;
         var pr = el.play();
         if (pr && pr.catch) pr.catch(function () { fall("재생이 막혀 휴대폰 음성", true); });
       } catch (e2) { fall("재생 오류라 휴대폰 음성", true); }
-    }, function () { if (settled) return; settled = true; clearTimeout(timer); fall("녹음을 불러오지 못해 휴대폰 음성", true); });
+    }, function () { clearTimeout(noteT); if (settled) return; settled = true; clearTimeout(timer); fall("녹음을 불러오지 못해 휴대폰 음성", true); });
+  }
+  /* v81: Korean line (translation / prompt): the recorded Korean voice when there is one, else the phone's Korean voice */
+  function koSpeak(text, waitMs) {
+    var kr = String(text || "");
+    if (!kr.trim()) return;
+    recSpeak(kr, false, null, cardClipWanted(), function (t, sl, dn) { speakText(koDeclarativeUtterance(kr), { lang: "ko-KR" }, dn || null); }, "ko", waitMs);
   }
   /* small, unobtrusive note (bottom, fades out) + one line in the settings row */
   function cardNote(msg) {
