@@ -2413,6 +2413,19 @@ html[data-theme="dark"] .tv-ev,html[data-theme="dark"] .tv-ev-msg,html[data-them
 html[data-theme="dark"] .tv-ev-res,html[data-theme="dark"] .tv-ev-self{background:rgba(20,24,32,.8)}
 html[data-theme="dark"] .tv-ev-res .sp-heard-row,html[data-theme="dark"] .tv-ev-res .sp-heard-row small,html[data-theme="dark"] .tv-ev-res .sp-heard-row b,html[data-theme="dark"] .tv-ev-res .sp-legend,html[data-theme="dark"] .tv-ev-self p{color:#f3e9da}
 html[data-theme="dark"] .tv-ev-res .sp-fb.good{color:#86efac}html[data-theme="dark"] .tv-ev-res .sp-fb.mid{color:#fcd34d}html[data-theme="dark"] .tv-ev-res .sp-fb.bad,html[data-theme="dark"] .tv-ev-res .sp-fb.low{color:#fda4af}
+
+/* v80: 채점 버튼(다시·어려워요·알아요·쉬워요)은 한 줄에 4개, 버튼 글씨도 한 줄 (이름 · 간격) */
+.grades,#view-patterns .pat-grades{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+html:not(.memo-off) .grades{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.grades button,#view-patterns .pat-grades button{min-height:44px!important;height:auto;padding:4px 2px!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:13px!important;line-height:1.2;overflow:hidden}
+.grades button small,#view-patterns .pat-grades button small{display:inline!important;font-size:11px!important;font-weight:600;opacity:.85;white-space:nowrap}
+.grades button small::before,#view-patterns .pat-grades button small::before{content:"·";margin-right:3px;opacity:.8}
+@media (max-width:340px){
+  .grades{gap:4px!important}
+  .grades button,#view-patterns .pat-grades button{font-size:11.5px!important;gap:2px;padding:4px 1px!important}
+  .grades button small,#view-patterns .pat-grades button small{font-size:10px!important}
+  .grades button small::before,#view-patterns .pat-grades button small::before{margin-right:2px}
+}
 </style>
 </head>
 <body>
@@ -3663,7 +3676,7 @@ html[data-theme="dark"] .tv-ev-res .sp-fb.good{color:#86efac}html[data-theme="da
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v79 · 2026-12-15</p>
+    <p class="app-ver" id="app-ver">중문 암기 v80 · 2026-12-15</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -16339,7 +16352,7 @@ function cleanSpeechText(text, isKo) {
     while (L.length && L[L.length - 1].t === "") L.pop();
     if (L.length && L[L.length - 1].t === "---") L.pop();
     obsPush(L, "");
-    obsPush(L, "*중문암기 v79에서 자동 정리됨 · " + t + " " + tm + "*");
+    obsPush(L, "*중문암기 v80에서 자동 정리됨 · " + t + " " + tm + "*");
     return { lines: L, md: L.map(function (x) { return x.t; }).join("\n") + "\n", nW: words.length, nS: sents.length };
   }
   /* --- URI --- */
@@ -22063,6 +22076,48 @@ if (typeof module !== "undefined") module.exports = sdxMake;
     if (P.setEval) P.setEval(true);
     EV.timer = setTimeout(function () { EV.timer = null; if (gen === EV.gen) evFinish(false); }, evMaxMs(P) + 1500);
   }
+
+  /* ----- v80: 채점 버튼 한 줄 — 간격이 버튼보다 길면 글씨를 조금 줄이고, '곧 다시'는 '곧'으로 ----- */
+  (function () {
+    function v80Short(sm) {
+      if (!sm) return;
+      if (sm.textContent.trim() === "곧 다시") sm.textContent = "곧";
+    }
+    function v80Fit(btn) {
+      var sm = btn.querySelector("small"); if (!sm) return;
+      v80Short(sm);
+      btn.style.removeProperty("font-size"); sm.style.removeProperty("font-size");
+      if (!btn.offsetParent) return;
+      var cs = getComputedStyle(btn), base = parseFloat(cs.fontSize) || 13;
+      var avail = btn.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
+      for (var k = 0; k < 6; k++) {
+        var need = 0, kids = btn.childNodes;
+        var rg = document.createRange();
+        for (var i = 0; i < kids.length; i++) { rg.selectNodeContents(kids[i]); need += rg.getBoundingClientRect().width; }
+        var gap = parseFloat(cs.columnGap || cs.gap) || 0;
+        need += gap * Math.max(0, btn.children.length);
+        need += 7;   /* small::before "·" + margin */
+        if (need <= avail) break;
+        var cur = parseFloat(getComputedStyle(btn).fontSize) || base;
+        if (cur <= 9.5) break;
+        btn.style.setProperty("font-size", Math.max(9.5, cur - 0.5) + "px", "important");
+        sm.style.setProperty("font-size", Math.max(8.5, (parseFloat(getComputedStyle(sm).fontSize) || 11) - 0.5) + "px", "important");
+      }
+    }
+    function v80FitAll() {
+      var bs = document.querySelectorAll(".grades button, .pat-grades button");
+      for (var i = 0; i < bs.length; i++) { try { v80Fit(bs[i]); } catch (e) {} }
+    }
+    var t = null;
+    function v80Soon() { if (t) return; t = setTimeout(function () { t = null; v80FitAll(); }, 60); }
+    try {
+      new MutationObserver(v80Soon).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "disabled"] });
+    } catch (e) {}
+    window.addEventListener("resize", v80Soon);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(v80Soon);
+    v80Soon();
+    window.__v80Fit = v80FitAll;
+  })();
   /* ===== v76 말하기 교실 (view-talk): 출퇴근 따라 말하기 · 역할 바꿔 말하기 · HSK 말하기 시험형 · 성조 그림 책 · 내 녹음 ===== */
   var V76D = {"tb":[{"id":"t1","g":"ˉ","t":"1성 · 높고 평평하게","tip":"내 목소리에서 편하게 낼 수 있는 높은 음으로 시작해서 끝까지 같은 높이로 쭉 끌어요. 노래의 '솔~' 하고 길게 내는 느낌이에요.","items":[["妈","mā","엄마"],["八","bā","여덟"],["飞","fēi","날다"],["天","tiān","하늘, 날"],["书","shū","책"],["高","gāo","높다"],["喝","hē","마시다"],["开","kāi","열다"]]},{"id":"t2","g":"ˊ","t":"2성 · 아래에서 위로","tip":"중간 높이에서 시작해 끝을 쭉 올려요. 한국어로 놀라서 \"네?\" 하고 되물을 때처럼 끝이 올라가요.","items":[["麻","má","삼, 저리다"],["来","lái","오다"],["茶","chá","차"],["学","xué","배우다"],["人","rén","사람"],["白","bái","하얗다"],["钱","qián","돈"],["门","mén","문"]]},{"id":"t3","g":"ˇ","t":"3성 · 낮게 내렸다가","tip":"낮게 내려가서 바닥을 찍고, 혼자 말할 때는 끝을 살짝 올려요. 핵심은 '낮게'예요. 올리는 부분보다 낮은 부분을 길게 내세요.","items":[["马","mǎ","말"],["好","hǎo","좋다"],["我","wǒ","나"],["你","nǐ","너"],["水","shuǐ","물"],["买","mǎi","사다"],["有","yǒu","있다"],["小","xiǎo","작다"]]},{"id":"t4","g":"ˋ","t":"4성 · 위에서 아래로 뚝","tip":"가장 높은 곳에서 시작해 아래로 짧고 세게 떨어뜨려요. 단호하게 \"안 돼!\" 할 때의 느낌이에요.","items":[["骂","mà","욕하다"],["去","qù","가다"],["大","dà","크다"],["是","shì","~이다"],["看","kàn","보다"],["四","sì","넷"],["卖","mài","팔다"],["爱","ài","사랑하다"]]},{"id":"t5","g":"·","t":"경성 · 짧고 가볍게","tip":"경성은 정해진 높이가 없어요. 앞 글자에 붙어서 짧고 가볍게 내요. 앞이 1·2·4성이면 낮게, 3성이면 약간 높게 들려요.","items":[["妈妈","māma","엄마"],["爸爸","bàba","아빠"],["哥哥","gēge","형, 오빠"],["姐姐","jiějie","언니, 누나"],["谢谢","xièxie","고맙습니다"],["朋友","péngyou","친구"],["桌子","zhuōzi","탁자"],["你好吗？","nǐ hǎo ma?","잘 지내요?"]]},{"id":"tc","g":"四","t":"네 성조 한 번에 비교","tip":"같은 소리를 네 가지 높낮이로 말해 봐요. 그림의 선 모양이 1성 ─, 2성 ／, 3성 ∨, 4성 ＼ 처럼 나오면 성공이에요.","items":[["妈","mā","엄마"],["麻","má","삼, 저리다"],["马","mǎ","말"],["骂","mà","욕하다"],["八","bā","여덟"],["拔","bá","뽑다"],["把","bǎ","~을/를 (손잡이)"],["爸","bà","아빠"],["汤","tāng","국, 탕"],["糖","táng","사탕, 설탕"],["躺","tǎng","눕다"],["烫","tàng","뜨겁다"]]},{"id":"p1","g":"一","t":"성조 짝 ① 1성으로 시작","tip":"앞 글자 1성은 높게 유지하고, 뒤 글자의 모양을 또렷하게 내 보세요. 두 글자를 한 덩어리로 이어서 말해요.","items":[["飞机","fēijī","비행기 (1+1)"],["今天","jīntiān","오늘 (1+1)"],["中国","Zhōngguó","중국 (1+2)"],["欢迎","huānyíng","환영하다 (1+2)"],["铅笔","qiānbǐ","연필 (1+3)"],["机场","jīchǎng","공항 (1+3)"],["工作","gōngzuò","일하다 (1+4)"],["音乐","yīnyuè","음악 (1+4)"],["他们","tāmen","그들 (1+경성)"],["衣服","yīfu","옷 (1+경성)"]]},{"id":"p2","g":"二","t":"성조 짝 ② 2성으로 시작","tip":"앞 글자 2성은 끝까지 올린 뒤에 다음 글자로 넘어가요. 2성이 짧게 끊기면 1성처럼 들려요.","items":[["昨天","zuótiān","어제 (2+1)"],["明天","míngtiān","내일 (2+1)"],["学习","xuéxí","공부하다 (2+2)"],["银行","yínháng","은행 (2+2)"],["苹果","píngguǒ","사과 (2+3)"],["牛奶","niúnǎi","우유 (2+3)"],["学校","xuéxiào","학교 (2+4)"],["同事","tóngshì","동료 (2+4)"],["朋友","péngyou","친구 (2+경성)"],["时候","shíhou","때 (2+경성)"]]},{"id":"p3","g":"三","t":"성조 짝 ③ 3성으로 시작","tip":"3성 뒤에 다른 글자가 오면 '반3성'이에요. 낮게만 누르고 올리지 않아요. 3성 두 개가 이어지면 앞 글자는 2성처럼 말해요.","items":[["老师","lǎoshī","선생님 (3+1)"],["北京","Běijīng","베이징 (3+1)"],["美国","Měiguó","미국 (3+2)"],["旅游","lǚyóu","여행하다 (3+2)"],["你好","nǐ hǎo","안녕하세요 (3+3 → 2+3)"],["水果","shuǐguǒ","과일 (3+3 → 2+3)"],["考试","kǎoshì","시험 (3+4)"],["比赛","bǐsài","경기 (3+4)"],["姐姐","jiějie","언니, 누나 (3+경성)"],["喜欢","xǐhuan","좋아하다 (3+경성)"]]},{"id":"p4","g":"四","t":"성조 짝 ④ 4성으로 시작","tip":"앞 글자 4성은 높은 데서 시작해 떨어지되, 뒤 글자가 4성이면 앞은 덜 떨어뜨리고 뒤를 더 크게 떨어뜨려요.","items":[["面包","miànbāo","빵 (4+1)"],["汽车","qìchē","자동차 (4+1)"],["去年","qùnián","작년 (4+2)"],["问题","wèntí","문제 (4+2)"],["电脑","diànnǎo","컴퓨터 (4+3)"],["地铁","dìtiě","지하철 (4+3)"],["再见","zàijiàn","안녕히 가세요 (4+4)"],["电视","diànshì","텔레비전 (4+4)"],["爸爸","bàba","아빠 (4+경성)"],["谢谢","xièxie","고맙습니다 (4+경성)"]]},{"id":"s3","g":"变","t":"3성 변조 · 반3성","tip":"3성+3성은 앞을 2성으로 바꿔 말해요 (你好 → ní hǎo). 3성 뒤에 1·2·4성이나 경성이 오면 낮게 누르기만 하는 반3성이에요. 그림의 회색 띠는 바뀐 성조로 그려져요.","items":[["你好","nǐ hǎo","안녕하세요"],["很好","hěn hǎo","아주 좋아요"],["可以","kěyǐ","~해도 된다"],["洗澡","xǐzǎo","목욕하다"],["我也很好。","wǒ yě hěn hǎo.","저도 잘 지내요."],["好吃","hǎochī","맛있다 (반3성)"],["很忙","hěn máng","바쁘다 (반3성)"],["很累","hěn lèi","피곤하다 (반3성)"]]},{"id":"s1","g":"一","t":"一 변조","tip":"一는 혼자 말하거나 숫자·순서(第一)일 때 1성이에요. 뒤에 4성(경성 个 포함)이 오면 2성, 1·2·3성이 오면 4성으로 바뀌어요.","items":[["一","yī","하나"],["第一","dì yī","첫 번째"],["一天","yì tiān","하루"],["一年","yì nián","1년"],["一起","yìqǐ","함께"],["一个","yí ge","한 개"],["一样","yíyàng","같다"],["一下","yíxià","좀, 한번"]]},{"id":"s2","g":"不","t":"不 변조","tip":"不는 원래 4성이에요. 뒤에 4성이 오면 2성(bú)으로 바뀌어요. 1·2·3성 앞에서는 그대로 4성이에요.","items":[["不","bù","아니다"],["不吃","bù chī","안 먹다"],["不来","bù lái","안 오다"],["不好","bù hǎo","좋지 않다"],["不是","bú shì","~가 아니다"],["不去","bú qù","안 가다"],["不对","bú duì","틀리다"],["不客气","bú kèqi","천만에요"]]}],"hk":{"qa":[["你叫什么名字？","Nǐ jiào shénme míngzi?","이름이 뭐예요?","我叫金美英。","Wǒ jiào Jīn Měiyīng.","저는 김미영이에요."],["你是哪国人？","Nǐ shì nǎ guó rén?","어느 나라 사람이에요?","我是韩国人。","Wǒ shì Hánguó rén.","저는 한국 사람이에요."],["你今年多大？","Nǐ jīnnián duō dà?","올해 몇 살이에요?","我今年三十岁。","Wǒ jīnnián sānshí suì.","저는 올해 서른 살이에요."],["你家有几口人？","Nǐ jiā yǒu jǐ kǒu rén?","가족이 몇 명이에요?","我家有四口人。","Wǒ jiā yǒu sì kǒu rén.","우리 가족은 네 명이에요."],["你喜欢喝什么？","Nǐ xǐhuan hē shénme?","무엇을 마시는 걸 좋아해요?","我喜欢喝咖啡。","Wǒ xǐhuan hē kāfēi.","저는 커피 마시는 걸 좋아해요."],["今天星期几？","Jīntiān xīngqī jǐ?","오늘은 무슨 요일이에요?","今天星期二。","Jīntiān xīngqī'èr.","오늘은 화요일이에요."],["你每天几点起床？","Nǐ měi tiān jǐ diǎn qǐchuáng?","매일 몇 시에 일어나요?","我每天七点起床。","Wǒ měi tiān qī diǎn qǐchuáng.","저는 매일 7시에 일어나요."],["你怎么去公司？","Nǐ zěnme qù gōngsī?","회사에 어떻게 가요?","我坐地铁去公司。","Wǒ zuò dìtiě qù gōngsī.","저는 지하철을 타고 회사에 가요."],["你周末做什么？","Nǐ zhōumò zuò shénme?","주말에 뭐 해요?","周末我在家看书。","Zhōumò wǒ zài jiā kàn shū.","주말에는 집에서 책을 읽어요."],["你会说汉语吗？","Nǐ huì shuō Hànyǔ ma?","중국어 할 줄 알아요?","我会说一点儿汉语。","Wǒ huì shuō yìdiǎnr Hànyǔ.","중국어를 조금 할 줄 알아요."]],"topic":{"lo":[["请介绍一下你自己。","Qǐng jièshào yíxià nǐ zìjǐ.","자기소개를 해 보세요.","大家好！我叫金美英，我是韩国人。我今年三十岁，是公司职员。我喜欢看电影，也喜欢学习汉语。认识你们很高兴！","여러분 안녕하세요! 저는 김미영이고 한국 사람이에요. 올해 서른 살이고 회사원이에요. 영화 보는 걸 좋아하고 중국어 공부도 좋아해요. 만나서 반가워요!"],["说一说你的家。","Shuō yi shuō nǐ de jiā.","가족에 대해 말해 보세요.","我家有四口人：爸爸、妈妈、哥哥和我。爸爸是医生，妈妈是老师。哥哥在北京工作。我很爱我的家。","우리 가족은 네 명이에요. 아빠, 엄마, 오빠 그리고 저예요. 아빠는 의사이고 엄마는 선생님이에요. 오빠는 베이징에서 일해요. 저는 우리 가족을 아주 사랑해요."],["你喜欢吃什么？","Nǐ xǐhuan chī shénme?","무엇을 먹는 걸 좋아해요?","我喜欢吃中国菜，特别是饺子。周末我常常和朋友一起去饭馆吃饭。我也喜欢喝茶。","저는 중국 음식을 좋아하는데, 특히 만두를 좋아해요. 주말에는 자주 친구와 함께 식당에 가서 밥을 먹어요. 차 마시는 것도 좋아해요."]],"mid":[["你周末一般做什么？请说一说。","Nǐ zhōumò yìbān zuò shénme? Qǐng shuō yi shuō.","주말에 보통 무엇을 하는지 말해 보세요.","我周末一般比较轻松。星期六上午我会去公园跑步，下午跟朋友见面，一起喝咖啡、聊天。星期天我喜欢在家做饭、看书，有时候也会看一部电影。这样，下个星期我就有精神工作了。","저는 주말에 보통 비교적 여유롭게 지내요. 토요일 오전에는 공원에 가서 달리기를 하고, 오후에는 친구를 만나 커피를 마시며 이야기해요. 일요일에는 집에서 요리하고 책 읽는 걸 좋아하고, 가끔 영화도 한 편 봐요. 그러면 다음 주에 힘내서 일할 수 있어요."],["你最喜欢哪个季节？为什么？","Nǐ zuì xǐhuan nǎge jìjié? Wèi shénme?","가장 좋아하는 계절과 그 이유를 말해 보세요.","我最喜欢秋天。秋天的天气不冷也不热，非常舒服。公园里的树叶变成了红色和黄色，特别漂亮。秋天还有很多好吃的水果。所以每到秋天，我都喜欢出去走走。","저는 가을을 가장 좋아해요. 가을 날씨는 춥지도 덥지도 않아서 아주 편해요. 공원의 나뭇잎이 빨갛고 노랗게 물들어 정말 예뻐요. 가을에는 맛있는 과일도 많아요. 그래서 가을이 되면 늘 밖에 나가 걷는 걸 좋아해요."],["学汉语的时候，你觉得什么最难？","Xué Hànyǔ de shíhou, nǐ juéde shénme zuì nán?","중국어를 배울 때 무엇이 가장 어렵다고 생각하나요?","我觉得学汉语最难的是声调。有时候我说的话中国人听不懂，就是因为声调不对。所以我每天都听录音，跟着读，还把自己的声音录下来比较。现在我的发音比以前好多了。","저는 중국어를 배울 때 성조가 가장 어렵다고 생각해요. 가끔 제 말을 중국 사람이 못 알아듣는데, 성조가 틀렸기 때문이에요. 그래서 매일 녹음을 듣고 따라 읽고, 제 목소리를 녹음해서 비교도 해요. 지금은 발음이 예전보다 훨씬 좋아졌어요."]],"hi":[["你认为手机给我们的生活带来了哪些影响？","Nǐ rènwéi shǒujī gěi wǒmen de shēnghuó dài lái le nǎxiē yǐngxiǎng?","휴대폰이 우리 생활에 어떤 영향을 주었다고 생각하나요?","我认为手机给我们的生活带来了很大的变化。一方面，手机让生活变得更方便了，我们可以随时联系家人和朋友，还可以在网上购物、学习和工作。另一方面，很多人花太多时间看手机，跟身边的人交流反而少了，对身体健康也不好。所以，我觉得我们应该合理地使用手机，让它成为生活的帮手，而不是让它控制我们的生活。","저는 휴대폰이 우리 생활에 큰 변화를 가져왔다고 생각해요. 한편으로 휴대폰 덕분에 생활이 더 편리해져서 언제든 가족과 친구에게 연락하고 인터넷으로 쇼핑, 공부, 일도 할 수 있어요. 다른 한편으로 많은 사람이 휴대폰을 너무 오래 봐서 오히려 주변 사람과의 대화가 줄고 건강에도 좋지 않아요. 그래서 휴대폰을 합리적으로 써서 생활의 도우미로 삼아야지, 휴대폰이 우리 생활을 지배하게 해서는 안 된다고 생각해요."],["如果有一个月的假期，你打算怎么安排？","Rúguǒ yǒu yí ge yuè de jiàqī, nǐ dǎsuàn zěnme ānpái?","한 달 휴가가 생긴다면 어떻게 보낼 계획인가요?","如果有一个月的假期，我想先花一个星期好好休息，睡个懒觉，陪陪家人。然后，我打算去中国旅行两个星期，去北京、西安和成都，一边欣赏风景，一边练习汉语。最后一个星期，我会整理旅行的照片，总结这次的收获，为新的工作做好准备。","한 달 휴가가 생긴다면 먼저 일주일은 푹 쉬면서 늦잠도 자고 가족과 시간을 보내고 싶어요. 그다음 2주 동안은 중국에 가서 베이징, 시안, 청두를 여행하며 풍경도 감상하고 중국어도 연습할 계획이에요. 마지막 일주일에는 여행 사진을 정리하고 이번에 얻은 것을 돌아보며 새 일을 준비하겠어요."],["你觉得学习外语最重要的是什么？","Nǐ juéde xuéxí wàiyǔ zuì zhòngyào de shì shénme?","외국어 공부에서 가장 중요한 것은 무엇이라고 생각하나요?","我觉得学习外语最重要的是坚持和敢于开口。很多人学了很多年外语，却不敢说，因为怕说错。其实，说错并不可怕，每一次错误都是进步的机会。另外，每天坚持听和说，哪怕只有二十分钟，时间长了也会有明显的效果。所以，我每天都会花一些时间练习口语。","저는 외국어 공부에서 가장 중요한 것은 꾸준함과 용기 있게 입을 여는 것이라고 생각해요. 많은 사람이 외국어를 여러 해 배우고도 틀릴까 봐 말을 못 해요. 사실 틀리는 건 전혀 무섭지 않고, 실수 하나하나가 발전의 기회예요. 또 하루 20분이라도 매일 꾸준히 듣고 말하면 시간이 지나 분명한 효과가 있어요. 그래서 저는 매일 시간을 내서 말하기를 연습해요."]]}}};
   var tk = { scr: "hub", entry: "hub", rl: null, hk: null, tb: { ch: 0, pg: 0 }, gen: 0 };
