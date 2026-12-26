@@ -3686,7 +3686,7 @@ html:not(.memo-off) .grades{grid-template-columns:repeat(4,minmax(0,1fr))!import
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v83 · 2026-12-26</p>
+    <p class="app-ver" id="app-ver">중문 암기 v84 · 2026-12-26</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -12727,19 +12727,22 @@ function cleanSpeechText(text, isKo) {
       ctx.restore();
       return;
     }
+    var prevX = pts[0].x * w, prevY = pts[0].y * h;
     for (var i = 1; i < pts.length; i++) {
       var a = pts[i - 1], b = pts[i];
       var ax = a.x * w, ay = a.y * h, bx = b.x * w, by = b.y * h;
+      var midX = (ax + bx) / 2, midY = (ay + by) / 2;
       ctx.beginPath();
       ctx.lineWidth = s.width * (((a.p || 1) + (b.p || 1)) / 2);
-      if (i === 1) ctx.moveTo(ax, ay);
-      else ctx.moveTo((ax + bx) / 2, (ay + by) / 2);
-      if (i === 1 && pts.length === 2) ctx.lineTo(bx, by);
-      else if (i === 1) ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
-      else if (i === pts.length - 1) {
+      ctx.moveTo(prevX, prevY);
+      if (i === pts.length - 1) {
         ctx.quadraticCurveTo(ax, ay, bx, by);
+        prevX = bx;
+        prevY = by;
       } else {
-        ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2);
+        ctx.quadraticCurveTo(ax, ay, midX, midY);
+        prevX = midX;
+        prevY = midY;
       }
       ctx.stroke();
     }
