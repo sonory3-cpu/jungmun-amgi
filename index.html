@@ -605,6 +605,10 @@ html.hw-on body,body.hw-on #app{
 .hw-pic img,.hw-pic .pic-emoji,.hw-pic .pic-plate{width:100%;height:100%;object-fit:cover;font-size:36px;display:grid;place-items:center}
 .hw-word-meta{flex:1;min-width:0}
 .hw-word-zh{font-size:1.45rem;font-weight:800;line-height:1.2;font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+.hw-word-zh.masked{color:transparent;background:var(--bg2);border-radius:8px;padding:0 12px;display:inline-block;user-select:none;cursor:pointer;position:relative}
+.hw-word-zh.masked::after{content:"눌러서 한자 보기";color:var(--muted);font-size:.78rem;font-weight:700;position:absolute;inset:0;display:grid;place-items:center}
+.hw-tab.masked{color:transparent;position:relative}
+.hw-tab.masked::after{content:attr(data-hw-num);color:var(--muted);font-size:.95rem;position:absolute;inset:0;display:grid;place-items:center}
 .hw-word-py{font-size:1.05rem;font-weight:650;margin-top:1px}
 .hw-word-kr{font-size:.95rem;color:var(--muted);margin-top:1px;word-break:keep-all}
 .hw-word .speak,.hw-speak-word{flex:0 0 44px;width:44px;height:44px;border-radius:14px;background:var(--brand-soft);border:0;font-size:18px;display:grid;place-items:center;position:static}
@@ -2750,7 +2754,7 @@ html:not(.memo-off) .grades{grid-template-columns:repeat(4,minmax(0,1fr))!import
     </div>
     <div id="wr-list-box">
       <div class="pr-chips" id="wr-filter"></div>
-      <div class="pr-actions"><button type="button" class="pr-pri" id="wr-start">복습 시작</button><button type="button" id="wr-sort">많이 틀린 순</button><button type="button" id="wr-clear">모두 비우기</button></div>
+      <div class="pr-actions"><button type="button" class="pr-pri" id="wr-start">복습 시작</button><button type="button" id="wr-write">✍️ 손글씨</button><button type="button" id="wr-sort">많이 틀린 순</button><button type="button" id="wr-clear">모두 비우기</button></div>
       <p class="note">카드에서 '다시'·'어려워요'로 채점한 것, 퀴즈·받아쓰기·성조·모의고사에서 틀린 것이 모여요. 복습에서 2번 연속 맞히면 노트에서 빠져요. 두 폰 동기화를 켜면 함께 맞춰져요.</p>
       <div id="wr-list" class="pr-list"></div>
     </div>
@@ -3548,10 +3552,15 @@ html:not(.memo-off) .grades{grid-template-columns:repeat(4,minmax(0,1fr))!import
     <div class="hw-toolbar" id="hw-anim-row">
       <button type="button" id="hw-play">재생 · 다시</button>
     </div>
+    <div class="hw-toolbar" id="hw-quiz-row" hidden>
+      <button type="button" id="hw-hint">💡 획 힌트</button>
+      <button type="button" id="hw-mask" aria-pressed="false">🙈 한자 가리기</button>
+    </div>
     <div class="hw-toolbar" id="hw-free-row" hidden>
       <button type="button" id="hw-free-undo">실행 취소</button>
       <button type="button" id="hw-free-clear">지우기</button>
       <button type="button" id="hw-free-guide" class="on" aria-pressed="true">안내 글자 켜짐</button>
+      <button type="button" id="hw-free-mask" aria-pressed="false">🙈 한자 가리기</button>
     </div>
     <div class="hw-meta-row">
       <span id="hw-stroke-n"></span>
@@ -3565,8 +3574,9 @@ html:not(.memo-off) .grades{grid-template-columns:repeat(4,minmax(0,1fr))!import
       </div>
     </div>
     <div class="hw-toolbar">
+      <button type="button" id="hw-prev">← 이전</button>
       <button type="button" id="hw-replay">다시</button>
-      <button type="button" id="hw-next">다음</button>
+      <button type="button" id="hw-next">다음 →</button>
     </div>
     <div id="hw-complete" class="hidden">
       <p>잘했어요! 다음 글자로 가 볼까요?</p>
@@ -3676,7 +3686,7 @@ html:not(.memo-off) .grades{grid-template-columns:repeat(4,minmax(0,1fr))!import
       <div class="study-meta"><b>설정</b><p>학습 · 화면 · 동기화</p></div>
     </div>
     <div id="bk-set-box"></div>
-    <p class="app-ver" id="app-ver">중문 암기 v82 · 2026-12-26</p>
+    <p class="app-ver" id="app-ver">중문 암기 v83 · 2026-12-26</p>
   </section>
   <nav id="bk-tabs" class="bk-only" role="tablist" aria-label="메인 탭">
     <button type="button" role="tab" data-tab="home" class="on"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7v8.5a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg></i>홈</button>
@@ -11620,6 +11630,23 @@ function cleanSpeechText(text, isKo) {
     if (el) el.classList.toggle("hidden", !on);
     if (on) hwSetMsg("잘했어요!", "ok");
   }
+  function hwIsMasked() {
+    return !!(hw.mask && !hw.completed && (hw.mode === "quiz" || hw.mode === "trace" || hw.mode === "free"));
+  }
+  function hwUpdateMaskUI() {
+    var on = hwIsMasked();
+    var zh = document.getElementById("hw-word-zh");
+    if (zh) zh.classList.toggle("masked", on);
+    var tabs = document.querySelectorAll("#hw-tabs .hw-tab");
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle("masked", on);
+    ["hw-mask", "hw-free-mask"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) return;
+      b.classList.toggle("on", !!hw.mask);
+      b.setAttribute("aria-pressed", hw.mask ? "true" : "false");
+      b.textContent = hw.mask ? "👀 한자 보이기" : "🙈 한자 가리기";
+    });
+  }
   function hwUpdateTabs() {
     var box = document.getElementById("hw-tabs");
     if (!box) return;
@@ -11632,8 +11659,10 @@ function cleanSpeechText(text, isKo) {
       b.className = "hw-tab" + (i === hw.charIndex ? " on" : "");
       b.textContent = hw.chars[i];
       b.setAttribute("data-hw-char", String(i));
+      b.setAttribute("data-hw-num", String(i + 1));
       box.appendChild(b);
     }
+    hwUpdateMaskUI();
   }
   function hwUpdateModes() {
     var btns = document.querySelectorAll("[data-hw-mode]");
@@ -11648,8 +11677,11 @@ function cleanSpeechText(text, isKo) {
     document.getElementById("hw-speed-row").hidden = hw.mode !== "animate";
     document.getElementById("hw-free-row").hidden = hw.mode !== "free";
     document.getElementById("hw-anim-row").hidden = hw.mode !== "animate";
+    var qrow = document.getElementById("hw-quiz-row");
+    if (qrow) qrow.hidden = hw.mode !== "trace" && hw.mode !== "quiz";
     var canvas = document.getElementById("hw-canvas");
     if (canvas) canvas.classList.toggle("hidden", hw.mode !== "free");
+    hwUpdateMaskUI();
   }
   function hwUpdateMeta() {
     var item = hw.item;
@@ -11674,6 +11706,9 @@ function cleanSpeechText(text, isKo) {
     try { renderPic(document.getElementById("hw-pic"), item, item.words ? "sent" : "word"); } catch (e) {}
     var pic = document.getElementById("hw-pic");
     if (pic) pic.classList.add("hw-pic");
+    var prevBtn = document.getElementById("hw-prev");
+    if (prevBtn) prevBtn.disabled = hw.itemIndex <= 0 && hw.charIndex <= 0;
+    hwUpdateMaskUI();
   }
   function hwOptions(extra) {
     var size = hwBoardSize();
@@ -11766,6 +11801,9 @@ function cleanSpeechText(text, isKo) {
         hw.strokeNum = hw.strokeTotal;
         hwSetStrokeLabel();
         hwShowComplete(true);
+        hwUpdateMaskUI();
+        var ch = hwCurrentChar();
+        if (ch && typeof speak === "function") { try { speak(ch); } catch (e) {} }
       }
     });
   }
@@ -11817,6 +11855,13 @@ function cleanSpeechText(text, isKo) {
     function stroke(pts) {
       var i;
       if (!pts || pts.length < 1) return;
+      if (pts.length === 1) {
+        ctx.beginPath();
+        ctx.fillStyle = col.drawingColor;
+        ctx.arc(pts[0].x * dpr, pts[0].y * dpr, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
       ctx.beginPath();
       ctx.moveTo(pts[0].x * dpr, pts[0].y * dpr);
       for (i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x * dpr, pts[i].y * dpr);
@@ -12097,7 +12142,8 @@ function cleanSpeechText(text, isKo) {
     hw.item = hw.items[hw.itemIndex];
     hw.chars = hanziChars(hw.item.zh);
     hw.charIndex = 0;
-    hw.mode = opts.mode || "animate";
+    var savedMode = state.settings && state.settings.hwMode;
+    hw.mode = opts.mode || (savedMode === "trace" || savedMode === "quiz" || savedMode === "free" || savedMode === "animate" ? savedMode : "animate");
     showView("write");
     document.body.classList.add("hw-on");
     hwShowChar();
@@ -12110,6 +12156,9 @@ function cleanSpeechText(text, isKo) {
       showView("study");
     } else if (back === "autoplay") {
       showView("autoplay");
+    } else if (back === "wrong") {
+      if (typeof openWrong === "function") openWrong();
+      else showView("wrong");
     } else {
       showView("home");
       if (typeof renderHome === "function") renderHome();
@@ -12239,8 +12288,32 @@ function cleanSpeechText(text, isKo) {
       var t = e.target.closest("[data-hw-mode]");
       if (!t) return;
       hw.mode = t.getAttribute("data-hw-mode");
+      if (state.settings) { state.settings.hwMode = hw.mode; save(); }
       hwApplyMode();
     });
+    var hintBtn = document.getElementById("hw-hint");
+    if (hintBtn) hintBtn.addEventListener("click", function () {
+      if (!hw.writer || hw.completed || (hw.mode !== "trace" && hw.mode !== "quiz")) return;
+      if (hw.strokeNum < hw.strokeTotal && typeof hw.writer.highlightStroke === "function") {
+        hw.writer.highlightStroke(hw.strokeNum);
+        hwSetMsg("힌트: " + (hw.strokeNum + 1) + "번째 획을 확인해 보세요.", "hint");
+      }
+    });
+    function hwToggleMask() {
+      hw.mask = !hw.mask;
+      hwUpdateMaskUI();
+    }
+    ["hw-mask", "hw-free-mask"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.addEventListener("click", hwToggleMask);
+    });
+    var zhWordEl = document.getElementById("hw-word-zh");
+    if (zhWordEl) zhWordEl.addEventListener("click", function () {
+      if (this.classList.contains("masked")) this.classList.remove("masked");
+      else if (hwIsMasked()) this.classList.add("masked");
+    });
+    var prevBtn = document.getElementById("hw-prev");
+    if (prevBtn) prevBtn.addEventListener("click", function () { hwPrev(); });
     document.getElementById("hw-speed-row").addEventListener("click", function (e) {
       var t = e.target.closest("[data-hw-speed]");
       if (!t) return;
@@ -12993,6 +13066,8 @@ function cleanSpeechText(text, isKo) {
     prEl("wr-sub").textContent = total ? (list.length < total ? list.length + " / " + total + "개" : total + "개") + " · 2번 연속 맞히면 졸업" : "비어 있어요";
     prEl("wr-fill").style.width = "0%";
     prEl("wr-start").disabled = !list.length;
+    var wrWriteBtn = prEl("wr-write");
+    if (wrWriteBtn) wrWriteBtn.disabled = !list.some(function (e) { return e && hanziChars(e.zh).length; });
     prEl("wr-clear").disabled = !list.length;
     var box = prEl("wr-list");
     if (!list.length) {
@@ -13411,6 +13486,7 @@ function cleanSpeechText(text, isKo) {
     }
     cv.addEventListener("pointerdown", function (ev) {
       var typ = palmType(ev);
+      if (typ === "mouse" && ev.button != null && ev.button !== 0) return;
       if (typ === "pen") {
         if (P.down && P.touch) dcUndoTouch();
         palmPenDown("dc-pad", ev.pointerId);
@@ -13420,6 +13496,9 @@ function cleanSpeechText(text, isKo) {
       if (!cv.width || cv.width !== Math.round(cv.getBoundingClientRect().width * P.dpr)) fit();
       try { P.snap = P.ctx.getImageData(0, 0, cv.width, cv.height); } catch (e) { P.snap = null; }
       P.down = true; P.pid = ev.pointerId; P.touch = typ === "touch"; P.last = pt(ev);
+      var c = P.ctx;
+      c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink") || "#111";
+      c.beginPath(); c.arc(P.last.x, P.last.y, 2.5 * P.dpr, 0, Math.PI * 2); c.fill();
       try { cv.setPointerCapture(ev.pointerId); } catch (e) {}
       ev.preventDefault();
     });
@@ -13434,7 +13513,7 @@ function cleanSpeechText(text, isKo) {
       P.last = p;
       ev.preventDefault();
     });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) {
+    ["pointerup", "pointercancel"].forEach(function (n) {
       cv.addEventListener(n, function (ev) {
         if (ev && palmType(ev) === "pen") palmPenUp("dc-pad", ev.pointerId);
         if (ev && P.pid != null && ev.pointerId !== P.pid) return;
@@ -14553,6 +14632,12 @@ function cleanSpeechText(text, isKo) {
     prEl("pr-goal-x").addEventListener("click", function () { prEl("pr-goal").hidden = true; });
     /* 오답 노트 */
     prEl("wr-start").addEventListener("click", wrStart);
+    var wrWriteEl = prEl("wr-write");
+    if (wrWriteEl) wrWriteEl.addEventListener("click", function () {
+      var list = wrFiltered().filter(function (e) { return e && hanziChars(e.zh).length; });
+      if (!list.length) { toast("손글씨로 연습할 한자 오답이 없어요"); return; }
+      hwStart({ items: list, index: 0, returnView: "wrong" });
+    });
     prEl("wr-clear").addEventListener("click", function () {
       if (!window.confirm("오답 노트를 모두 비울까요?")) return;
       var w = prState().wrong, now = Date.now();
